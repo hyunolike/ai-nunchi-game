@@ -1,52 +1,123 @@
 import { describe, expect, it } from 'vitest'
-import { ROUNDS, SWEEP, busted, dailyRounds, isDud, nickname, open, points, readChallenge, swept, total } from './rules'
-import { SAMPLE } from './sample'
+import { AIS, ROUNDS, TURNS, aiPicks, aiTotals, busted, dailyRounds, isDud, nickname, opened, play, points, question, rank, readChallenge, seeded, share, total, type Round } from './rules'
+import { AI_FULL, AI_NAMES, QUESTIONS, WEEK } from './data'
 
-const fresh = () => dailyRounds(SAMPLE, '2026-12-24')
-const hits = (r: ReturnType<typeof fresh>[0]) => r.question.cards.flatMap((c, i) => (isDud(c) ? [] : [i]))
-const dud = (r: ReturnType<typeof fresh>[0]) => r.question.cards.findIndex(isDud)
+const fresh = () => dailyRounds(QUESTIONS, '2026-12-24')
+// AI 셋은 가, 둘은 나를 먼저 말했고 다는 아무도 먼저 말하지 않았다. 라는 꽝이다.
+const small = (): Round => ({ question: question('?', [['가', '다'], ['가', '다'], ['가'], ['나', '가'], ['나'], []], ['라']), turns: [], over: false })
+const at = (r: Round, name: string) => r.question.cards.findIndex(c => c.name === name)
 
-describe('규칙', () => {
+describe('문제', () => {
   it('같은 날은 같은 문제, 다른 날은 다른 문제다', () => {
     expect(fresh()).toEqual(fresh())
-    expect(fresh()).not.toEqual(dailyRounds(SAMPLE, '2026-12-25'))
+    expect(fresh()).not.toEqual(dailyRounds(QUESTIONS, '2026-12-25'))
     expect(new Set(fresh().map(r => r.question.text)).size).toBe(ROUNDS)
   })
-  it('예시 문제는 모두 카드 여덟 장에 꽝이 두 장이다', () => {
-    for (const q of SAMPLE) {
+  it('모든 문제는 딱지 여덟 장, 꽝 두 장이고 답변과 별 수가 맞는다', () => {
+    for (const q of QUESTIONS) {
       expect(q.cards).toHaveLength(8)
+      expect(q.answers).toHaveLength(AIS)
       expect(q.cards.filter(isDud)).toHaveLength(2)
-      for (const c of q.cards) expect(new Set(c.ais).size).toBe(c.ais.length)
+      for (const c of q.cards) expect(c.ais.length).toBe(q.answers.filter(a => a.includes(c.name)).length)
+      for (const a of q.answers) expect(new Set(a).size).toBe(a.length)
     }
   })
-  it('말한 AI 수만큼 점수가 쌓이고 같은 카드는 두 번 세지 않는다', () => {
-    const r = fresh()[0], [a, b] = hits(r)
-    const next = open(open(open(r, a), a), b)
-    expect(points(next)).toBe(r.question.cards[a].ais.length + r.question.cards[b].ais.length)
-    expect(next.over).toBe(false)
+})
+
+it('실제 데이터에 이름표와 측정 주가 있고, 딱지 이름이 겹치지 않는다', () => {
+  expect(AI_NAMES).toHaveLength(AIS)
+  expect(AI_FULL.every(Boolean)).toBe(true)
+  expect(WEEK).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+  expect(QUESTIONS.length).toBeGreaterThanOrEqual(30)
+  for (const q of QUESTIONS) {
+    expect(q.url).toMatch(/^[a-z0-9-]+$/)
+    expect(new Set(q.cards.map(c => c.name)).size).toBe(8)
+  }
+})
+
+describe('눈치 싸움', () => {
+  it('AI는 먼저 말한 순서대로 고르고, 고를 것이 없으면 쉰다', () => {
+    const r = small()
+    expect(aiPicks(r).map(i => i === null ? null : r.question.cards[i].name)).toEqual(['가', '가', '가', '나', '나', null])
+    const next = play(r, at(r, '가'))
+    expect(aiPicks(next).map(i => i === null ? null : r.question.cards[i].name)).toEqual(['다', '다', null, null, null, null])
   })
-  it('꽝이면 점수가 사라지고 판이 끝난다', () => {
-    const r = fresh()[0], end = open(open(r, hits(r)[0]), dud(r))
+  it('같은 딱지를 고르면 나눠 갖고, 혼자 고르면 두 배다', () => {
+    const r = small()
+    expect(play(r, at(r, '가')).turns[0]).toMatchObject({ gain: 1, aiGains: [1, 1, 1, 1, 1, 0] }) // 별 4개를 넷이
+    expect(play(r, at(r, '다')).turns[0].gain).toBe(4)
+    expect([share(6, 1), share(6, 4), share(1, 3), share(0, 1)]).toEqual([12, 1, 1, 0])
+  })
+  it('꽝이면 내 점수만 사라지고 판이 끝난다', () => {
+    const r = fresh()[0], one = play(r, aiPicks(r)[0]!)
+    expect(points(one)).toBeGreaterThan(0)
+    const end = play(one, r.question.cards.findIndex(isDud))
     expect([points(end), busted(end), end.over]).toEqual([0, true, true])
-    expect(open(end, hits(r)[1])).toBe(end)
+    expect(Math.max(...aiTotals([end]))).toBeGreaterThan(0)
+    expect(play(end, 0)).toBe(end)
   })
-  it('꽝 없이 모두 열면 보너스를 받고 끝난다', () => {
-    const r = fresh()[0], end = hits(r).reduce(open, r)
-    expect([points(end), swept(end), end.over]).toEqual([21 + SWEEP, true, true])
+  it('뜯은 딱지는 다시 못 고르고, 세 번이면 끝난다', () => {
+    const r = small(), one = play(r, at(r, '다'))
+    expect(play(one, at(r, '가'))).toBe(one)
+    for (const q of fresh()) {
+      let x = q
+      while (!x.over) x = play(x, x.question.cards.findIndex((c, i) => !isDud(c) && !opened(x).has(i)))
+      expect(x.turns.length).toBeLessThanOrEqual(TURNS)
+      expect(busted(x)).toBe(false)
+    }
   })
-  it('별명은 결과를 따른다', () => {
-    const all = fresh().map(r => open(r, dud(r)))
-    expect(total(all)).toBe(0)
-    expect(nickname(all)).toBe('꽝 수집가')
-    expect(nickname(fresh().map(r => hits(r).reduce(open, r)))).toBe('AI 속마음 탐지기')
+  it('등수와 별명은 결과를 따른다', () => {
+    const allBust = fresh().map(r => play(r, r.question.cards.findIndex(isDud)))
+    expect([total(allBust), rank(allBust), nickname(allBust)]).toEqual([0, AIS + 1, '꽝 수집가'])
   })
-  it('도전장 주소의 이상한 값은 버린다', () => {
-    const read = (s: string) => readChallenge(s, '2026-12-24')
-    expect(read('?d=2026-12-20&s=31')).toEqual({ day: '2026-12-20', rival: 31 })
-    expect(read('')).toEqual({ day: '2026-12-24', rival: null })
-    expect(read('?d=2027-01-01&s=31')).toEqual({ day: '2026-12-24', rival: null })
-    expect(read('?d=2026-12-20&s=9999').rival).toBeNull()
-    expect(read('?d=2026-12-20&s=<b>').rival).toBeNull()
-    expect(read('?d=2026-13-99&s=1').rival).toBeNull()
+})
+
+/** 고르는 방식별로 여러 날을 돌려 난이도를 잰다. */
+function simulate(pick: (r: Round, random: () => number) => number | null, days = 400) {
+  const places = Array.from({ length: days }, (_, d) => {
+    const random = seeded(`sim${d}`)
+    return rank(dailyRounds(QUESTIONS, `day${d}`).map(r => {
+      while (!r.over) { const i = pick(r, random); if (i === null) break; r = play(r, i) }
+      return r
+    }))
   })
+  return { win: places.filter(p => p === 1).length / days, mean: places.reduce((a, b) => a + b) / days }
+}
+const closed = (r: Round) => r.question.cards.map((_, i) => i).filter(i => !opened(r).has(i))
+const any = (r: Round, random: () => number) => { const c = closed(r); return c[Math.floor(random() * c.length)] }
+
+describe('난이도', () => {
+  const blind = simulate(any)
+  const careful = simulate((r, random) => (r.turns.length === 2 ? null : any(r, random)))
+  // 브랜드를 아는 사람: 꽝을 대체로 피하고 덜 붐빌 만한 것을 고른다.
+  const savvy = simulate((r, random) => {
+    if (random() < 0.12) return any(r, random)
+    const crowd = aiPicks(r), good = closed(r).filter(i => !isDud(r.question.cards[i]))
+    return good.sort((a, b) => crowd.filter(x => x === a).length - crowd.filter(x => x === b).length || r.question.cards[b].ais.length - r.question.cards[a].ais.length)[Math.floor(random() * Math.min(3, good.length))]
+  })
+  // 처음 온 사람: 반은 아는 대로, 반은 감으로 고른다.
+  const casual = simulate((r, random) => {
+    if (r.turns.length === 2 && random() < 0.5) return null
+    if (random() < 0.5) return any(r, random)
+    const good = closed(r).filter(i => !isDud(r.question.cards[i])).sort((a, b) => r.question.cards[b].ais.length - r.question.cards[a].ais.length)
+    return good[Math.floor(random() * Math.min(3, good.length))]
+  })
+  it('찍으면 이기기 어렵고, 눈치가 있으면 이길 만하다', () => {
+    console.info({ blind, careful, casual, savvy })
+    expect(casual.mean).toBeLessThan(4.6)
+    expect(casual.win).toBeGreaterThan(0.12)
+    expect(blind.win).toBeLessThan(0.3)
+    expect(savvy.win).toBeGreaterThan(0.45)
+    expect(savvy.win).toBeLessThan(0.97)
+  })
+})
+
+it('도전장 주소의 이상한 값은 버린다', () => {
+  const read = (s: string) => readChallenge(s, '2026-12-24')
+  expect(read('?d=2026-12-20&s=31')).toEqual({ day: '2026-12-20', rival: 31 })
+  expect(read('')).toEqual({ day: '2026-12-24', rival: null })
+  expect(read('?d=2027-01-01&s=31')).toEqual({ day: '2026-12-24', rival: null })
+  expect(read('?d=2026-12-20&s=9999').rival).toBeNull()
+  expect(read('?d=2026-12-20&s=<b>').rival).toBeNull()
+  expect(read('?d=2026-13-99&s=1').rival).toBeNull()
 })

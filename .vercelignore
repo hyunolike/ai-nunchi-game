@@ -1,0 +1,9 @@
+*
+!src
+!src/**
+!public
+!public/**
+!index.html
+!package.json
+!pnpm-lock.yaml
+!tsconfig.json

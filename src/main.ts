@@ -1,5 +1,5 @@
-import { AIS, ROUNDS, SWEEP, busted, dailyRounds, isDud, nickname, open, points, readChallenge, swept, total, type Round } from './rules'
-import { SAMPLE } from './sample'
+import { AIS, ROUNDS, TURNS, aiTotals, busted, dailyRounds, isDud, nickname, opened, play, points, rank, readChallenge, total, type Round, type Turn } from './rules'
+import { AI_FULL, AI_NAMES, QUESTIONS, WEEK, pageOf } from './data'
 import type { mount } from './scene'
 
 const app = document.querySelector<HTMLElement>('#app')!
@@ -7,12 +7,15 @@ const today = new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10)
 const { day, rival } = readChallenge(location.search, today)
 const esc = (s: string) => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`)
 const $ = <T extends HTMLElement>(s: string) => app.querySelector<T>(s)!
-const foot = '<footer>화면 확인용 예시입니다. 브랜드와 AI 답변은 모두 지어낸 것입니다.<br>실제 데이터 출처 자리: <a href="https://www.genrank.com/ko-kr">GenRank.com</a></footer>'
+const wait = (ms: number) => new Promise(done => setTimeout(done, ms))
+const link = (url: string, text: string) => `<a href="${esc(url)}" target="_blank" rel="noopener">${text}</a>`
+const foot = `<footer>AI 답변 측정 주 ${WEEK} · 출처: ${link('https://www.genrank.com/ko-kr', 'GenRank.com')}<br>꽝은 이 질문의 답변에 나오지 않은 이름일 뿐, 품질과는 상관없어요.</footer>`
 
 const art = `${import.meta.env.BASE_URL}art/`
 type Mood = 'bored' | 'happy' | 'shock'
 const cat = (mood: Mood) => `<img class="cat" src="${art}cat-${mood}.webp" alt="">`
 const star = `<img src="${art}star.webp" alt="">`
+const face = (k: number) => `<img src="${art}${k < 0 ? 'me' : `robot-${k}`}.webp" alt="">`
 
 let rounds: Round[] = []
 let at = 0
@@ -24,31 +27,35 @@ let stage: Awaited<ReturnType<typeof mount>> | undefined
 const engine = import('./scene')
 
 function home() {
+  const how = (inside: string, who: string, text: string, score: string) => `<section><div>${inside}<span>${who}</span></div>${text}<strong>${score}</strong></section>`
   app.innerHTML = `<section class="home">
-    ${cat('bored')}
+    <div class="crew">${[0, 1, 2].map(face).join('')}${cat('bored')}${[3, 4, 5].map(face).join('')}</div>
     <div class="sheet">
       <h1>AI<br>눈치게임</h1>
-      <p class="lead">AI ${AIS}곳은 뭐라고 추천했을까요?<br>딱지를 뜯어 점수를 모으고,<br><b>꽝이 나오기 전에 멈추세요.</b></p>
+      <p class="lead">AI ${AIS}곳과 동시에 딱지를 골라요.<br>많이 추천한 브랜드일수록 별이 많지만,<br><b>혼자 고르면 2배, 겹치면 나눠 가져요!</b></p>
       <div class="how">
-        <section><div>${star.repeat(4)}</div>AI 4곳이 말한 브랜드<br><strong>4점</strong></section>
-        <section><div><b>꽝</b></div>아무도 말하지 않음<br><strong>이번 판 0점</strong></section>
+        ${how(star.repeat(4), face(-1), '혼자 고르면', '2배! 8점')}
+        ${how(star.repeat(4), face(-1) + face(1), '둘이 고르면', '2점씩')}
+        ${how('<b>꽝</b>', face(-1), '추천한 AI 없음', '이번 판 0점')}
       </div>
       ${rival === null ? '' : `<p class="rival">친구가 ${rival}점을 냈어요!</p>`}
-      <button id="start" class="main">${rival === null ? '오늘의 5판 뜯기' : '도전 받기'}</button>
+      <button id="start" class="main">${rival === null ? '오늘의 5판 시작' : '도전 받기'}</button>
     </div>
   </section>${foot}`
   $('#start').onclick = () => void begin()
 }
 
 async function begin() {
-  rounds = dailyRounds(SAMPLE, day)
+  rounds = dailyRounds(QUESTIONS, day)
   at = 0
   stage?.game.destroy(true)
   stage = undefined
   app.innerHTML = `<section class="play">
-    <header><span id="step"></span><span id="total"></span><button id="mute" aria-pressed="false">소리 끄기</button></header>
-    <div class="keeper">${cat('bored')}<p id="say" role="status"></p></div>
-    <div class="sheet"><h2 id="question" tabindex="-1"></h2><div class="canvas" aria-hidden="true"></div><div class="cards"></div></div>
+    <header><span id="step"></span><span id="place"></span><button id="mute" aria-pressed="false">소리 끄기</button></header>
+    <p id="say" role="status"></p>
+    <ol class="seats">${[-1, 0, 1, 2, 3, 4, 5].map(k => `<li${k < 0 ? ' class="me"' : ` title="${esc(AI_FULL[k])}"`}><b>0</b><span>${k < 0 ? '나' : esc(AI_NAMES[k])}</span><i>${k < 0 ? cat('bored') : face(k)}</i></li>`).join('')}</ol>
+        <div class="sheet"><h2 id="question" tabindex="-1"></h2><div class="canvas" aria-hidden="true"></div><div class="cards"></div></div>
+    <p id="source"></p>
     <button id="act" class="main"></button>
   </section>${foot}`
   $('#mute').onclick = e => {
@@ -63,20 +70,22 @@ async function begin() {
   try {
     stage = await (await engine).mount($('.canvas'))
     stage.board.muted = muted
-    $('.sheet').classList.add('drawn')
+    $('.play').classList.add('drawn')
+    void stage.board.enter(spots('.seats i'))
     await stage.board.deal(rounds[at].question.cards.map(c => c.name), boxes())
   } catch (e) {
     console.error('그림을 띄우지 못해 버튼으로 진행합니다.', e)
   }
 }
 
-function boxes() {
+const spots = (selector: string) => {
   const c = $('.canvas').getBoundingClientRect()
-  return [...app.querySelectorAll<HTMLElement>('.cards button')].map(b => {
-    const r = b.getBoundingClientRect()
+  return [...app.querySelectorAll<HTMLElement>(selector)].map(el => {
+    const r = el.getBoundingClientRect()
     return { x: r.left - c.left, y: r.top - c.top, w: r.width, h: r.height }
   })
 }
+const boxes = () => spots('.cards button')
 
 function cards() {
   const r = rounds[at]
@@ -84,7 +93,7 @@ function cards() {
   $('.cards').innerHTML = r.question.cards.map(c => `<button>${esc(c.name)}</button>`).join('')
   app.querySelectorAll<HTMLElement>('.cards button').forEach((b, i) => { b.onclick = () => void pick(i) })
   mood('bored')
-  say(at ? '이번엔 뭘까? 골라 봐.' : 'AI가 많이 말했을 것 같은 딱지부터 뜯어 봐.')
+  say(at ? '새 판이야. 로봇들이 뭘 노릴까?' : `로봇들도 동시에 골라. 겹치지 않을 걸 노려 봐.`)
   status()
   $('#question').focus({ preventScroll: true })
 }
@@ -92,6 +101,7 @@ function cards() {
 const say = (text: string) => { $('#say').textContent = text }
 
 function mood(to: Mood) {
+  stage?.board.face(to)
   const img = $<HTMLImageElement>('.cat')
   img.src = `${art}cat-${to}.webp`
   img.classList.remove('jump')
@@ -100,42 +110,62 @@ function mood(to: Mood) {
 }
 
 function status() {
-  const r = rounds[at]
+  const r = rounds[at], seen = opened(r)
   $('#step').textContent = `${at + 1} / ${ROUNDS}판`
-  $('#total').textContent = `모은 점수 ${total(rounds.slice(0, at)) + (r.over ? points(r) : 0)}`
+  $('#place').textContent = rounds.some(x => x.turns.length) ? `지금 ${rank(rounds)}등` : ''
+  const scores = [total(rounds), ...aiTotals(rounds)]
+  app.querySelectorAll('.seats li').forEach((li, k) => {
+    const b = li.querySelector('b')!
+    if (b.textContent !== String(scores[k])) { b.classList.remove('up'); void b.offsetWidth; b.classList.add('up') }
+    b.textContent = String(scores[k])
+  })
+  $('#source').innerHTML = r.over ? link(pageOf(r.question), 'AI 답변 원문 보기 (GenRank.com)') : ''
   const b = $<HTMLButtonElement>('#act')
-  b.disabled = busy || (!r.over && !r.opened.length)
-  b.textContent = r.over ? (at + 1 === ROUNDS ? '결과 보기' : '다음 판') : r.opened.length ? `${points(r)}점 챙기고 멈추기` : '딱지를 하나 뜯어 주세요'
+  b.disabled = busy || (!r.over && !r.turns.length)
+  b.textContent = r.over ? (at + 1 === ROUNDS ? '결과 보기' : '다음 판') : r.turns.length ? `${points(r)}점 챙기고 멈추기` : `딱지를 하나 골라 주세요`
   app.querySelectorAll<HTMLButtonElement>('.cards button').forEach((el, i) => {
-    const c = r.question.cards[i], seen = r.over || r.opened.includes(i)
-    el.disabled = seen
-    el.className = seen ? (isDud(c) ? 'bad' : 'good') : ''
-    el.innerHTML = `${esc(c.name)}${seen ? `<small>${isDud(c) ? '꽝, 0곳' : `AI ${c.ais.length}곳`}</small>` : ''}`
+    const c = r.question.cards[i], shown = r.over || seen.has(i)
+    el.disabled = shown
+    el.className = shown ? (isDud(c) ? 'bad' : 'good') : ''
+    el.innerHTML = `${esc(c.name)}${shown ? `<small>${isDud(c) ? '꽝, 0곳' : `AI ${c.ais.length}곳`}</small>` : ''}`
   })
 }
 
+/** 이번에 딱지마다 몇 명이 몰렸고 한 명이 몇 점씩 가져갔는지 모은다. */
+function outcome(r: Round, t: Turn) {
+  const picks = [t.me, ...t.ais]
+  return [...new Set(picks.filter(i => i !== null))].map(i => ({
+    i, stars: r.question.cards[i].ais.length, people: picks.filter(p => p === i).length, mine: i === t.me,
+    each: i === t.me ? t.gain : t.aiGains[t.ais.indexOf(i)],
+  }))
+}
+
 async function pick(i: number) {
-  if (busy || rounds[at].over) return
+  if (busy || rounds[at].over || opened(rounds[at]).has(i)) return
   busy = true
-  const card = rounds[at].question.cards[i]
   $<HTMLButtonElement>('#act').disabled = true
-  if (isDud(card)) await stage?.board.dud(i)
-  else await stage?.board.hit(i, card.ais)
-  const r = (rounds[at] = open(rounds[at], i))
-  mood(busted(r) ? 'shock' : card.ais.length >= 5 || swept(r) ? 'happy' : 'bored')
-  if (busted(r)) say(`꽝! 「${card.name}」 얘기는 AI가 아무도 안 했어. 이번 판은 0점.`)
-  else if (swept(r)) say(`싹 뜯었네! 덤 ${SWEEP}점까지 ${points(r)}점.`)
-  else say(card.ais.length === AIS ? `${AIS}곳이 다 말했네! 한 장 더?` : card.ais.length === 1 ? '겨우 1곳. 한 장 더 뜯을 거야?' : `${card.ais.length}곳이 말했네. 한 장 더?`)
+  const r = play(rounds[at], i), turn = r.turns.at(-1)!, card = r.question.cards[i], found = outcome(r, turn)
+  say('하나, 둘, 셋!')
+  const picks = [turn.me, ...turn.ais]
+  await stage?.board.gather(picks)
+  const good = found.filter(f => f.stars)
+  await Promise.all([stage?.board.open(good), isDud(card) ? wait(350).then(() => stage?.board.dud(i)) : undefined])
+  await stage?.board.gain(good.map(f => ({ i: f.i, text: `+${f.each}${f.people === 1 ? '!' : ''}`, mine: f.mine })))
+  stage?.board.react([turn.gain, ...turn.aiGains], picks)
+  rounds[at] = r
+  const people = found.find(f => f.mine)!.people
+  mood(busted(r) ? 'shock' : turn.gain >= 3 ? 'happy' : 'bored')
+  if (busted(r)) say(`꽝! 「${card.name}」 추천한 AI는 없어. 이번 판은 0점.`)
+  else {
+    const got = people === 1 ? `혼자 골랐네! 2배로 ${turn.gain}점.` : `${people}명이 몰렸어. ${card.ais.length}점을 나눠 ${turn.gain}점.`
+    say(`${got} ${r.over ? '' : r.turns.length === TURNS - 1 ? '마지막 한 장, 더 할래?' : '한 장 더?'}`)
+  }
   if (r.over) await finish()
   busy = false
   status()
 }
 
-async function finish() {
-  const r = rounds[at]
-  if (swept(r)) stage?.board.win()
-  await stage?.board.rest(r.question.cards.map((c, i) => ({ i, ais: c.ais })).filter(({ i }) => !r.opened.includes(i)))
-}
+const finish = () => stage?.board.rest(rounds[at].question.cards.map((c, i) => ({ i, ais: c.ais })).filter(({ i }) => !opened(rounds[at]).has(i)))
 
 async function act() {
   if (busy) return
@@ -152,23 +182,27 @@ async function act() {
     status()
   } else if (++at < ROUNDS) {
     cards()
+    void stage?.board.enter(spots('.seats i'))
     void stage?.board.deal(rounds[at].question.cards.map(c => c.name), boxes())
   } else result()
 }
 
 function result() {
+  if (rank(rounds) === 1) stage?.board.win()
+  const score = total(rounds), place = rank(rounds)
+  const versus = rival === null ? '' : score > rival ? `친구를 ${score - rival}점 차로 이겼어요!` : score === rival ? '친구와 비겼어요!' : `친구에게 ${rival - score}점 모자라요.`
+  const marks = rounds.map(r => (busted(r) ? '💥' : r.turns.some(t => t.gain >= 6) ? '🌟' : '⭐')).join('')
+  const table = [{ k: -1, name: '나', score }, ...aiTotals(rounds).map((s, k) => ({ k, name: AI_FULL[k], score: s }))].sort((a, b) => b.score - a.score || a.k - b.k)
   stage?.game.destroy(true)
   stage = undefined
-  const score = total(rounds)
-  const versus = rival === null ? '' : score > rival ? `친구를 ${score - rival}점 차로 이겼어요!` : score === rival ? '친구와 비겼어요!' : `친구에게 ${rival - score}점 모자라요.`
-  const marks = rounds.map(r => (busted(r) ? '💥' : swept(r) ? '👑' : '⭐')).join('')
   app.innerHTML = `<section class="result">
-    ${cat(score >= 40 ? 'happy' : rounds.filter(busted).length > 2 ? 'shock' : 'bored')}
+    ${cat(place <= 3 ? 'happy' : place >= 6 ? 'shock' : 'bored')}
     <div class="sheet">
+      <p class="versus">AI ${AIS}곳과 겨뤄서</p>
+      <p class="score">${place}<small>등</small></p>
       <h1>${nickname(rounds)}</h1>
-      <p class="score">${score}<small>점</small></p>
       ${versus ? `<p class="rival">${versus}</p>` : ''}
-      <ol>${rounds.map(r => `<li class="${busted(r) ? 'bad' : 'good'}"><span>${esc(r.question.text)}</span><b>${busted(r) ? '꽝' : `${points(r)}점`}</b></li>`).join('')}</ol>
+      <ol>${table.map(t => `<li${t.k < 0 ? ' class="me"' : ''}>${face(t.k)}<span>${esc(t.name)}</span><b>${t.score}점</b></li>`).join('')}</ol>
     </div>
     <button id="share" class="main">친구에게 도전장 보내기</button><p id="told" role="status"></p>
     <button id="again">처음으로</button>
@@ -178,7 +212,7 @@ function result() {
   const told = (text: string) => { $('#told').textContent = text }
   $('#share').onclick = async () => {
     const url = `${location.origin}${location.pathname}?d=${day}&s=${score}`
-    const text = `AI 눈치게임 ${marks}\n나는 「${nickname(rounds)}」, ${score}점! 이길 수 있어?`
+    const text = `AI 눈치게임 ${marks}\nAI ${AIS}곳과 겨뤄 ${place}등, ${score}점!\n나는 「${nickname(rounds)}」. 이길 수 있어?`
     try {
       if (navigator.share && matchMedia('(pointer: coarse)').matches) await navigator.share({ text, url })
       else { await navigator.clipboard.writeText(`${text}\n${url}`); told('복사했어요. 친구에게 붙여넣어 보세요.') }
@@ -188,5 +222,5 @@ function result() {
   }
 }
 
-addEventListener('resize', () => { if (stage) { stage.resize(); stage.board.place(boxes()) } })
+addEventListener('resize', () => { if (stage) { stage.resize(); stage.board.place(boxes()); stage.board.regroup(spots('.seats i')) } })
 home()

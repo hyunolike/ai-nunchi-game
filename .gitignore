@@ -10,3 +10,5 @@ film/work/
 .kotlin/
 build/
 kotlin-js-store/
+.vercel
+.env*
