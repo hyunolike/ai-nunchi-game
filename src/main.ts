@@ -113,7 +113,7 @@ async function begin() {
     stage = await (await engine).mount($('.canvas'))
     stage.board.muted = muted
     $('.play').classList.add('drawn')
-    await Promise.all([stage.board.enter(spots('.seats i')), stage.board.deal(rounds[at].question.cards.map(c => c.name), boxes())])
+    await Promise.all([stage.board.enter(spots('.seats li>i')), stage.board.deal(rounds[at].question.cards.map(c => c.name), boxes())])
   } catch (e) {
     console.error('그림을 띄우지 못해 버튼으로 진행합니다.', e)
   }
@@ -226,7 +226,7 @@ async function pick(i: number) {
     // 결과를 읽을 틈을 주고 무대로 돌아가 다음 눈치 싸움을 준비한다.
     await wait(300)
     stage?.board.sticker(picks)
-    await stage?.board.enter(spots('.seats i'))
+    await stage?.board.enter(spots('.seats li>i'))
   }
   busy = false
   status()
@@ -249,7 +249,7 @@ async function act() {
     status()
   } else if (++at < ROUNDS) {
     cards()
-    void stage?.board.enter(spots('.seats i'))
+    void stage?.board.enter(spots('.seats li>i'))
     void stage?.board.deal(rounds[at].question.cards.map(c => c.name), boxes())
   } else result()
 }
@@ -305,5 +305,5 @@ function share(mine: Result, date: string) {
   }
 }
 
-addEventListener('resize', () => { if (stage) { stage.resize(); stage.board.place(boxes()); stage.board.regroup(spots('.seats i')) } })
+addEventListener('resize', () => { if (stage) { stage.resize(); stage.board.place(boxes()); stage.board.regroup(spots('.seats li>i')) } })
 home()
