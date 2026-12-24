@@ -1,0 +1,5 @@
+.env
+cache/
+result/
+node_modules/
+dist/
