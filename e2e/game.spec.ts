@@ -234,3 +234,17 @@ test('오늘 끝낸 테마는 등수가 찍히고, 다시 누르면 다른 문�
   await page.locator('#any').tap()
   await expect(page.locator('.cards button:enabled')).toHaveCount(8)
 })
+test('글꼴이 늦게 와도 새 판에서 바로 고를 수 있다', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', e => errors.push(e.message))
+  await page.goto('/')
+  await begin(page)
+  await expect(page.locator('.play')).toHaveClass(/drawn/)
+  // 두 번째 판의 딱지를 그리기 전에 누른다.
+  await round(page)
+  await page.evaluate(() => { const load = document.fonts.load.bind(document.fonts); document.fonts.load = async (...a) => { await new Promise(done => setTimeout(done, 4000)); return load(...a) } })
+  await act(page).tap()
+  await round(page)
+  await expect(page.locator('.recap')).toBeVisible()
+  expect(errors).toEqual([])
+})

@@ -463,7 +463,8 @@ async function act() {
     cards()
     scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' })
     void stage?.board.enter(spots('.seats li>i'))
-    void stage?.board.deal(rounds[at].question.cards.map(c => c.name), boxes())
+    // 딱지는 글꼴을 받은 뒤 그려진다. 그 전에 고르면 다 그려질 때까지 기다린다.
+    if (stage) setting = stage.board.deal(rounds[at].question.cards.map(c => c.name), boxes())
   } else result()
 }
 

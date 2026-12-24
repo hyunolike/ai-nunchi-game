@@ -160,7 +160,8 @@ export class Board extends Phaser.Scene {
     this.views = []
     this.notes = []
     // 글꼴이 글자 묶음별로 나뉘어 있어 이번에 쓸 글자를 먼저 받는다.
-    await Promise.allSettled([document.fonts.load('20px Jua', names.join('')), document.fonts.load('40px "Bagel Fat One"', '꽝+!0123456789')])
+    // 글꼴이 늦으면 기본 글꼴로 그려서 게임이 멈추지 않게 한다.
+    await Promise.race([new Promise(done => setTimeout(done, 1500)), Promise.allSettled([document.fonts.load('20px Jua', names.join('')), document.fonts.load('40px "Bagel Fat One"', '꽝+!0123456789')])])
     this.views = names.map((value, i) => {
       const paper = this.add.image(0, 0, 'open')
       const label = this.text(value, 17)
