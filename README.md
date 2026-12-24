@@ -1,6 +1,6 @@
 <div align="center">
 
-[![AI 눈치게임: 만세하는 고양이와 로봇 여섯](public/og.jpg)](https://ai-nunchi-game.vercel.app)
+[![AI 눈치게임: 만세하는 고양이와 로봇 여섯](public/og.jpg)](https://ai-nunchi-game.hyunolike.dev)
 
 # 🎟️ AI 눈치게임
 
@@ -8,7 +8,7 @@
 
 _혼자 고르면 2배, 겹치면 나눠 갖기_
 
-### [▶ 바로 해 보기](https://ai-nunchi-game.vercel.app)
+### [▶ 바로 해 보기](https://ai-nunchi-game.hyunolike.dev)
 
 <br/>
 
