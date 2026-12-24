@@ -14,3 +14,6 @@ kotlin-js-store/
 .env*
 test-results/
 playwright-report/
+# 큰 원본 영상. README에는 docs/images/intro.mp4를 쓴다.
+film/*.mp4
+film/poster.jpg

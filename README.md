@@ -37,6 +37,18 @@ _혼자 고르면 2배, 겹치면 나눠 갖기. 로봇은 실제 AI가 말한 �
 
 <br/>
 
+## 🎬 40초 소개 영상
+
+<div align="center">
+
+[![소개 영상 보기: AI 6곳과 고양이가 디즈니+ 딱지에 몰려 1점씩 나눠 갖는 장면](docs/images/intro.jpg)](docs/images/intro.mp4)
+
+_그림을 누르면 영상이 열려요. 실제 게임 화면이고, 소리를 꺼도 자막으로 볼 수 있어요_
+
+</div>
+
+<br/>
+
 ## ✨ 이렇게 놀아요
 
 <table>
@@ -172,7 +184,19 @@ pnpm data      # 게임이 쓸 파일로 옮기기
 
 받지 못하면 이유를 알리고 코드 2로 끝나며 아무 파일도 바꾸지 않습니다. 받은 응답은 `cache/api`에 두고 ETag로 바뀐 것만 다시 받습니다. [GitHub Actions](.github/workflows/weekly.yml)가 매일 아침 이 과정을 돌리고, 사이트의 주가 저장소와 다를 때만 배포합니다. 저장소 비밀 값 `GENRANK_API_KEY`, `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`가 필요합니다.
 
-위의 움직이는 화면은 개발 서버를 켜고 `node scripts/record.mjs <질문> <딱지> <딱지>`로 녹화합니다.
+### 소개 화면과 영상
+
+움직이는 화면은 개발 서버를 켜고 `node scripts/record.mjs <질문> <딱지> <딱지>`로 녹화합니다. 영상은 `ffmpeg`, Chrome과 Python(numpy, scipy)이 더 필요합니다.
+
+```bash
+python3 -m venv film/work/venv && film/work/venv/bin/pip install numpy scipy
+pnpm build && pnpm vite preview --port 5183   # 다른 터미널에서 켜 두기
+node film/capture.mjs stills                  # 결과, 분석 화면 찍기
+node film/capture.mjs play 60                 # 게임을 한 장면씩 멈춰 가며 찍기
+node film/render.mjs all                      # 음악을 만들고 합쳐 film/work/v3/film.mp4 저장
+```
+
+자막과 장면 시각은 `film/edit.js` 한 곳에 있습니다. 음악과 효과음은 외부 음원 없이 `film/music.py`가 만듭니다.
 
 도전장 주소 예: `http://localhost:5180/?d=2026-12-24&s=31&w=2026-12-20`
 
@@ -193,7 +217,9 @@ pnpm data      # 게임이 쓸 파일로 옮기기
 - [x] 판 복기, 최고점, 차례별 점수
 - [x] 질문, 분야, 주간 분석 페이지와 검색 노출
 - [x] 원문으로 확인한 주별 변화
-- [x] 매주 데이터 갱신 자동화, 장애 때 마지막 정상 데이터 유지
+- [x] 새 데이터 자동 확인과 검사, 장애 때 마지막 정상 데이터 유지
+- [x] 40초 소개 영상
+- [ ] 새 주 데이터의 자동 배포를 실제로 한 번 확인하기
 - [ ] 친구와 실시간으로 겨루기
 
 이전 기획인 「지우는 못 먹어요」는 [`snack`](../../tree/snack) 브랜치에 있습니다.

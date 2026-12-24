@@ -1,0 +1,102 @@
+// 실제 게임 화면을 한 장면씩 멈춰 가며 찍는다. 배포용 dist를 vite preview로 띄운 뒤 실행한다.
+// 예: node film/capture.mjs play 60
+import { chromium } from '@playwright/test'
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
+const [clip, fps = '60'] = process.argv.slice(2), BASE = 'http://localhost:5183', OUT = `film/work/v3/${clip}`
+const STEP = 1000 / 60, every = Math.round(60 / Number(fps))
+
+/** 화면의 시계를 우리가 넘긴다. 그래야 찍는 속도와 상관없이 움직임이 고르다. */
+function clock() {
+  let now = 0, id = 0, real = performance.now(), live = true, seed = 7
+  const jobs = new Map(), now0 = performance.now.bind(performance), tick = setInterval, D = Date, base = D.parse('2026-12-24T03:30:00Z')
+  Math.random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 }
+  performance.now = () => now
+  window.Date = class extends D { constructor(...a) { a.length ? super(...a) : super(base + now) } static now() { return Math.round(base + now) } }
+  window.setTimeout = (f, ms = 0, ...a) => { jobs.set(++id, { f: () => f(...a), at: now + Math.max(1, ms) }); return id }
+  window.setInterval = (f, ms = 0, ...a) => { jobs.set(++id, { f: () => f(...a), at: now + Math.max(4, ms), gap: Math.max(4, ms) }); return id }
+  window.requestAnimationFrame = f => { jobs.set(++id, { f, frame: true }); return id }
+  window.clearTimeout = window.clearInterval = window.cancelAnimationFrame = i => { jobs.delete(i) }
+  const seen = new WeakMap()
+  const step = ms => {
+    now += ms
+    for (const [i, j] of [...jobs]) if (!j.frame && j.at <= now && jobs.has(i)) { if (j.gap) j.at += j.gap; else jobs.delete(i); j.f() }
+    for (const [i, j] of [...jobs]) if (j.frame && jobs.has(i)) { jobs.delete(i); j.f(now) }
+    if (!live) for (const a of document.getAnimations()) { if (!seen.has(a)) { a.pause(); seen.set(a, a.currentTime ?? 0) } else { seen.set(a, seen.get(a) + ms); a.currentTime = seen.get(a) } }
+  }
+  tick(() => { const t = now0(), d = t - real; real = t; if (live) step(d) }, 8)
+  window.__hold = () => { live = false; step(60000 - now) }
+  window.__step = async ms => { step(ms); for (let i = 0; i < 12; i++) await Promise.resolve() }
+  window.__now = () => now
+  // 부드러운 스크롤은 브라우저가 따로 돌려서 직접 움직인다.
+  const glide = to => { const from = scrollY, t0 = now, go = t => { const p = Math.min(1, (t - t0) / 620), e = 1 - (1 - p) ** 3; scroll({ top: from + (to - from) * e, behavior: 'instant' }); if (p < 1) requestAnimationFrame(go) }; requestAnimationFrame(go) }
+  window.__glide = glide
+  Element.prototype.scrollIntoView = function () { const r = this.getBoundingClientRect(); glide(Math.max(0, scrollY + r.bottom - innerHeight + 84)) }
+  window.scrollTo = o => glide(o.top ?? 0)
+  // 게임 소리를 언제 어떤 음으로 냈는지 적어 둔다.
+  const log = window.__sound = [], P = BaseAudioContext.prototype
+  Object.defineProperty(P, 'currentTime', { get: () => now / 1000 })
+  const osc = P.createOscillator, buf = P.createBufferSource, gain = P.createGain
+  let last
+  P.createGain = function () { const g = gain.call(this), set = g.gain.setValueAtTime.bind(g.gain); g.gain.setValueAtTime = (v, t) => { if (last) last.volume = v; return set(v, t) }; return g }
+  P.createOscillator = function () { const o = osc.call(this), e = last = { kind: 'tone' }, stop = o.stop.bind(o); o.start = t => { e.at = t; e.hz = o.frequency.value; e.type = o.type; log.push(e) }; o.stop = t => { e.length = t - e.at }; void stop; return o }
+  P.createBufferSource = function () { const b = buf.call(this); b.start = () => { if (b.buffer?.duration > 0.05) log.push({ kind: 'rip', at: now / 1000, length: b.buffer.duration }) }; return b }
+}
+
+const browser = await chromium.launch({ channel: 'chrome', args: ['--mute-audio', '--autoplay-policy=no-user-gesture-required'] })
+const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, locale: 'ko-KR', timezoneId: 'Asia/Seoul' })
+const page = await context.newPage()
+page.on('pageerror', e => console.log('오류', e.message))
+await page.addInitScript(clock)
+const still = async (name, options = {}) => { await page.screenshot({ path: `film/work/v3/${name}.png`, ...options }); console.log(name) }
+
+if (clip === 'play') {
+  rmSync(OUT, { recursive: true, force: true }); mkdirSync(OUT, { recursive: true })
+  const marks = [], start = { t: 0 }
+  let n = 0, tick = 0
+  const frames = async seconds => { for (let i = 0; i < Math.round(seconds * 60); i++) { await page.evaluate(ms => __step(ms), STEP); if (tick++ % every === 0) await page.screenshot({ path: `${OUT}/${String(n++).padStart(5, '0')}.jpg`, type: 'jpeg', quality: 90 }) } }
+  const mark = name => { marks.push({ name, at: tick / 60 }); console.log(name, (tick / 60).toFixed(2)) }
+  const idle = async () => { for (let i = 0; i < 80; i++) if (!(await page.evaluate(() => document.querySelector('#act').disabled))) return; else await frames(1 / 10); throw new Error('8초가 지나도 끝나지 않음') }
+  const at = async selector => page.evaluate(s => { const e = typeof s === 'string' ? document.querySelector(s) : [...document.querySelectorAll('.cards button')].find(b => b.firstChild.textContent === s.name), r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, w: r.width, h: r.height } }, selector)
+  const tap = async (name, selector) => { marks.push({ name, at: tick / 60, tap: await at(selector) }); console.log(name, (tick / 60).toFixed(2)); await page.evaluate(s => { (typeof s === 'string' ? document.querySelector(s) : [...document.querySelectorAll('.cards button')].find(b => b.firstChild.textContent === s.name)).click() }, selector) }
+  await page.goto(`${BASE}/?q=video-streaming-apps-families-kids-ko`)
+  await page.waitForTimeout(1500)
+  await page.evaluate(() => __hold())
+  await page.evaluate(() => document.querySelector('#start').click())
+  await page.waitForTimeout(900)
+  for (let i = 0; i < 190; i++) { await page.evaluate(ms => __step(ms), STEP); if (i % 30 === 0) await page.waitForTimeout(60) }
+  start.t = await page.evaluate(() => __now())
+  await frames(1.2)
+  await tap('첫 딱지', { name: '디즈니+' }); await frames(1); await idle(); mark('첫 결과 끝'); await frames(4.4)
+  await tap('둘째 딱지', { name: 'Kidoodle.TV' }); await frames(1); await idle(); mark('둘째 결과 끝'); await frames(0.8)
+  if (await page.evaluate(() => /멈추기/.test(document.querySelector('#act').textContent))) { await tap('멈추기', '#act'); await frames(1); await idle() }
+  mark('복기'); await frames(3)
+  await tap('펼치기', '.recap summary'); await page.evaluate(() => { document.querySelector('.recap details').open = true }); await frames(0.5)
+  await page.evaluate(() => { const r = document.querySelector('.recap .order').getBoundingClientRect(); __glide(scrollY + r.top - 40) }); await frames(2.4)
+  const places = await page.evaluate(() => Object.fromEntries(['.sheet', '.seats', '#say', '#recap', '.order'].map(s => { const r = document.querySelector(s)?.getBoundingClientRect(); return [s, r && { x: r.x, y: r.y + scrollY, w: r.width, h: r.height }] })))
+  const sound = (await page.evaluate(() => __sound)).map(e => ({ ...e, at: e.at - start.t / 1000 })).filter(e => e.at >= 0)
+  writeFileSync(`${OUT}/meta.json`, JSON.stringify({ fps: 60 / every, frames: n, marks, places, sound }, null, 1))
+  console.log('장면', n, '소리', sound.length)
+} else {
+  // 멈춘 화면들. 결과는 실제로 다섯 판을 해서 얻는다.
+  const go = async (path, ms = 1500) => { await page.goto(BASE + path); await page.waitForTimeout(ms) }
+  await go('/'); await still('home')
+  await page.evaluate(() => document.querySelector('#start').click()); await page.waitForTimeout(800)
+  for (let r = 0; r < 5; r++) {
+    const ready = () => page.waitForFunction(() => !document.querySelector('#act').disabled, null, { polling: 100, timeout: 20000 })
+    await page.waitForTimeout(700)
+    await page.evaluate(i => document.querySelectorAll('.cards button:not(:disabled)')[i].click(), [3, 1, 2, 5, 4][r]); await page.waitForTimeout(500); await ready()
+    if (await page.evaluate(() => /멈추기/.test(document.querySelector('#act').textContent))) { await page.evaluate(() => document.querySelector('#act').click()); await page.waitForTimeout(500); await ready() }
+    await page.evaluate(() => document.querySelector('#act').click())
+  }
+  await page.waitForTimeout(900); await page.evaluate(() => scroll(0, 0)); await still('result', { fullPage: true })
+  const score = await page.evaluate(() => Number(document.querySelector('.result li.me b').textContent.replace(/\D/g, '')))
+  console.log('내 점수', score)
+  const friend = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, locale: 'ko-KR', timezoneId: 'Asia/Seoul' }), f = await friend.newPage()
+  await f.addInitScript(clock); await f.goto(`${BASE}/?d=2026-12-24&s=${score}&w=2026-12-20`); await f.waitForTimeout(1200); await f.screenshot({ path: 'film/work/v3/friend.png' })
+  const boxes = {}
+  const rect = async (key, list) => { boxes[key] = await page.evaluate(l => l.flatMap(([s, i = 0]) => { const e = document.querySelectorAll(s)[i]; if (!e) return []; const r = e.getBoundingClientRect(); return [{ s, i, x: r.x, y: r.y + scrollY, w: r.width, h: r.height, text: e.textContent.trim().slice(0, 60), href: e.href }] }), list) }
+  await go('/weekly/', 700); await rect('weekly', [['h1'], ['main h2', 0], ['main h2', 1], ['main h2', 2], ['main li', 0]]); await still('weekly', { fullPage: true })
+  await go('/q/restaurant-brands-best-general-3/', 700); await rect('q', [['h1'], ['main h2', 0], ['main h2', 1], ['main h2', 2], ['main h2', 3], ['main ol a', 0], ['a[href*="genrank.com"]', 0], ['a[href*="genrank.com/ko-kr/q"]', 0]]); await still('q', { fullPage: true })
+  writeFileSync('film/work/v3/boxes.json', JSON.stringify(boxes, null, 1)); console.log(JSON.stringify(boxes))
+}
+await browser.close()
