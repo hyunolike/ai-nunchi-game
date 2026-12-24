@@ -38,8 +38,14 @@ let choosing = false, skip = false, settled = false
 let muted = false
 let stage: Awaited<ReturnType<typeof mount>> | undefined
 
-// 첫 화면이 먼저 보이도록 게임 엔진은 뒤에서 받는다.
-const engine = import('./scene')
+// 첫 화면의 글꼴과 그림이 먼저 오도록 게임 엔진은 그다음에 받는다. 그 전에 시작을 누르면 바로 받는다.
+let loading: Promise<typeof import('./scene')> | undefined
+const engine = () => (loading ??= import('./scene').catch(e => { loading = undefined; throw e }))
+const later = () => setTimeout(() => void engine().catch(() => {}), 1200)
+if (document.readyState === 'complete') later()
+else addEventListener('load', later, { once: true })
+/** 딱지 글자는 그림으로 굳으므로 글꼴 목록을 받은 뒤 그린다. 너무 늦으면 기본 글꼴로 한다. */
+const fonts = () => Promise.race([wait(2500), Promise.all([...document.querySelectorAll<HTMLLinkElement>('link[data-font]')].map(l => l.media === 'all' || new Promise(done => { l.addEventListener('load', done); l.addEventListener('error', done) })))])
 
 /** 이번 주 출석 도장판. 월요일부터 일요일까지 보여 준다. */
 function attendance() {
@@ -151,7 +157,7 @@ async function draw() {
   plain = false
   const box = $('.canvas')
   try {
-    const made = await (await engine).mount(box)
+    const made = await (await Promise.all([engine(), fonts()]))[0].mount(box)
     if (plain || !box.isConnected) return made.game.destroy(true)
     stage = made
     stage.board.muted = muted
