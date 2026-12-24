@@ -1,7 +1,7 @@
 import Phaser from 'phaser'
 import rig from './rig.json'
 
-export type Mood = 'idle' | 'happy' | 'sad' | 'fight'
+export type Mood = 'idle' | 'happy' | 'sad' | 'fight' | 'alert'
 type PartName = 'key' | 'legL' | 'legR' | 'body' | 'armL' | 'armR' | 'head'
 const RAD = Math.PI / 180
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -48,6 +48,9 @@ abstract class Actor extends Phaser.GameObjects.Container {
     void this.squash(1.28, 0.68, 80)
   }
 
+  /** 뛰기 전에 박자에 맞춰 움츠린다. */
+  nod() { if (!calm && !this.air) void this.squash(1.1, 0.86, 70) }
+
   private async squash(sx: number, sy: number, ms: number) {
     await new Promise<void>(done => this.scene.tweens.add({ targets: this.inner, scaleX: sx, scaleY: sy, duration: ms, yoyo: true, ease: 'Quad.easeOut', onComplete: () => done() }))
   }
@@ -56,6 +59,7 @@ abstract class Actor extends Phaser.GameObjects.Container {
     const t = calm ? 0 : time + this.seed
     this.inner.y = -this.lift / this.scale
     this.shadow.setScale(1 - this.air * 0.45).setAlpha(1 - this.air * 0.6)
+    if (this.mood === 'alert' && !this.air) this.inner.y -= this.tall * 0.1
     if (this.mood === 'happy' && !this.air) this.inner.y -= Math.abs(Math.sin(t / 130)) * this.tall * 0.09
     this.inner.x = this.mood === 'fight' && !this.air ? Math.sin(t / 34) * this.tall * 0.05 : 0
     this.pose(t)
@@ -88,7 +92,7 @@ export class Robot extends Actor {
   }
 
   protected pose(t: number) {
-    const p = this.parts, swing = Math.sin(t / 420), up = this.mood === 'happy' || this.air > 0.15
+    const p = this.parts, swing = Math.sin(t / 420), alert = this.mood === 'alert' && !this.air, up = this.mood === 'happy' || alert || this.air > 0.15
     const fight = this.mood === 'fight' && !this.air, sad = this.mood === 'sad'
     // 태엽은 늘 돌고, 신나거나 뛸 때 더 빨리 돈다.
     p.key.scaleY = Math.cos(t / (up || fight ? 55 : 210))

@@ -16,13 +16,13 @@ export function bestLine(r: Round): { picks: number[]; score: number } {
     const seen = opened(now)
     now.question.cards.forEach((c, i) => { if (!isDud(c) && !seen.has(i)) go(play(now, i), [...picks, i]) })
   }
-  go({ ...r, turns: [], over: false }, [])
+  go({ ...r, turns: [], rest: [], over: false }, [])
   return best
 }
 
 /** 차례마다 다른 딱지를 골랐다면 얻었을 점수. 이미 열린 딱지는 null이다. */
 export function replay(r: Round) {
-  let now: Round = { ...r, turns: [], over: false }
+  let now: Round = { ...r, turns: [], rest: [], over: false }
   return r.turns.map(t => {
     const seen = opened(now)
     const gains = now.question.cards.map((_, i) => (seen.has(i) ? null : play(now, i).turns.at(-1)!.gain))
@@ -62,6 +62,19 @@ export function profiles(rows: Row[]) {
     }
     return { k, answered: mine.length, asked: rows.length, names, length: mine.length ? names / mine.length : 0, follow, judged, lone }
   })
+}
+
+/** 여섯 곳 가운데 가장 두드러진 점 하나로 붙이는 별명 */
+export function trait(all: ReturnType<typeof profiles>, k: number) {
+  const marks = [
+    { of: (p: typeof all[number]) => p.length, more: '수다쟁이', less: '할 말만 하는 로봇' },
+    { of: (p: typeof all[number]) => p.follow / Math.max(1, p.judged), more: '대세를 따르는 로봇', less: '첫마디가 남다른 로봇' },
+    { of: (p: typeof all[number]) => p.lone / Math.max(1, p.names), more: '혼자만 아는 이름이 많은 로봇', less: '다들 아는 이름을 대는 로봇' },
+  ].map(m => {
+    const xs = all.map(m.of), mid = mean(xs), wide = Math.sqrt(mean(xs.map(x => (x - mid) ** 2))) || 1, z = (xs[k] - mid) / wide
+    return { z: Math.abs(z), text: z > 0 ? m.more : m.less }
+  })
+  return marks.reduce((a, b) => (b.z > a.z ? b : a)).text
 }
 
 /** AI 두 곳씩 짝지어 답이 얼마나 닮았는지. 닮은 순서로 준다. */
@@ -109,7 +122,7 @@ export function changes(before: Row[], now: Row[]) {
  */
 export function lesson(r: Round, colorOf: (i: number) => number) {
   if (!r.turns.length) return null
-  let now: Round = { ...r, turns: [], over: false }
+  let now: Round = { ...r, turns: [], rest: [], over: false }
   const rows = replay(r).map((row, turn) => {
     const t = r.turns[turn], gain = row.gains[row.me]!, better = row.gains.indexOf(row.top)
     const near = t.ais.filter(i => i !== null && colorOf(i) === colorOf(row.me)).length

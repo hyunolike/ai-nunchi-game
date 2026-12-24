@@ -66,7 +66,9 @@ if (clip === 'play') {
   for (let i = 0; i < 190; i++) { await page.evaluate(ms => __step(ms), STEP); if (i % 30 === 0) await page.waitForTimeout(60) }
   start.t = await page.evaluate(() => __now())
   await frames(1.2)
-  await tap('첫 딱지', { name: '디즈니+' }); await frames(1); await idle(); mark('첫 결과 끝'); await frames(4.4)
+  await tap('첫 딱지', { name: '디즈니+' }); await frames(1); await idle(); mark('첫 결과 끝'); await frames(2.9)
+  await tap('로봇', '.peer[data-k="1"]'); await frames(2.2)
+  await tap('엿보기', '#do'); await frames(2.8)
   await tap('둘째 딱지', { name: 'Kidoodle.TV' }); await frames(1); await idle(); mark('둘째 결과 끝'); await frames(0.8)
   if (await page.evaluate(() => /멈추기/.test(document.querySelector('#act').textContent))) { await tap('멈추기', '#act'); await frames(1); await idle() }
   mark('복기'); await frames(3)
@@ -81,14 +83,20 @@ if (clip === 'play') {
   const go = async (path, ms = 1500) => { await page.goto(BASE + path); await page.waitForTimeout(ms) }
   await go('/'); await still('home')
   await page.evaluate(() => document.querySelector('#start').click()); await page.waitForTimeout(800)
-  for (let r = 0; r < 5; r++) {
-    const ready = () => page.waitForFunction(() => !document.querySelector('#act').disabled, null, { polling: 100, timeout: 20000 })
+  // 12월 24일 문제를 단서만 보고 풀었을 때 나올 수 있는 한 판. 실제로 눌러서 결과를 얻는다.
+  const PLAY = [["노브랜드 밀크초콜릿","롯데 ABC 초콜릿"],["노브랜드 다크초콜릿"],["탑툰","카카오페이지"],["오늘의집"],["젠레스 존 제로","명조: 워더링 웨이브"]]
+  const ready = re => page.waitForFunction(re => { const b = document.querySelector('#act'); return !b.disabled && new RegExp(re).test(b.textContent) }, re, { polling: 100, timeout: 20000 })
+  for (const names of PLAY) {
     await page.waitForTimeout(700)
-    await page.evaluate(i => document.querySelectorAll('.cards button:not(:disabled)')[i].click(), [3, 1, 2, 5, 4][r]); await page.waitForTimeout(500); await ready()
-    if (await page.evaluate(() => /멈추기/.test(document.querySelector('#act').textContent))) { await page.evaluate(() => document.querySelector('#act').click()); await page.waitForTimeout(500); await ready() }
+    for (const name of names) {
+      if (/다음 판|결과/.test(await page.evaluate(() => document.querySelector('#act').textContent))) break
+      await page.evaluate(n => [...document.querySelectorAll('.cards button')].find(b => b.firstChild.textContent === n).click(), name)
+      await page.waitForTimeout(500); await ready('멈추기|다음 판|결과')
+    }
+    if (await page.evaluate(() => /멈추기/.test(document.querySelector('#act').textContent))) { await page.evaluate(() => document.querySelector('#act').click()); await page.waitForTimeout(300); await ready('다음 판|결과') }
     await page.evaluate(() => document.querySelector('#act').click())
   }
-  await page.waitForTimeout(900); await page.evaluate(() => scroll(0, 0)); await still('result', { fullPage: true })
+  await page.waitForTimeout(2200); await page.evaluate(() => scroll(0, 0)); await still('result', { fullPage: true })
   const score = await page.evaluate(() => Number(document.querySelector('.result li.me b').textContent.replace(/\D/g, '')))
   console.log('내 점수', score)
   const friend = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, locale: 'ko-KR', timezoneId: 'Asia/Seoul' }), f = await friend.newPage()

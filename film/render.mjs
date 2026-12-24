@@ -11,14 +11,14 @@ const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.jpg': 'image/jp
 const server = createServer((q, s) => { const f = '.' + decodeURIComponent(q.url.split('?')[0]); if (f.includes('..') || !TYPE[extname(f)] || !existsSync(f)) return s.writeHead(404).end(); s.writeHead(200, { 'content-type': TYPE[extname(f)] }).end(readFileSync(f)) })
 await new Promise(done => server.listen(0, '127.0.0.1', done))
 const url = `http://127.0.0.1:${server.address().port}/film/film.html`
-const open = async () => { const b = await chromium.launch({ channel: 'chrome' }), p = await b.newPage({ viewport: { width: 1920, height: 1080 } }); p.on('pageerror', e => { console.log('오류', e.message); process.exit(1) }); await p.addInitScript(n => { window.FRAMES = n }, meta.frames); await p.goto(url); await p.waitForFunction(() => window.ready); return { b, p } }
+const open = async () => { const b = await chromium.launch({ channel: 'chrome' }), p = await b.newPage({ viewport: { width: 1920, height: 1080 } }); p.on('pageerror', e => { console.log('오류', e.message); process.exit(1) }); await p.addInitScript(m => { window.FRAMES = m.frames; window.MARKS = m.marks }, meta); await p.goto(url); await p.waitForFunction(() => window.ready); return { b, p } }
 if (mode === 'still') {
   const { b, p } = await open()
   for (const t of rest) { await p.evaluate(x => render(x), Number(t)); await p.screenshot({ path: `${W}/still-${t}.jpg`, type: 'jpeg', quality: 88 }) }
   await b.close()
 } else {
-  const fx = [...meta.sound.map(e => ({ ...e, at: e.at + SHIFT })).filter(e => e.at < 21), ...TAPS.map(t => ({ kind: 'tap', at: t.at })), ...SCENES.slice(1).flatMap(s => [{ kind: 'rip', at: s.at, length: .36, gain: 1.1, pan: 0 }]), { kind: 'pop', at: 25, m: 76 }, { kind: 'pop', at: 28.5, m: 81 }, { kind: 'pop', at: 31, m: 78 }, { kind: 'swish', at: 31.8, length: .7, gain: 1.4 }, { kind: 'pop', at: 32.5, m: 85 }, ...[0, 1, 2, 3, 4, 5, 6].map(i => ({ kind: 'pop', at: 36.45 + i * .06, m: [69, 71, 73, 76, 78, 81, 85][i], gain: .6, pan: -.5 + i * .17 }))]
-  writeFileSync(`${W}/plan.json`, JSON.stringify({ length: LENGTH, ending: 38, levels: [[0, 1], [4, 2], [6.5, 1], [10.5, 1], [13, 3], [21, 2], [27, 2], [30, 3]], rests: [[2.5, 3], [11.5, 12]], fx }))
+  const fx = [...meta.sound.map(e => ({ ...e, at: e.at + SHIFT })).filter(e => e.at < 25), ...TAPS.map(t => ({ kind: 'tap', at: t.at ?? meta.marks.find(m => m.name === t.name).at + SHIFT })), ...SCENES.slice(1).flatMap(s => [{ kind: 'rip', at: s.at, length: .36, gain: 1.1, pan: 0 }]), { kind: 'pop', at: 29, m: 76 }, { kind: 'pop', at: 32.5, m: 81 }, { kind: 'pop', at: 35, m: 78 }, { kind: 'swish', at: 35.8, length: .7, gain: 1.4 }, { kind: 'pop', at: 36.5, m: 85 }, ...[0, 1, 2, 3, 4, 5, 6].map(i => ({ kind: 'pop', at: 40.45 + i * .06, m: [69, 71, 73, 76, 78, 81, 85][i], gain: .6, pan: -.5 + i * .17 }))]
+  writeFileSync(`${W}/plan.json`, JSON.stringify({ length: LENGTH, ending: 42, levels: [[0, 1], [4, 2], [6.5, 1], [11, 2], [14.5, 1], [17, 3], [25, 2], [34, 3]], rests: [[2.5, 3], [15.5, 16]], fx }))
   execFileSync('film/work/venv/bin/python', ['film/music.py', `${W}/plan.json`, `${W}/film.wav`], { stdio: 'inherit' })
   if (mode === 'all') {
     const JOBS = 4, total = LENGTH * FPS, from = Date.now()

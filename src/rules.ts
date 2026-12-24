@@ -4,8 +4,10 @@ export type Card = { name: string; ais: number[] }
 export type Question = { text: string; cards: Card[]; answers: string[][]; url?: string; said?: (string[] | null)[]; links?: Record<string, string> }
 /** 한 번의 동시 선택. AI가 더 고를 것이 없으면 null이다. */
 export type Turn = { me: number; ais: (number | null)[]; gain: number; aiGains: number[] }
+/** 내가 멈추거나 꽝을 뽑은 뒤 로봇끼리 고른 차례 */
+export type Rest = { ais: (number | null)[]; aiGains: number[] }
 /** boost는 이 판에서 얻는 점수의 배수다. */
-export type Round = { question: Question; turns: Turn[]; over: boolean; boost: number }
+export type Round = { question: Question; turns: Turn[]; over: boolean; boost: number; rest?: Rest[] }
 
 export const AIS = 6
 export const ROUNDS = 5
@@ -71,7 +73,7 @@ export function practiceRounds(pool: Question[], seed: string, today: Round[], f
   return deal([...head, ...rest].slice(0, ROUNDS), random)
 }
 
-export const opened = (r: Round) => new Set(r.turns.flatMap(t => [t.me, ...t.ais.filter(i => i !== null)]))
+export const opened = (r: Round) => new Set([...r.turns.flatMap(t => [t.me, ...t.ais]), ...(r.rest ?? []).flatMap(t => t.ais)].filter(i => i !== null))
 
 /** AI는 자기 답변에서 먼저 말한 순서대로, 아직 뜯지 않은 딱지를 고른다. */
 export function aiPicks(r: Round) {
@@ -90,6 +92,20 @@ export const share = (stars: number, people: number) => (!stars ? 0 : people ===
 
 export const busted = (r: Round) => r.turns.some(t => isDud(r.question.cards[t.me]))
 
+/** 내 차례가 끝난 판에서 로봇은 세 번째 차례까지 마저 고른다. 일찍 멈춘다고 로봇이 손해 보지 않게 한다. */
+function settle(r: Round): Round {
+  let now: Round = { ...r, over: true, rest: [] }
+  for (let t = r.turns.length; t < TURNS; t++) {
+    const ais = aiPicks(now)
+    if (ais.every(i => i === null)) break
+    const aiGains = ais.map(i => (i === null ? 0 : share(r.question.cards[i].ais.length, ais.filter(x => x === i).length) * r.boost))
+    now = { ...now, rest: [...now.rest!, { ais, aiGains }] }
+  }
+  return now
+}
+/** 지금까지 얻은 점수를 챙기고 멈춘다. */
+export const stop = (r: Round) => (r.over || !r.turns.length ? r : settle(r))
+
 export function play(r: Round, me: number): Round {
   if (r.over || opened(r).has(me)) return r
   const ais = aiPicks(r)
@@ -98,13 +114,13 @@ export function play(r: Round, me: number): Round {
   const next = { ...r, turns: [...r.turns, { me, ais, gain: worth(me), aiGains: ais.map(worth) }] }
   const seen = opened(next)
   const left = next.question.cards.some((c, i) => !isDud(c) && !seen.has(i))
-  return { ...next, over: busted(next) || next.turns.length === TURNS || !left }
+  return busted(next) || next.turns.length === TURNS || !left ? settle(next) : next
 }
 
 export const points = (r: Round) => (busted(r) ? 0 : r.turns.reduce((sum, t) => sum + t.gain, 0))
 export const total = (rounds: Round[]) => rounds.reduce((sum, r) => sum + points(r), 0)
 export const aiTotals = (rounds: Round[]) =>
-  Array.from({ length: AIS }, (_, k) => rounds.reduce((sum, r) => sum + r.turns.reduce((s, t) => s + (t.aiGains[k] ?? 0), 0), 0))
+  Array.from({ length: AIS }, (_, k) => rounds.reduce((sum, r) => sum + [...r.turns, ...(r.rest ?? [])].reduce((s, t) => s + (t.aiGains[k] ?? 0), 0), 0))
 
 /** 나보다 점수가 높은 AI 수로 등수를 정한다. 비기면 내가 앞선다. */
 export const rank = (rounds: Round[]) => 1 + aiTotals(rounds).filter(s => s > total(rounds)).length

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { AIS, ROUNDS, TURNS, aiPicks, aiTotals, aims, colorOf, busted, dailyRounds, isDud, nickname, opened, play, points, practiceRounds, question, rank, readChallenge, seeded, share, isLate, total, twin, weekFor, type Round } from './rules'
+import { AIS, ROUNDS, TURNS, aiPicks, aiTotals, aims, colorOf, busted, dailyRounds, isDud, nickname, opened, play, points, practiceRounds, question, rank, readChallenge, seeded, share, stop, isLate, total, twin, weekFor, type Round } from './rules'
 import { AI_NAMES, LATEST } from './data'
+import { shift } from './save'
 const { questions: QUESTIONS, week: WEEK, names: AI_FULL } = LATEST
 
 const fresh = () => dailyRounds(QUESTIONS, '2026-12-24', WEEK)
@@ -188,4 +189,39 @@ it('도전장 주소의 이상한 값은 견주지 않고 오늘 문제로 연�
   expect(read('')).toEqual({ ...today, broken: false })
   for (const bad of ['?d=2026-12-23&s=31', '?d=2026-12-23&s=31&w=../x', '?d=2026-12-20&s=31&w=2026-12-20', '?d=2027-01-01&s=31&w=2026-12-20', '?d=2026-13-99&s=1&w=2026-12-20', '?d=2026-12-23&s=9999&w=2026-12-20', '?d=2026-12-23&s=<b>&w=2026-12-20', '?d=2026-12-23&w=2026-12-20'])
     expect(read(bad), bad).toEqual({ ...today, broken: true })
+})
+
+describe('내가 멈춘 뒤의 로봇', () => {
+  const pool = LATEST.questions, days = Array.from({ length: 7 }, (_, i) => shift(LATEST.week, 2 + i))
+  it('세 번째 차례까지 마저 고르고, 내 점수는 그대로다', () => {
+    for (const day of days) for (const r of dailyRounds(pool, day, LATEST.week)) {
+      const once = play(r, r.question.cards.findIndex(c => c.ais.length)), done = stop(once)
+      expect(points(done)).toBe(points(once))
+      expect(done.over).toBe(true)
+      expect(done.turns.length + (done.rest?.length ?? 0)).toBeLessThanOrEqual(TURNS)
+      expect(aiTotals([done]).every((s, k) => s >= aiTotals([once])[k])).toBe(true)
+      const picked = (done.rest ?? []).flatMap(t => [...new Set(t.ais.filter(i => i !== null))])
+      expect(new Set(picked).size).toBe(picked.length)
+      expect(picked.some(i => isDud(r.question.cards[i]) || opened(once).has(i))).toBe(false)
+    }
+  })
+  it('하나도 고르지 않았거나 끝난 판은 멈출 수 없다', () => {
+    const r = dailyRounds(pool, days[0], LATEST.week)[0]
+    expect(stop(r)).toBe(r)
+    const done = stop(play(r, 0))
+    expect(stop(done)).toBe(done)
+  })
+  it('단서를 읽는 쪽이 한 장만 고르고 멈추는 쪽보다 자주 1등을 한다', () => {
+    const random = seeded('balance'), any = (l: number[]) => l[Math.floor(random() * l.length)]
+    const pick = (r: Round, aimed: boolean) => {
+      const seen = opened(r), hint = aims(r), left = r.question.cards.map((_, i) => i).filter(i => !seen.has(i)), n = (i: number) => hint.filter(c => c === colorOf(i)).length
+      const near = left.filter(n), least = Math.min(...near.map(n)), list = aimed ? near.filter(i => n(i) === least) : left.filter(i => !n(i))
+      return any(list.length ? list : left)
+    }
+    const wins = (turns: number) => days.flatMap(day => Array.from({ length: 200 }, () => rank(dailyRounds(pool, day, LATEST.week).map(r => {
+      while (!r.over && r.turns.length < turns) r = play(r, pick(r, r.turns.length > 0))
+      return stop(r)
+    })))).filter(p => p === 1).length
+    expect(wins(3)).toBeGreaterThan(wins(1))
+  })
 })

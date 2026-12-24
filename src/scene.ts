@@ -20,6 +20,7 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
 /** 종이 딱지 그림과 효과만 맡는다. 누르는 버튼과 규칙은 바깥에 있다. */
 export class Board extends Phaser.Scene {
   muted = false
+  private speed = 1
   private views: View[] = []
   /** 0은 고양이(나), 1부터 AI 로봇 */
   private cast: (Cat | Robot)[] = []
@@ -53,6 +54,33 @@ export class Board extends Phaser.Scene {
 
   face(to: Face) { (this.cast[0] as Cat).face(to) }
 
+  /** 로봇끼리 하는 차례는 조금 빠르게, 건너뛰면 아주 빠르게 돌린다. */
+  pace(speed: number) { this.speed = speed; this.tweens.timeScale = speed }
+  private pause(ms: number) { return new Promise<void>(done => setTimeout(done, calm ? 0 : ms / this.speed)) }
+
+  /** 손을 올린 딱지의 색을 노리는 로봇만 번쩍 손을 든다. 로봇 번호는 0부터다. */
+  watch(ticket: number | null, robots: number[]) {
+    this.cast.forEach((a, i) => { if (i && a.mood !== 'fight') { a.mood = robots.includes(i - 1) ? 'alert' : 'idle'; a.setAlpha(ticket === null || robots.includes(i - 1) ? 1 : 0.45) } })
+    this.views.forEach((v, i) => { this.tweens.killTweensOf(v.box); v.box.setScale(i === ticket ? 1.045 : 1).setAlpha(1).setY(v.size.y + v.size.h / 2 - (i === ticket ? 3 * dpr : 0)) })
+  }
+
+  beat(n: number) { this.cast.forEach(a => a.nod()); this.tone([330, 392, 523][n], 0, 'triangle', 0.1, 0.1) }
+
+  /** 엿본 답안지. 딱지 겉면에 말한 순서를 붙이고, 뜯으면 함께 사라진다. */
+  peek(k: number, tickets: number[]) {
+    tickets.forEach((i, n) => {
+      const v = this.views[i]
+      if (!v.cover.visible) return
+      const size = Math.min(1, v.size.h / (80 * dpr))
+      const tag = this.add.container(-v.size.w * 0.37, -v.size.h * 0.27, [this.add.circle(0, 0, 13 * dpr, 0xfff4dc).setStrokeStyle(2 * dpr, 0x2a2522), this.text(`${n + 1}`, 18, INK, POP)])
+      const head = this.add.image(20 * dpr, 0, `rig${k}`, 'head')
+      tag.add(head.setScale((22 * dpr) / head.height))
+      v.cover.add(tag)
+      void this.run(tag, { scale: { from: 0, to: size }, ease: 'Back.easeOut' }, 260, n * 90)
+      this.tone(660 + n * 80, n * 0.09, 'triangle', 0.1, 0.09)
+    })
+  }
+
   /** 무대나 딱지 위에서 설 자리와 키 */
   private stand(i: number) {
     const spot = this.spots[i], tall = i ? 1 : 1.12
@@ -75,7 +103,7 @@ export class Board extends Phaser.Scene {
       const to = this.stand(i)
       if (first) a.setPosition(to.x + (i ? 260 : -200) * dpr, to.y).setScale(a.scaleFor(to.height))
       if (!first && !away) return
-      await new Promise(done => setTimeout(done, calm ? 0 : i * 60))
+      await this.pause(i * 60)
       await a.hop(to.x, to.y, to.height, first ? 460 : 380, 46 * dpr)
     }))
   }
@@ -203,13 +231,14 @@ export class Board extends Phaser.Scene {
     return star
   }
 
-  /** 나와 AI가 고른 딱지로 동시에 뛰어든다. picks[0]은 나, 나머지는 AI 순서다. */
-  async gather(picks: (number | null)[]) {
+  /** 나와 AI가 고른 딱지로 동시에 뛰어든다. picks[0]은 나, 나머지는 AI 순서다. undefined면 제자리에 둔다. */
+  async gather(picks: (number | null | undefined)[]) {
     const count = (to: number) => picks.filter(p => p === to).length
     const crowd = new Map<number, number>()
     this.notes.forEach(n => n.destroy())
     this.notes = []
     picks.forEach((to, i) => {
+      if (to === undefined) return
       if (to === null) { this.spots[i] = null; return }
       const n = crowd.get(to) ?? 0, people = count(to)
       crowd.set(to, n + 1)
@@ -217,8 +246,9 @@ export class Board extends Phaser.Scene {
       this.spots[i] = { ticket: to, dx: (n - (people - 1) / 2) * gap }
     })
     await Promise.all(this.cast.map(async (a, i) => {
+      if (picks[i] === undefined) return
       a.mood = 'idle'
-      await new Promise(done => setTimeout(done, calm ? 0 : i * 45))
+      await this.pause(i * 45)
       const to = this.stand(i)
       this.tone(260 + i * 40, 0.08, 'triangle', 0.12, 0.08)
       await a.hop(to.x, to.y, to.height, 430, 78 * dpr, i % 3 === 1)
@@ -228,12 +258,12 @@ export class Board extends Phaser.Scene {
       const v = this.views[picks[i]!]
       if (!calm) this.tweens.add({ targets: v.box, scaleX: 1.04, scaleY: 0.92, duration: 60, yoyo: true })
     }))
-    if (!calm) await new Promise(done => setTimeout(done, 520))
+    await this.pause(520)
   }
 
   /** 누가 골랐는지 딱지에 작은 얼굴로 남긴다. */
-  sticker(picks: (number | null)[]) {
-    for (const to of new Set(picks.filter(p => p !== null))) {
+  sticker(picks: (number | null | undefined)[]) {
+    for (const to of new Set(picks.filter(p => p !== null && p !== undefined))) {
       const who = picks.flatMap((p, i) => (p === to ? [i] : [])), v = this.views[to]
       who.forEach((i, n) => {
         const face = i ? this.add.image(0, 0, `rig${i - 1}`, 'head') : this.add.image(0, 0, 'me')
@@ -245,21 +275,25 @@ export class Board extends Phaser.Scene {
   }
 
   /** 딱지에서 별이 튀어나와 내 점수로 날아간다. */
-  async collect(from: number, count: number, to: { x: number; y: number }) {
+  async collect(from: number, count: number, to: { x: number; y: number }, landed: (share: number) => void) {
     const v = this.views[from]
-    await Promise.all(Array.from({ length: Math.min(12, count) }, async (_, i) => {
+    // 큰 점수일 때만 판이 흔들려 숫자보다 먼저 크기를 알린다.
+    if (!calm && count >= 8) this.cameras.main.shake(180, Math.min(0.012, count * 0.0008))
+    const stars = Math.min(12, count)
+    await Promise.all(Array.from({ length: stars }, async (_, i) => {
       const s = this.add.image(v.box.x, v.box.y, 'star').setDisplaySize(24 * dpr, 24 * dpr).setDepth(40), size = s.scale
       await this.run(s, { x: v.box.x + Phaser.Math.Between(-46, 46) * dpr, y: v.box.y - Phaser.Math.Between(18, 60) * dpr, scale: size * 1.3, ease: 'Quad.easeOut' }, 190, i * 34)
       await this.run(s, { x: to.x * dpr, y: to.y * dpr, scale: size * 0.7, angle: 200, ease: 'Quad.easeIn' }, 300)
       this.tone(620 + i * 55, 0, 'triangle', 0.09, 0.08)
+      landed((i + 1) / stars)
       s.destroy()
     }))
   }
 
   /** 결과에 맞춰 기분을 바꾼다. */
-  react(gains: number[], picks: (number | null)[]) {
+  react(gains: number[], picks: (number | null | undefined)[]) {
     this.cast.forEach((a, i) => {
-      if (!i || picks[i] === null) return
+      if (!i || picks[i] === null || picks[i] === undefined) return
       a.mood = picks.filter(p => p === picks[i]).length === 1 && gains[i] ? 'happy' : 'idle'
     })
   }
@@ -325,7 +359,7 @@ export class Board extends Phaser.Scene {
       const v = this.views[i]
       if (ais.length) { const slots = this.slots(v); ais.forEach((_, k) => this.stamp(v, slots[k])) }
       else this.blank(v, 30)
-      await new Promise(done => setTimeout(done, calm ? 0 : n * 60))
+      await this.pause(n * 60)
       await this.tear(v, 190)
       v.box.setAlpha(0.72)
     }))
