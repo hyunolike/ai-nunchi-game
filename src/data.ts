@@ -3,21 +3,24 @@ import { question, type Question } from './rules'
 
 /** GenRank.com이 잰 한 주의 AI 답변으로 만든 문제. scripts가 만들고 손으로 고치지 않는다. */
 export type GameSet = { week: string; names: string[]; questions: Question[] }
-type Raw = { week: string; names: string[]; questions: { slug: string; text: string; answers: string[][]; duds: string[]; said: (string[] | null)[]; links: Record<string, string> }[] }
+type Raw = { week: string; names: string[]; questions: { slug: string; theme?: string; text: string; answers: string[][]; duds: string[]; said: (string[] | null)[]; links: Record<string, string> }[] }
 
-const parse = (r: Raw): GameSet => ({ week: r.week, names: r.names, questions: r.questions.map(q => ({ ...question(q.text, q.answers, q.duds, q.slug), said: q.said, links: q.links })) })
+const parse = (r: Raw): GameSet => ({ week: r.week, names: r.names, questions: r.questions.map(q => ({ ...question(q.text, q.answers, q.duds, q.slug), said: q.said, links: q.links, theme: q.theme })) })
 
-/** 가지고 있는 측정 주 전부 */
+/** 테마 문제가 있는 측정 주와, 테마가 없던 때의 도전장에 쓰는 주 */
 export const WEEKS = raw.weeks
+export const OLD_WEEKS = raw.old
+/** 테마 주소 이름과 화면 이름 */
+export const THEMES = raw.themes as Record<string, string>
 /** 게임에 함께 실린 가장 최근 주. 다른 주를 받지 못하면 이것으로 논다. */
 export const LATEST = parse(raw as unknown as Raw)
 export const AI_NAMES = ['Claude', 'Gemini', 'GPT-6', '구글', '네이버', '브리핑']
 export const SPOTS = raw.spots
 
 /** 다른 주의 문제를 받는다. 느리거나 비었거나 모양이 다르면 실패로 친다. */
-export async function loadWeek(week: string): Promise<GameSet> {
-  if (week === LATEST.week) return LATEST
-  const res = await fetch(`${import.meta.env.BASE_URL}data/${week}.json`, { signal: AbortSignal.timeout(5000) })
+export async function loadWeek(week: string, old = false): Promise<GameSet> {
+  if (!old && week === LATEST.week) return LATEST
+  const res = await fetch(`${import.meta.env.BASE_URL}data/${old ? '' : 't-'}${week}.json`, { signal: AbortSignal.timeout(5000) })
   if (!res.ok) throw new Error(`${week} 문제 응답 ${res.status}`)
   const body = await res.json() as Raw
   if (body?.week !== week || body.names?.length !== 6 || !(body.questions?.length >= 35)) throw new Error(`${week} 문제가 비었거나 모양이 다릅니다.`)

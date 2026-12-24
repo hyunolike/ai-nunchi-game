@@ -1,5 +1,5 @@
 /** 이 기기에만 남는 기록. 저장할 수 없는 브라우저에서도 게임은 그대로 된다. */
-export type Result = { score: number; place: number; marks: string; name: string; week?: string }
+export type Result = { score: number; place: number; marks: string; name: string; week?: string; theme?: string }
 type Days = Record<string, Result>
 const KEY = 'ai-nunchi.days.v1'
 
@@ -27,4 +27,21 @@ export function streak(days: Days, today: string) {
   while (days[day]) { n++; day = shift(day, -1) }
   return n
 }
-export const best = (days: Days) => Math.max(0, ...Object.values(days).map(d => d.score))
+
+const TODAY = 'ai-nunchi.themes.v1'
+type Today = { day: string; done: Days; top: number }
+/** 오늘 끝낸 테마와 지금까지 가장 높은 테마 점수 */
+export function themes(store: Pick<Storage, 'getItem'> | undefined, day: string): Today {
+  try {
+    const raw = JSON.parse(store?.getItem(TODAY) ?? '{}') as Partial<Today>, top = Number(raw?.top) || 0
+    return raw?.day === day && raw.done && typeof raw.done === 'object' ? { day, done: raw.done, top } : { day, done: {}, top }
+  } catch { return { day, done: {}, top: 0 } }
+}
+/** 테마마다 하루의 첫 결과만 남긴다. */
+export function keepTheme(store: Pick<Storage, 'getItem' | 'setItem'> | undefined, day: string, theme: string, result: Result): Today {
+  const was = themes(store, day)
+  if (was.done[theme]) return was
+  const next = { day, done: { ...was.done, [theme]: result }, top: Math.max(was.top, result.score) }
+  try { store?.setItem(TODAY, JSON.stringify(next)) } catch { /* 저장 공간이 막혀 있으면 이번만 보여 준다 */ }
+  return next
+}

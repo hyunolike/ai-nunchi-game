@@ -159,7 +159,7 @@ ${compared.length ? `<section><h2>첫 대답이 달라진 횟수</h2><ul class="
 ${pr.length ? `<section><h2>가장 닮은 AI, 가장 다른 AI</h2><ul class="pairs">${[['가장 닮은 둘', pr[0]], ['가장 다른 둘', pr.at(-1)]].map(([t, p]) => `<li><h3>${t}</h3><p>${ai(p.a)} ${ai(p.b)}</p><p>앞의 세 이름이 평균 <b>${pct(p.value)}</b> 겹침 <small>둘 다 답한 질문 ${p.of}개</small></p></li>`).join('')}</ul></section>` : ''}
 <section><h2>첫 대답이 가장 갈린 질문</h2><ul class="list">${sp.slice(0, 5).map(s => `<li>${link(s.row)} <small>${s.of}곳이 ${s.groups.length}가지</small></li>`).join('')}</ul></section>
 <section><h2>첫 대답이 가장 모인 질문</h2><ul class="list">${[...sp].sort((a, b) => b.n / b.of - a.n / a.of || b.of - a.of || a.row.slug.localeCompare(b.row.slug)).slice(0, 5).map(s => `<li>${link(s.row)} <small>${s.of}곳 중 ${s.n}곳이 ${brand(week, s.row.slug, s.groups[0].name)}</small></li>`).join('')}</ul></section>`,
-    source: source({ week, what: `22개 분야의 질문 ${list.length}개, 이름이 있는 답 ${answers}개${prev ? `. 견준 앞 주는 ${day(prev)}` : ''}`, links: `질문마다 GenRank.com 원문이 있습니다. <a href="/questions/">질문 모아 보기</a>`, extra: `\n<li>질문은 ${day('2026-12-20')} 주에 AI들이 말한 이름이 충분히 겹쳐 게임으로 만들 수 있던 것만 골랐습니다. 그래서 전체 질문보다 의견이 모인 쪽으로 치우쳐 있고, AI 전체의 성격을 대표하지 않습니다.</li>` }),
+    source: source({ week, what: `${cats.length}개 분야의 질문 ${list.length}개, 이름이 있는 답 ${answers}개${prev ? `. 견준 앞 주는 ${day(prev)}` : ''}`, links: `질문마다 GenRank.com 원문이 있습니다. <a href="/questions/">질문 모아 보기</a>`, extra: `\n<li>질문은 ${day('2026-12-20')} 주에 AI들이 말한 이름이 충분히 겹쳐 게임으로 만들 수 있던 것만 골랐습니다. 그래서 전체 질문보다 의견이 모인 쪽으로 치우쳐 있고, AI 전체의 성격을 대표하지 않습니다.</li>` }),
   })
 }
 for (const w of weeks) weeklyPage(w, `/weekly/${w}/`)
@@ -176,7 +176,7 @@ page({
   path: '/about-data/', title: '데이터와 계산식: AI 눈치게임', h1: '데이터를 어디서 받아 어떻게 세나요', desc: 'AI 눈치게임이 GenRank.com API에서 받는 데이터, 점수와 집중도 계산식, 고른 기준과 한계를 설명합니다.',
   lead: '점수와 분석은 모두 GenRank.com이 매주 AI 6곳에 물어 공개한 답변에서 나옵니다. 지어낸 값은 없습니다.', card: { id: 'about', small: 'AI 눈치게임', text: '데이터를 어디서 받아 어떻게 세나요', note: '출처 GenRank.com' },
   body: `<section><h2>받는 데이터</h2><ul><li><code>GET /runs</code>: 새 측정이 끝났는지 확인합니다.</li><li><code>GET /questions/results</code>: 이번 주 질문의 AI별 답변, 나온 이름과 순서를 받습니다.</li><li><code>GET /questions/{slug}/results?week=</code>: 지난 주의 같은 질문을 받습니다.</li></ul><p>AI 6곳은 ${NAMES.map(esc).join(', ')}입니다. 가지고 있는 주는 ${weeks.map(day).join(', ')}입니다.</p></section>
-<section><h2>질문을 고른 기준</h2><p>22개 분야에서 AI들이 말한 이름이 충분히 겹친 질문만 골랐습니다. 이름이 겹쳐야 눈치 싸움이 되기 때문입니다. 병원, 법률, 금융처럼 판단이 조심스러운 분야는 넣지 않았습니다. 그래서 이 질문들은 전체를 대표하지 않습니다.</p></section>
+<section><h2>질문을 고른 기준</h2><p>${cats.length}개 분야에서 AI들이 말한 이름이 충분히 겹친 질문만 골랐습니다. 이름이 겹쳐야 눈치 싸움이 되기 때문입니다. 병원, 법률, 금융처럼 판단이 조심스러운 분야는 넣지 않았습니다. 그래서 이 질문들은 전체를 대표하지 않습니다.</p></section>
 <section><h2>게임 점수</h2><ul><li>별 = 그 이름을 말한 AI 수</li><li>혼자 고르면 별 × 2, 겹치면 별 ÷ 고른 사람 수(버림, 최소 1점)</li><li>마지막 판은 모두 2배, 꽝을 고르면 그 판은 0점</li><li>로봇은 그 AI가 실제로 말한 순서대로, 아직 열리지 않은 딱지를 고릅니다. 내가 멈추거나 꽝을 뽑아도 세 번째 차례까지 마저 고릅니다.</li><li>엿보기는 한 게임에 한 번, 로봇 하나가 그 판의 딱지를 말한 순서를 보여 줍니다.</li><li>꽝은 답변 원문 어디에도, 한글과 영어 어떤 표기로도 나오지 않은 이름입니다.</li><li>"답을 다 알았다면" 점수는 내가 고를 수 있던 모든 순서를 같은 규칙으로 돌려 본 최고점입니다.</li></ul></section>
 <section><h2>분석 계산식</h2><ul><li><b>첫 대답 집중도</b> = 같은 이름을 가장 먼저 말한 AI 수 ÷ 이름을 말한 AI 수</li><li><b>닮은 정도</b> = 두 AI의 앞 세 이름 중 겹치는 수 ÷ 합친 수. 둘 다 답한 질문의 평균</li><li><b>다수와 같은 첫 이름</b> = 나머지 AI가 가장 많이 먼저 말한 이름과 같은 횟수 ÷ 다수가 있는 질문 수</li><li><b>혼자만 말한 이름</b> = 그 질문에서 그 AI만 말한 이름 수 ÷ 그 AI가 말한 이름 수</li><li><b>주별 변화</b> = 두 주 모두 답한 같은 AI, 같은 질문만 비교. GenRank.com이 같은 이름을 주마다 다른 표기로 기록한 경우가 있어, 두 주의 답변 원문에서 다시 찾아 확인된 것만 씁니다.</li></ul></section>
 <section><h2>한계</h2><ul><li>AI마다 한 질문에 한 주 한 번 물은 답입니다. 다시 물으면 달라질 수 있어 작은 차이에 뜻을 두지 않습니다.</li><li>별과 분석은 GenRank.com이 답변에서 뽑은 이름을 셉니다. "아마존 앱"처럼 더 자세한 이름으로 뽑히면 "아마존"에 세지 않으므로, 원문에서 글자를 직접 찾은 수와 다를 수 있습니다.</li><li>같은 브랜드의 여러 표기를 손으로 묶었습니다. 묶지 못한 이름이 있을 수 있습니다.</li><li>이름이 나왔다는 것은 추천이나 품질을 뜻하지 않습니다.</li></ul></section>
@@ -187,10 +187,11 @@ page({
 // ── 첫 화면에도 스크립트 없이 읽을 내용을 넣는다. 게임이 켜지면 바뀐다. ──
 const home = readFileSync('dist/index.html', 'utf8'), slot = '<main id="app"></main>'
 if (!home.includes(slot)) throw new Error('dist/index.html에 게임 자리가 없습니다.')
-out('index.html', home.replace(slot, `<main id="app"><section class="home"><div class="sheet"><h1>AI<br>눈치게임</h1><p class="lead">점심시간 <b>2분</b>, 동료와 같은 다섯 문제로<br>AI 6곳보다 눈치 빠른 사람 가리기</p><p class="lead">혼자 고르면 2배, 겹치면 나눠 갖기. 로봇은 실제 AI가 말한 순서대로 딱지를 골라요.</p></div></section><footer>AI 답변 측정 주 ${LATEST} · 출처: ${ext(GENRANK, 'GenRank.com')}<nav aria-label="더 보기"><a href="/weekly/">이번 주 AI 분석</a><a href="/questions/">질문 모아 보기</a><a href="/about-data/">데이터와 계산식</a>${cats.map(c => `<a href="/c/${c.k}/">${esc(c.name)}</a>`).join('')}</nav></footer></main>`))
+out('index.html', home.replace(slot, `<main id="app"><section class="home"><div class="sheet"><h1>AI 눈치게임</h1><p class="lead">AI들이 <b>뭐라고 답했을지</b> 맞히는 게임.<br>로봇과 안 겹치면 <b>점수 두 배!</b></p><p class="lead">${Object.values(pool.themes).map(esc).join(', ')} 가운데 하나를 골라 시작해요.</p></div></section><footer>AI 답변 측정 주 ${LATEST} · 출처: ${ext(GENRANK, 'GenRank.com')}<nav aria-label="더 보기"><a href="/weekly/">이번 주 AI 분석</a><a href="/questions/">질문 모아 보기</a><a href="/about-data/">데이터와 계산식</a>${cats.map(c => `<a href="/c/${c.k}/">${esc(c.name)}</a>`).join('')}</nav></footer></main>`))
 
 // ── 나머지 파일 ──
 for (const f of readdirSync('data/games').filter(f => /^\d.*json$/.test(f))) { mkdirSync('dist/data', { recursive: true }); copyFileSync(`data/games/${f}`, `dist/data/${f}`) }
+for (const f of readdirSync('data/themes').filter(f => /^\d.*json$/.test(f))) copyFileSync(`data/themes/${f}`, `dist/data/t-${f}`)
 out('data/version.json', JSON.stringify({ week: LATEST }) + '\n')
 out('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['/', ...pages].map(p => `<url><loc>${SITE}${p}</loc><lastmod>${/^\/weekly\/\d/.test(p) ? p.slice(8, 18) : LATEST}</lastmod></url>`).join('\n')}\n</urlset>\n`)
 out('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`)

@@ -1,18 +1,20 @@
-import { AIS, ROUNDS, aiTotals, aims, busted, colorOf, dailyRounds, isDud, isLate, nickname, opened, play, points, practiceRounds, rank, readChallenge, stop, total, twin, type Round, type Turn } from './rules'
-import { best, keep, load, shift, streak, type Result } from './save'
-import { AI_NAMES, HOME, LATEST, SPOTS, WEEKS, loadWeek, pageOf, type GameSet } from './data'
+import { AIS, THEME_ROUNDS, aiTotals, aims, busted, colorOf, dailyRounds, isDud, isLate, nickname, opened, play, points, practiceRounds, rank, readChallenge, stop, weekFor, total, twin, type Round, type Turn } from './rules'
+import { keep, keepTheme, load, shift, streak, themes, type Result } from './save'
+import { AI_NAMES, HOME, LATEST, OLD_WEEKS, SPOTS, THEMES, WEEKS, loadWeek, pageOf, type GameSet } from './data'
 import { bestLine, lesson, profiles, trait } from './insight'
 import { COLOR, MARK, esc, face, lessonText, link, recap, weekText } from './recap'
+import { josa } from './words'
 import type { mount } from './scene'
 
 const app = document.querySelector<HTMLElement>('#app')!
 const today = new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10)
-const invited = readChallenge(location.search, today, WEEKS), asked = new URLSearchParams(location.search).get('q')
-let { day, week, rival } = invited
-/** 지금 놀고 있는 주의 문제. 받지 못하면 게임에 실린 가장 최근 주를 쓴다. */
-let set: GameSet = LATEST
-let trouble = invited.broken ? '예전 방식이거나 잘못된 도전장이라 점수를 견줄 수 없어요. 오늘 문제로 시작해요.' : ''
-/** official은 날짜로 정해진 다섯 문제, 아니면 연습이다. */
+const IDS = Object.keys(THEMES)
+const invited = readChallenge(location.search, today, OLD_WEEKS, { weeks: WEEKS, ids: IDS }), asked = new URLSearchParams(location.search).get('q')
+let { day, theme, rival } = invited
+/** 오늘 쓰는 주의 문제와, 지금 놀고 있는 주의 문제(지난 도전장이면 다르다) */
+let now: GameSet = LATEST, set: GameSet = LATEST, friend: GameSet | null = null
+let trouble = invited.broken ? '예전 방식이거나 잘못된 도전장이라 점수를 견줄 수 없어요. 이야기를 골라 새로 시작해요.' : ''
+/** official은 날짜로 정해진 문제, 아니면 연습이다. */
 let official = true
 // 일부 앱은 대표 주소로 공유한다. 도전장으로 열었을 때는 날짜와 점수가 남게 대표 주소를 뺀다.
 if (location.search) document.querySelector('link[rel=canonical]')?.remove()
@@ -67,52 +69,71 @@ function countdown() {
     const left = Date.parse(shift(today, 1)) - (Date.now() + 9 * 3600_000)
     if (left <= 0) { el.innerHTML = '<button id="fresh">새 문제가 나왔어요!</button>'; $('#fresh').onclick = () => location.assign(location.pathname); return clearInterval(clock) }
     const two = (n: number) => String(Math.floor(n)).padStart(2, '0')
-    el.textContent = `다음 5판까지 ${two(left / 3600_000)}:${two(left / 60_000 % 60)}:${two(left / 1000 % 60)}`
+    el.textContent = `새 문제까지 ${two(left / 3600_000)}:${two(left / 60_000 % 60)}:${two(left / 1000 % 60)}`
   }
   tick()
   clock = window.setInterval(tick, 1000)
 }
 
-/** 오늘의 다섯 문제를 뺀 나머지로 연습한다. 공식 기록에는 남지 않는다. */
-function practice(first?: string) {
-  official = false
-  rival = null
-  void begin(practiceRounds(set.questions, `${Date.now()}`, dailyRounds(set.questions, today, set.week), first))
+const pool = (t: string | null) => (t === null ? set.questions : set.questions.filter(q => q.theme === t))
+/** 오늘 이 테마의 문제를 뺀 나머지로 연습한다. 공식 기록에는 남지 않는다. */
+function practice(t: string, first?: string) {
+  ;[set, day, theme, rival, official] = [now, today, t, null, false]
+  void begin(practiceRounds(pool(t), `${Date.now()}`, dailyRounds(pool(t), today, now.week, THEME_ROUNDS), first, THEME_ROUNDS))
 }
-const daily = () => { official = true; void begin(dailyRounds(set.questions, day, set.week)) }
+/** 고른 테마로 시작한다. 오늘 이미 끝낸 테마면 다른 문제가 나온다. */
+function choose(t: string) {
+  if (themes(store, today).done[t]) return practice(t)
+  ;[set, day, theme, rival, official] = [now, today, t, null, true]
+  void begin(dailyRounds(pool(t), today, now.week, THEME_ROUNDS))
+}
+/** 친구가 푼 문제 그대로 겨룬다. 테마가 없는 예전 도전장은 다섯 판이다. */
+function duel() {
+  ;({ day, theme, rival } = invited)
+  set = friend!
+  official = true
+  void begin(theme === null ? dailyRounds(set.questions, day, set.week) : dailyRounds(pool(theme), day, set.week, THEME_ROUNDS))
+}
+
+const EXAMPLE: Record<string, string> = { food: '치킨, 떡볶이, 커피', drama: '사극, 로코, 천만 영화', variety: '연애, 여행, 추리', travel: '첫 해외여행, 야경', apps: 'OTT, 음악, 쇼핑', play: '웹툰, 만화, PC방' }
+/** 테마 고르기. 오늘 끝낸 테마에는 등수를 찍는다. */
+const picker = () => {
+  const { done } = themes(store, today)
+  return `<div class="themes">${IDS.map((t, i) => `<button data-t="${t}" class="c${i % 4}">${THEMES[t]}<small>${done[t] ? `오늘 ${done[t].place}등, 다른 문제로` : EXAMPLE[t] ?? ''}</small></button>`).join('')}</div><button id="any" class="line">아무거나 골라 줘</button>`
+}
+function wire() {
+  app.querySelectorAll<HTMLElement>('.themes button').forEach(b => { b.onclick = () => choose(b.dataset.t!) })
+  const { done } = themes(store, today), left = IDS.filter(t => !done[t]), from = left.length ? left : IDS
+  $('#any').onclick = () => choose(from[Math.floor(Math.random() * from.length)])
+}
 
 /** 분석 페이지에서 고른 질문으로 들어왔는지 본다. */
-const wanted = () => set.questions.find(q => q.url === asked)
+const wanted = () => now.questions.find(q => q.url === asked)
 
 function home() {
-  ;({ day, rival } = invited)
-  if (set.week !== week) { day = today; rival = null }
-  official = true
-  const days = load(store), mine = days[today], done = mine && day === today && rival === null, from = wanted()
-  const how = (inside: string, who: string, text: string, score: string) => `<section><div>${inside}<span>${who}</span></div>${text}<strong>${score}</strong></section>`
+  set = now
+  const from = wanted(), dare = !!friend && invited.rival !== null, any = Object.keys(load(store)).length > 0
   // 오늘 풀 문제의 답을 미리 알려 주지 않는다.
-  const today5 = new Set(dailyRounds(set.questions, day, set.week).map(r => r.question.url)), spot = set === LATEST ? SPOTS.find(x => !today5.has(x.slug)) : undefined
+  const soon = new Set(IDS.flatMap(t => dailyRounds(pool(t), today, now.week, THEME_ROUNDS)).map(r => r.question.url)), spot = now === LATEST && any ? SPOTS.find(x => !soon.has(x.slug)) : undefined
   app.innerHTML = `<section class="home">
-    <div class="crew">${[0, 1, 2].map(face).join('')}${cat(done ? 'happy' : 'bored')}${[3, 4, 5].map(face).join('')}</div>
+    <div class="crew">${[0, 1, 2].map(face).join('')}${cat('bored')}${[3, 4, 5].map(face).join('')}</div>
     <div class="sheet">
-      <h1>AI<br>눈치게임</h1>
+      <h1>AI 눈치게임</h1>
       ${trouble ? `<p class="trouble" role="status">${trouble}</p>` : ''}
-      ${done ? `<p class="lead">오늘은 <b>${mine.place}등, ${mine.score}점</b>!<br>${esc(mine.name)}</p>` : from ? `<p class="lead">「${esc(from.text)}」<br>이 질문부터 <b>AI 6곳</b>과 겨뤄요</p>` : `<p class="lead">점심시간 <b>2분</b>, 동료와 같은 다섯 문제로<br>AI 6곳보다 눈치 빠른 사람 가리기</p>
-      <div class="how">
-        ${how(star.repeat(4), face(-1), '혼자 고르면', '2배! 8점')}
-        ${how(star.repeat(4), face(-1) + face(1), '둘이 고르면', '2점씩')}
-        ${how('<b>꽝</b>', face(-1), '추천한 AI 없음', '이번 판 0점')}
-      </div>`}
-      ${rival === null ? '' : `<p class="rival">친구가 ${rival}점을 냈어요!</p>`}
-      ${done && !from ? '<button id="share" class="main">친구에게 도전장 보내기</button><p id="told" role="status"></p>' : `<button id="start" class="main">${from ? '이 질문으로 시작' : rival === null ? '오늘의 5판 시작' : '도전 받기'}</button>`}
-      ${Object.keys(days).length ? attendance() : ''}
+      ${dare ? `<p class="rival">친구가 ${invited.theme ? `「${THEMES[invited.theme]}」에서 ` : ''}${invited.rival}점을 냈어요!</p><button id="start" class="main">도전 받기</button>`
+        : from ? `<p class="lead">「${esc(from.text)}」<br>AI들은 뭐라고 답했을까요?</p><button id="start" class="main">이 질문으로 시작</button>`
+        : '<p class="lead">AI들이 <b>뭐라고 답했을지</b> 맞히는 게임.<br>로봇과 안 겹치면 <b>점수 두 배!</b></p>'}
+      <h2 class="ask">${dare || from ? '다른 이야기로 하기' : '어떤 이야기로 할까요?'}</h2>
+      ${picker()}
+      ${any ? attendance() : ''}
     </div>
     ${spot ? `<a class="spot" href="/q/${spot.slug}/"><small>이번 주에 발견했어요</small>${esc(spot.text)}</a>` : ''}
-    ${done ? `<p id="left"></p><button id="practice" class="line">다른 문제로 연습하기</button>` : ''}
+    ${any ? '<p id="left"></p>' : ''}
   </section>${foot()}`
-  if ($('#share')) share(mine, today)
-  if (done) { countdown(); $('#practice').onclick = () => practice() }
-  if ($('#start')) $('#start').onclick = () => (from ? practice(from.url) : daily())
+  wire()
+  scrollTo({ top: 0, behavior: 'instant' })
+  if (any) countdown()
+  if ($('#start')) $('#start').onclick = () => (dare ? duel() : practice(from!.theme!, from!.url))
 }
 
 async function begin(list: Round[]) {
@@ -122,11 +143,11 @@ async function begin(list: Round[]) {
   choosing = skip = settled = false
   stage?.game.destroy(true)
   stage = undefined
-  app.innerHTML = `<section class="play">
+  app.innerHTML = `<section class="play${newcomer() ? ' first' : ''}">
     <header><span id="step"></span><span id="place"></span><button id="peek">엿보기 1번</button><button id="mute" aria-pressed="false">소리 끄기</button></header>
     <p id="say" role="status"></p>
     <ol class="seats">${[-1, 0, 1, 2, 3, 4, 5].map(k => `<li${k < 0 ? ' class="me"' : ` title="${esc(set.names[k])}"`}><em class="aim"></em><b>0</b><span>${k < 0 ? '나' : esc(AI_NAMES[k])}</span><i>${k < 0 ? cat('bored') : face(k)}</i>${k < 0 ? '' : `<button class="peer" data-k="${k}" aria-label="${esc(set.names[k])} 살펴보기"></button>`}</li>`).join('')}</ol>
-    <div class="sheet"><p class="banner" aria-hidden="true"></p><h2 id="question" tabindex="-1"></h2><div class="canvas" aria-hidden="true"></div><div class="cards"></div></div>
+    <div class="sheet"><p class="banner" aria-hidden="true"></p><p class="asked">AI들에게 이렇게 물었어요</p><h2 id="question" tabindex="-1"></h2><div class="canvas" aria-hidden="true"></div><div class="cards"></div></div>
     <div id="recap"></div>
     <button id="act" class="main"></button>
     <dialog id="robot" aria-labelledby="robot-name"></dialog>
@@ -202,14 +223,14 @@ function calmer() {
 const newcomer = () => !Object.keys(load(store)).length
 function guide() {
   const { most, n } = calmer()
-  return newcomer() ? `로봇 ${n}곳이 ${COLOR[most]} ${MARK[most]}을 노려! 겹치면 나눠 가지니까 다른 색을 골라 봐.` : '머리 위에 노리는 색이 보이지? 덜 몰린 걸 골라 봐.'
+  return newcomer() ? `AI가 말했을 이름을 골라 봐! 로봇 ${n}명은 ${['빨간', '노란', '파란', '초록'][most]}색을 고를 거래. 겹치면 나눠 가져.` : '로봇 머리 위에 노리는 색이 보이지? 덜 몰린 걸 골라 봐.'
 }
 
-const hintText = () => (rounds[at].turns.length ? more() : at === 0 ? guide() : rounds[at].boost > 1 ? '마지막 판! 점수가 모두 2배야.' : '새 판이야. 이번엔 어디로 몰릴까?')
+const hintText = () => (rounds[at].turns.length ? more() : at === 0 ? guide() : rounds[at].boost > 1 ? '마지막 판! 점수가 모두 2배야.' : at === 1 && newcomer() ? '이제 위의 엿보기로 로봇 하나의 답을 한 번 훔쳐볼 수 있어!' : '새 판이야. 이번엔 어디로 몰릴까?')
 /** 멈출지 고민할 때 필요한 정보: 남은 딱지와 그 안의 꽝 */
 function more() {
   const r = rounds[at], seen = opened(r), left = r.question.cards.filter((_, i) => !seen.has(i))
-  return `한\u00a0장\u00a0더? 남은\u00a0${left.length}장 중 꽝이 ${left.filter(isDud).length}장이야.`
+  return `한\u00a0장\u00a0더? 남은\u00a0${left.length}장 중 ${left.filter(isDud).length}장이 꽝이야. 꽝이면 0점!`
 }
 
 /** 누르고 있거나 초점을 둔 딱지의 색을 누가 노리는지 보여 준다. */
@@ -234,7 +255,7 @@ function feel(b: HTMLElement, i: number) {
     if (!held) return void pick(i)
     if (busy) return
     const n = aims(rounds[at]).filter(c => c === colorOf(i)).length
-    say(n ? `${COLOR[colorOf(i)]} ${MARK[colorOf(i)]}을 노리는 로봇은 ${n}곳. 고르려면 짧게 눌러.` : `${COLOR[colorOf(i)]} ${MARK[colorOf(i)]}은 아무도 안 노려. 빈 곳이거나 꽝!`)
+    say(n ? `${COLOR[colorOf(i)]} ${MARK[colorOf(i)]}을 노리는 로봇은 ${n}명. 고르려면 짧게 눌러.` : `${COLOR[colorOf(i)]} ${MARK[colorOf(i)]}은 아무도 안 노려. 빈 곳이거나 꽝!`)
   }
 }
 
@@ -284,8 +305,9 @@ function mood(to: Mood) {
 
 function status() {
   const r = rounds[at], seen = opened(r)
-  $('#step').textContent = `${at + 1} / ${ROUNDS}판${r.boost > 1 ? ' · 2배' : ''}`
+  $('#step').textContent = `${at + 1} / ${rounds.length}판${r.boost > 1 ? ' · 2배' : ''}`
   $('.play').classList.toggle('final', r.boost > 1)
+  if (at) $('.play').classList.remove('first')
   $('#place').textContent = rounds.some(x => x.turns.length) ? `지금 ${rank(rounds)}등` : ''
   const scores = [total(rounds), ...aiTotals(rounds)], top = Math.max(...scores), hint = r.over || busy ? [] : aims(r)
   app.querySelectorAll('.seats li').forEach((li, k) => {
@@ -310,7 +332,7 @@ function status() {
   }
   const b = $<HTMLButtonElement>('#act')
   b.disabled = busy || (!r.over && !r.turns.length)
-  b.textContent = r.over ? (at + 1 === ROUNDS ? '결과 보기' : '다음 판') : r.turns.length ? `${points(r)}점 챙기고 멈추기` : `딱지를 하나 골라 주세요`
+  b.textContent = r.over ? (at + 1 === rounds.length ? '결과 보기' : '다음 판') : r.turns.length ? `${points(r)}점 챙기고 멈추기` : `딱지를 하나 골라 주세요`
   app.querySelectorAll<HTMLButtonElement>('.cards button').forEach((el, i) => {
     const c = r.question.cards[i], shown = r.over || seen.has(i)
     el.disabled = shown
@@ -318,7 +340,7 @@ function status() {
     const nth = order.indexOf(i) + 1, told = nth && !shown ? `${AI_NAMES[peeked!.k]} ${nth}번째` : ''
     if (shown) el.removeAttribute('aria-label')
     else el.setAttribute('aria-label', `${c.name}, ${COLOR[colorOf(i)]} 딱지${told && `, ${told}로 말함`}`)
-    el.innerHTML = `${esc(c.name)}${shown ? `<small>${isDud(c) ? '꽝, 0곳' : `AI ${c.ais.length}곳`}</small>` : told ? `<small>${told}</small>` : ''}`
+    el.innerHTML = `${esc(c.name)}${shown ? `<small>${isDud(c) ? '꽝' : `AI ${c.ais.length}명`}</small>` : told ? `<small>${told}</small>` : ''}`
   })
 }
 
@@ -363,7 +385,7 @@ async function pick(i: number) {
   rounds[at] = r
   const people = found.find(f => f.mine)!.people
   mood(busted(r) ? 'shock' : turn.gain >= 3 ? 'happy' : 'bored')
-  if (busted(r)) say(`꽝! 「${card.name}」 추천한 AI는 없어. 이번 판은 0점.`)
+  if (busted(r)) say(`꽝! 「${card.name}」${josa(card.name, '은', '는')} 아무도 말하지 않았어. 이번 판은 0점.`)
   else {
     const got = people === 1 ? `혼자 골랐네! ${turn.gain}점.` : `${people}명이 몰렸어. 나눠서 ${turn.gain}점.`
     say(`${got} ${r.over ? '' : more()}`)
@@ -437,7 +459,7 @@ async function act() {
     await finish()
     busy = false
     status()
-  } else if (++at < ROUNDS) {
+  } else if (++at < rounds.length) {
     cards()
     scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' })
     void stage?.board.enter(spots('.seats li>i'))
@@ -450,35 +472,35 @@ function result() {
   const score = total(rounds), place = rank(rounds)
   const versus = rival === null ? '' : score > rival ? `친구를 ${score - rival}점 차로 이겼어요!` : score === rival ? '친구와 비겼어요!' : `친구에게 ${rival - score}점 모자라요.`
   const marks = rounds.map(r => (busted(r) ? '💥' : r.turns.some(t => t.gain >= 6 * r.boost) ? '🌟' : '⭐')).join('')
-  const mine: Result = { score, place, marks, name: nickname(rounds), week: set.week }
-  const today1 = official && day === today && rival === null, first = today1 && !load(store)[today]
-  if (first) keep(store, today, mine)
-  const days = load(store), same = twin(rounds)
+  const mine: Result = { score, place, marks, name: nickname(rounds), week: set.week, ...(theme ? { theme } : {}) }
+  const first = official && day === today && rival === null && !!theme && !themes(store, today).done[theme]
+  if (first) { keep(store, today, mine); keepTheme(store, today, theme!, mine) }
+  const top = themes(store, today).top, same = twin(rounds)
   const table = [{ k: -1, name: '나', score }, ...aiTotals(rounds).map((s, k) => ({ k, name: set.names[k], score: s }))].sort((a, b) => b.score - a.score || a.k - b.k)
   // 가장 많이 놓친 한 차례만 다시 보여 준다.
-  const top = rounds.reduce((sum, r) => sum + bestLine(r).score, 0)
+  const most = rounds.reduce((sum, r) => sum + bestLine(r).score, 0), title = theme ? THEMES[theme] : ''
   const worst = rounds.map(r => ({ r, x: lesson(r, colorOf) })).filter(w => w.x).sort((a, b) => b.x!.missed * b.r.boost - a.x!.missed * a.r.boost)[0]
   stage?.game.destroy(true)
   stage = undefined
   app.innerHTML = `<section class="result">
     ${cat(place <= 3 ? 'happy' : place >= 6 ? 'shock' : 'bored')}
     <div class="sheet">
-      <p class="versus">${!official ? '연습 결과' : rival !== null ? '도전 결과' : first ? '오늘의 공식 기록' : '다시 해 본 결과'}</p>
+      <p class="versus">${title ? `「${title}」 ` : ''}${!official ? '연습 결과' : rival !== null ? '도전 결과' : first ? '오늘의 기록' : '다시 해 본 결과'}</p>
       <p class="score">${place}<small>등</small></p>
       <h1>${mine.name}</h1>
       ${versus ? `<p class="rival">${versus}</p>` : ''}
       <ol class="table">${table.map((t, n) => `<li style="--p:${n + 1}"${t.k < 0 ? ' class="me"' : ''}>${face(t.k)}<span>${esc(t.name)}</span><b>${t.score}점</b></li>`).join('')}</ol>
       <section class="missed"><h2>가장 아까운 순간</h2>
         <p><small>${esc(worst.r.question.text)}</small>${lessonText(worst.r)}</p>
-        <p class="note">답을 다 알았다면 다섯 판에 ${top}점까지 가능했어요.${same ? ` 나와 가장 많이 겹친 AI는 ${esc(set.names[same.k])}(${same.times}번).` : ''}</p></section>
+        <p class="note">답을 다 알았다면 ${most}점까지 낼 수 있었어요.${same ? ` 나와 가장 많이 겹친 AI는 ${esc(set.names[same.k])}(${same.times}번).` : ''}</p></section>
       ${attendance()}
-      ${best(days) ? `<p class="best">최고 기록 ${best(days)}점</p>` : ''}
+      ${top ? `<p class="best">최고 기록 ${top}점</p>` : ''}
     </div>
-    ${official ? '<button id="share" class="main">친구에게 도전장 보내기</button><p id="told" role="status"></p>' : '<button id="more" class="main">다른 문제로 한 번 더</button>'}
+    ${official ? '<button id="share" class="main">친구에게 도전장 보내기</button><p id="told" role="status"></p>' : ''}
+    <section class="again"><h2>한 판 더, 어떤 이야기로?</h2>${picker()}</section>
     <div class="next"><button id="retry" class="line">같은 문제 다시</button><a class="line" href="/weekly/">이번 주 AI 분석</a></div>
     <details><summary>나온 질문과 AI 답변 원문</summary><ul>${rounds.map(r => `<li><span><a href="/q/${r.question.url}/">${esc(r.question.text)}</a> ${link(pageOf(r.question), '원문')}</span><b>${busted(r) ? '꽝' : `${points(r)}점`}</b></li>`).join('')}</ul></details>
     <p id="left"></p>
-    ${official ? '<button id="practice" class="line">다른 문제로 연습하기</button>' : ''}
     <button id="again" class="line">처음으로</button>
   </section>${foot()}`
   // 내용이 바뀌며 브라우저가 보던 자리를 지키려 하므로 그려진 뒤 한 번 더 맨 위로 보낸다.
@@ -488,15 +510,16 @@ function result() {
   const again = rounds.map(r => ({ ...r, turns: [], rest: [], over: false }))
   $('#retry').onclick = () => void begin(again)
   $('#again').onclick = home
-  if (official) { share(mine, day); $('#practice').onclick = () => practice() } else $('#more').onclick = () => practice()
+  wire()
+  if (official) share(mine, day)
 }
 
 function share(mine: Result, date: string) {
   const told = (text: string) => { $('#told').textContent = text }
   $('#share').onclick = async () => {
     // 어느 주의 문제였는지 함께 보내야 친구가 같은 문제를 푼다.
-    const url = `${location.origin}${location.pathname}?d=${date}&s=${mine.score}&w=${mine.week ?? set.week}`
-    const text = `점심시간 2분, AI 눈치게임 ${date.slice(5).replace('-', '/')} ${mine.marks}\nAI ${AIS}곳과 겨뤄 ${mine.place}등, ${mine.score}점!\n나는 「${mine.name}」. 이길 수 있어?`
+    const url = `${location.origin}${location.pathname}?d=${date}&s=${mine.score}&w=${mine.week ?? set.week}${mine.theme ? `&t=${mine.theme}` : ''}`
+    const text = `AI 눈치게임${mine.theme ? ` 「${THEMES[mine.theme]}」` : ''} ${mine.marks}\nAI 로봇 ${AIS}명과 겨뤄 ${mine.place}등, ${mine.score}점!\n나는 「${mine.name}」. 이길 수 있어?`
     try {
       if (navigator.share && matchMedia('(pointer: coarse)').matches) await navigator.share({ text, url })
       else { await navigator.clipboard.writeText(`${text}\n${url}`); told('복사했어요. 친구에게 붙여넣어 보세요.') }
@@ -510,13 +533,13 @@ addEventListener('resize', () => { if (stage) { stage.resize(); stage.board.plac
 
 /** 필요한 주의 문제를 준비한다. 받지 못하면 실린 문제로 놀고, 왜 그런지 알린다. */
 async function ready() {
-  if (week !== LATEST.week) {
-    app.innerHTML = '<p class="wait" role="status">문제를 가져오는 중이에요…</p>'
-    try { set = await loadWeek(week) } catch (e) {
-      console.warn('다른 주의 문제를 받지 못해 실린 문제를 씁니다.', e)
-      trouble = invited.rival === null ? `${weekText(week)} 문제를 받지 못해 ${weekText(LATEST.week)} 문제로 놀아요.` : '친구가 푼 주의 문제를 받지 못했어요. 점수는 견줄 수 없고, 오늘 문제로 시작해요.'
-    }
-  }
+  const week = weekFor(today, WEEKS), dare = invited.rival !== null, mine = week === LATEST.week
+  if (!mine || dare) app.innerHTML = '<p class="wait" role="status">문제를 가져오는 중이에요…</p>'
+  const [one, two] = await Promise.allSettled([loadWeek(week), dare ? loadWeek(invited.week, invited.theme === null) : Promise.reject()])
+  if (one.status === 'fulfilled') now = one.value
+  else { console.warn('이번 주 문제를 받지 못해 실린 문제를 씁니다.', one.reason); trouble = `${weekText(week)} 문제를 받지 못해 ${weekText(LATEST.week)} 문제로 놀아요.` }
+  if (two.status === 'fulfilled') friend = two.value
+  else if (dare) { console.warn('도전장의 문제를 받지 못했습니다.', two.reason); trouble = '친구가 푼 문제를 받지 못했어요. 점수는 견줄 수 없지만, 이야기를 골라 새로 시작할 수 있어요.' }
   home()
 }
 void ready()

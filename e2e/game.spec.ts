@@ -3,6 +3,9 @@ import data from '../src/data.json' with { type: 'json' }
 
 const problems = (page: Page) => { const list: string[] = []; page.on('pageerror', e => list.push(e.message)); page.on('console', m => { if (m.type() === 'error') list.push(m.text()) }); return list }
 const wide = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+const THEMES = Object.keys(data.themes)
+/** 첫 화면에서 테마를 골라 시작한다. */
+const begin = (page: Page, theme = 'food') => page.locator(`.themes [data-t=${theme}]`).tap()
 const act = (page: Page) => page.locator('#act')
 
 /** 한 장 고르고, 더 고를 수 있으면 멈춰서 판을 끝낸다. */
@@ -12,36 +15,44 @@ async function round(page: Page) {
   await expect(act(page)).toBeEnabled({ timeout: 15_000 })
   if (await act(page).textContent().then(t => /멈추기/.test(t!))) { await act(page).tap(); await expect(act(page)).toHaveText(/다음 판|결과 보기/, { timeout: 15_000 }) }
 }
+/** 전에 해 본 사람으로 연다. */
+const played = (page: Page) => page.addInitScript(() => localStorage.setItem('ai-nunchi.days.v1', '{"2026-12-01":{"score":9,"place":3,"marks":"⭐","name":"x"}}'))
 /** 화면에 보이는 누를 것이 손가락으로 누를 만한지 본다. 글 속 링크는 뺀다. */
 const small = (page: Page) => page.evaluate(() => [...document.querySelectorAll('button, summary, .line, .spot, footer nav a, .focus a')].filter(e => (e as HTMLElement).offsetParent).map(e => ({ t: e.textContent!.trim().slice(0, 16), h: e.getBoundingClientRect().height })).filter(x => x.h < 44))
 
-for (const [w, h] of [[360, 640], [390, 844], [430, 932]]) test(`${w}×${h}에서 설명 없이 다섯 판을 하고 분석과 도전장으로 간다`, async ({ page }) => {
+for (const [w, h] of [[360, 640], [390, 844], [430, 932]]) test(`${w}×${h}에서 테마를 골라 세 판을 하고 분석과 도전장으로 간다`, async ({ page }) => {
   const errors = problems(page)
   await page.setViewportSize({ width: w, height: h })
   await page.goto('/')
-  const start = page.locator('#start')
-  await expect(start).toBeInViewport({ ratio: 1 })
+  // 테마 여섯 개가 스크롤 없이 보인다.
+  for (const t of THEMES) await expect(page.locator(`.themes [data-t=${t}]`)).toBeInViewport({ ratio: 1 })
   expect(await wide(page)).toBeLessThanOrEqual(0)
   expect(await small(page)).toEqual([])
-  await start.tap()
+  await begin(page)
   // 처음 온 사람에게는 지금 몰린 색을 짚어 말해 준다.
-  await expect(page.locator('#say')).toContainText('다른 색을 골라 봐')
-  for (let n = 1; n <= 5; n++) {
-    await expect(page.locator('#step')).toContainText(`${n} / 5판`)
+  await expect(page.locator('#say')).toContainText('AI가 말했을 이름')
+  // 첫 판에는 고르기와 멈추기만 있다.
+  await expect(page.locator('#peek')).toBeHidden()
+  for (let n = 1; n <= 3; n++) {
+    await expect(page.locator('#step')).toContainText(`${n} / 3판`)
     // 여덟 장과 버튼이 한 화면에 들어온다.
     await expect(act(page)).toBeInViewport({ ratio: 0.9 })
     await round(page)
     const recap = page.locator('.recap')
-    await expect(recap).toContainText('AI가 가장 먼저 말한 이름')
-    await expect(recap).toContainText('답을 다 알았다면')
-    await expect(recap.locator('.focus .who img').first()).toBeVisible()
+    await expect(recap.locator('h3')).toHaveText(/\d점 얻었어요|꽝! 0점/)
+    await expect(recap.locator('.lesson')).toContainText('「')
+    // 처음 보는 사람이 모르는 말이 첫 화면에 없다.
+    expect(await recap.innerText()).not.toMatch(/다홍|청록|노린|집중도|\d곳/)
+    await expect(recap.locator('.talk li')).toHaveCount(6)
+    await expect(recap.locator('.talk img').first()).toBeVisible()
     await expect(recap.locator('a[href^="https://www.genrank.com/ko-kr/q/"]')).toHaveCount(1)
-    expect(await recap.locator('.focus a[href^="https://www.genrank.com/ko-kr/e/"]').count()).toBeGreaterThan(0)
+    if (n > 1) await expect(page.locator('#peek')).toBeVisible()
     await expect(act(page)).toBeInViewport({ ratio: 1 })
     expect(await wide(page)).toBeLessThanOrEqual(0)
     if (n === 1) {
       await recap.locator('summary').tap()
       await expect(recap.locator('.order tbody tr')).toHaveCount(6)
+      expect(await recap.locator('.order a[href^="https://www.genrank.com/ko-kr/e/"]').count()).toBeGreaterThan(0)
       expect(await wide(page)).toBeLessThanOrEqual(0)
       expect(await small(page)).toEqual([])
     }
@@ -52,6 +63,7 @@ for (const [w, h] of [[360, 640], [390, 844], [430, 932]]) test(`${w}×${h}에�
   await expect(page.locator('.missed')).toContainText('가장 아까운 순간')
   await expect(page.locator('#share')).toBeVisible()
   await expect(page.locator('#retry')).toBeVisible()
+  await expect(page.locator('.themes [data-t=food]')).toContainText('다른 문제로')
   expect(await wide(page)).toBeLessThanOrEqual(0)
   expect(await small(page)).toEqual([])
   await page.locator('.next a').tap()
@@ -61,8 +73,9 @@ for (const [w, h] of [[360, 640], [390, 844], [430, 932]]) test(`${w}×${h}에�
 
 test('로봇을 눌러 성격을 보고, 한 게임에 한 번 답안지를 엿본다', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 })
+  await played(page)
   await page.goto('/')
-  await page.locator('#start').tap()
+  await begin(page)
   await expect(page.locator('.play')).toHaveClass(/drawn/)
   await page.locator('#peek').tap()
   await expect(page.locator('#say')).toContainText('누구의 답안지')
@@ -83,15 +96,15 @@ test('로봇을 눌러 성격을 보고, 한 게임에 한 번 답안지를 엿�
 })
 test('같은 문제를 다시 하면 딱지 여덟 장이 모두 덮여 있다', async ({ page }) => {
   await page.goto('/')
-  await page.locator('#start').tap()
-  for (let n = 1; n <= 5; n++) { await round(page); await act(page).tap() }
+  await begin(page)
+  for (let n = 1; n <= 3; n++) { await round(page); await act(page).tap() }
   await page.locator('#retry').tap()
   await expect(page.locator('.cards button:enabled')).toHaveCount(8)
   await expect(page.locator('#peek')).toBeEnabled()
 })
 test('딱지를 길게 누르면 고르지 않고 노리는 로봇만 보여 준다', async ({ page }) => {
   await page.goto('/')
-  await page.locator('#start').tap()
+  await begin(page)
   await expect(page.locator('.play')).toHaveClass(/drawn/)
   await page.waitForTimeout(1500)
   const b = (await page.locator('.cards button').first().boundingBox())!
@@ -107,18 +120,18 @@ test('딱지를 길게 누르면 고르지 않고 노리는 로봇만 보여 준
 })
 test('멈추면 로봇끼리 마저 겨루고, 건너뛸 수 있다', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' })
-  await page.goto('/?q=video-streaming-apps-families-kids-ko')
+  await page.goto('/?q=video-streaming-apps-offer-value-subscription-price-ko')
   await page.locator('#start').tap()
   await page.locator('.cards button', { hasText: '디즈니+' }).tap()
   await expect(act(page)).toHaveText(/멈추기/, { timeout: 15_000 })
-  await expect(page.locator('#say')).toContainText(/남은\s\d장 중 꽝이 2장/)
+  await expect(page.locator('#say')).toContainText(/남은\s\d장 중 2장이 꽝/)
   const sum = () => page.locator('.seats li:not(.me) b').allTextContents().then(l => l.reduce((a, b) => a + Number(b), 0)), before = await sum()
   await act(page).tap()
   await expect(act(page)).toHaveText(/건너뛰기/)
   await act(page).tap()
   await expect(act(page)).toHaveText('다음 판', { timeout: 8_000 })
   expect(await sum()).toBeGreaterThan(before)
-  await expect(page.locator('.seats .me b')).toHaveText('1')
+  await expect(page.locator('.seats .me b')).toHaveText('4')
 })
 
 test.describe('도전장', () => {
@@ -126,26 +139,28 @@ test.describe('도전장', () => {
   test('내가 만든 도전장을 친구가 열면 같은 문제와 내 점수가 나온다', async ({ page, browser }) => {
     await page.addInitScript(() => { Object.defineProperty(navigator, 'share', { value: undefined }) })
     await page.goto('/')
-    await page.locator('#start').tap()
+    await begin(page)
     const mine = await page.locator('#question').textContent()
-    for (let n = 0; n < 5; n++) { await round(page); await act(page).tap() }
+    for (let n = 0; n < 3; n++) { await round(page); await act(page).tap() }
     const score = (await page.locator('.table .me b').textContent())!.replace('점', '')
     await page.locator('#share').tap()
     await expect(page.locator('#told')).toContainText('복사했어요')
     const url = (await page.evaluate(() => navigator.clipboard.readText())).split('\n').at(-1)!
-    expect(url).toContain(`w=${data.week}`)
+    expect(url).toContain(`w=${data.week}&t=food`)
     const friend = await (await browser.newContext()).newPage()
     await friend.goto(url)
-    await expect(friend.locator('.rival')).toHaveText(`친구가 ${score}점을 냈어요!`)
+    await expect(friend.locator('.rival')).toHaveText(`친구가 「먹을 것」에서 ${score}점을 냈어요!`)
     await friend.locator('#start').click()
     await expect(friend.locator('#question')).toHaveText(mine!)
   })
 })
 
-const past = data.weeks.at(-2)!, challenge = `/?d=${new Date(Date.parse(past) + 3 * 86_400_000).toISOString().slice(0, 10)}&s=21&w=${past}`
-test('지난 주의 도전장은 그 주의 문제로 열린다', async ({ page }) => {
+const past = data.old.at(-2)!, challenge = `/?d=${new Date(Date.parse(past) + 3 * 86_400_000).toISOString().slice(0, 10)}&s=21&w=${past}`
+test('테마가 없던 때의 도전장은 그 주의 다섯 문제로 열린다', async ({ page }) => {
   await page.goto(challenge)
   await expect(page.locator('.rival')).toHaveText('친구가 21점을 냈어요!')
+  await page.locator('#start').tap()
+  await expect(page.locator('#step')).toContainText('1 / 5판')
   await expect(page.locator('footer')).toContainText(`측정 주 ${past}`)
 })
 for (const [name, handle] of Object.entries({
@@ -156,16 +171,16 @@ for (const [name, handle] of Object.entries({
 })) test(`지난 주 데이터가 ${name}이면 알려 주고 실린 문제로 논다`, async ({ page }) => {
   await page.route(`**/data/${past}.json`, handle)
   await page.goto(challenge)
-  await expect(page.locator('.trouble')).toContainText('친구가 푼 주의 문제를 받지 못했어요', { timeout: 8000 })
+  await expect(page.locator('.trouble')).toContainText('친구가 푼 문제를 받지 못했어요', { timeout: 8000 })
   await expect(page.locator('.rival')).toHaveCount(0)
-  await page.locator('#start').tap()
+  await begin(page)
   await round(page)
   await expect(page.locator('.recap')).toBeVisible()
 })
 test('주가 적히지 않은 예전 도전장은 점수를 견주지 않는다고 알린다', async ({ page }) => {
   await page.goto('/?d=2026-12-23&s=21')
   await expect(page.locator('.trouble')).toContainText('점수를 견줄 수 없어요')
-  await expect(page.locator('#start')).toHaveText('오늘의 5판 시작')
+  await expect(page.locator('.themes button')).toHaveCount(THEMES.length)
 })
 test('새 데이터가 늦으면 어느 주의 데이터인지 알린다', async ({ page }) => {
   await page.clock.setFixedTime(new Date(Date.parse(data.week) + 10 * 86_400_000))
@@ -175,7 +190,7 @@ test('새 데이터가 늦으면 어느 주의 데이터인지 알린다', async
 test('시작하자마자 딱지를 눌러도 멈추지 않는다', async ({ page }) => {
   await page.route(/assets\/scene-.*\.js/, async r => { await new Promise(done => setTimeout(done, 700)); await r.continue() })
   await page.goto('/')
-  await page.locator('#start').tap()
+  await begin(page)
   await round(page)
   await expect(page.locator('.play')).toHaveClass(/drawn/)
   await expect(page.locator('.recap')).toBeVisible()
@@ -183,7 +198,7 @@ test('시작하자마자 딱지를 눌러도 멈추지 않는다', async ({ page
 test('그림 엔진이 아주 늦으면 그림 없이 이어 간다', async ({ page }) => {
   await page.route(/assets\/scene-.*\.js/, async r => { await new Promise(done => setTimeout(done, 6000)); await r.continue().catch(() => {}) })
   await page.goto('/')
-  await page.locator('#start').tap()
+  await begin(page)
   await round(page)
   await expect(page.locator('.recap')).toBeVisible()
   await page.waitForTimeout(3500)
@@ -194,9 +209,9 @@ test('그림 엔진이 아주 늦으면 그림 없이 이어 간다', async ({ p
 test('그림 엔진을 받지 못해도 버튼으로 끝까지 한다', async ({ page }) => {
   await page.route(/assets\/scene-.*\.js/, r => r.abort())
   await page.goto('/')
-  await page.locator('#start').tap()
+  await begin(page)
   await round(page)
-  await expect(page.locator('.recap')).toContainText('이 판 복기')
+  await expect(page.locator('.recap')).toContainText('이렇게 대답했어요')
 })
 test('질문 페이지에서 고른 질문으로 시작한다', async ({ page }) => {
   const q = data.questions[3]
@@ -204,4 +219,18 @@ test('질문 페이지에서 고른 질문으로 시작한다', async ({ page })
   await page.locator('article .play').tap()
   await page.locator('#start').tap()
   await expect(page.locator('#question')).toHaveText(q.text)
+})
+test('오늘 끝낸 테마는 등수가 찍히고, 다시 누르면 다른 문제가 나온다', async ({ page }) => {
+  await page.goto('/')
+  await begin(page, 'travel')
+  const seen: string[] = []
+  for (let n = 1; n <= 3; n++) { seen.push((await page.locator('#question').textContent())!); await round(page); await act(page).tap() }
+  await page.locator('#again').tap()
+  await expect(page.locator('.themes [data-t=travel]')).toContainText('등')
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0)
+  await begin(page, 'travel')
+  expect(seen).not.toContain(await page.locator('#question').textContent())
+  await page.goto('/')
+  await page.locator('#any').tap()
+  await expect(page.locator('.cards button:enabled')).toHaveCount(8)
 })

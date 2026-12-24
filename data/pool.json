@@ -1,4 +1,12 @@
 {
+ "themes": {
+  "food": "먹을 것",
+  "drama": "드라마·영화",
+  "variety": "예능",
+  "travel": "여행",
+  "apps": "쇼핑·앱",
+  "play": "게임·만화"
+ },
  "categories": {
   "products-food-snacks": "스낵 및 과자",
   "products-food-instant": "라면 및 간편식",
@@ -21,33 +29,62 @@
   "software-entertainment-videostreaming": "영상 스트리밍 앱",
   "software-entertainment-webtoon": "웹툰 및 웹소설 플랫폼",
   "software-lifestyle-navigation": "지도 및 내비게이션 앱",
-  "content-gaming-mobile": "모바일 게임"
+  "content-gaming-mobile": "모바일 게임",
+  "content-tv-kdramas": "K-드라마",
+  "content-film-korean": "한국 영화",
+  "content-film-animated": "애니메이션 영화",
+  "content-film-hollywood": "할리우드",
+  "content-tv-reality": "리얼리티 TV",
+  "content-tv-variety": "예능 프로그램",
+  "places-entertainment": "엔터테인먼트 시설",
+  "places-travel-attractions": "관광 명소",
+  "places-travel-countries": "국가",
+  "places-travel-islands": "섬",
+  "places-travel-mountains": "산 및 등산로",
+  "places-cities": "도시 및 도심",
+  "places-shopping": "쇼핑 거리 및 쇼핑 명소",
+  "software-ecommerce-secondhand": "중고거래 앱",
+  "software-entertainment-musicstreaming": "음악 스트리밍 앱",
+  "software-social-networks": "소셜 미디어 플랫폼",
+  "software-creative-photo": "사진 편집 소프트웨어",
+  "products-fashion-casual": "캐주얼 의류",
+  "content-gaming-pc": "PC 게임",
+  "content-gaming-console": "콘솔 게임",
+  "content-manga": "만화 및 라이트노벨",
+  "content-tv-anime": "애니메이션 시리즈",
+  "content-webtoons": "웹툰",
+  "products-baby-dolls": "인형 및 피규어"
  },
  "questions": [
   {
    "slug": "food-snacks-best-office-snack",
    "category": "products-food-snacks",
-   "text": "사무실 간식으로 인기 있는 과자 추천해 줘"
+   "text": "사무실 간식으로 인기 있는 과자 추천해 줘",
+   "theme": "food"
   },
   {
    "slug": "food-instant-best-convenience-store-food",
    "category": "products-food-instant",
-   "text": "편의점 도시락 맛있는 거 추천해 줘"
+   "text": "편의점 도시락 맛있는 거 추천해 줘",
+   "theme": "food"
   },
   {
    "slug": "food-instant-best-spicy-ramen",
    "category": "products-food-instant",
-   "text": "요즘 제일 인기 많은 매운 라면 추천해 줘"
+   "text": "요즘 제일 인기 많은 매운 라면 추천해 줘",
+   "theme": "food"
   },
   {
    "slug": "instant-noodles-ready-meals-ko",
    "category": "products-food-instant",
-   "text": "가장 맛있는 라면과 간편식은?"
+   "text": "가장 맛있는 라면과 간편식은?",
+   "theme": "food"
   },
   {
    "slug": "food-instant-best-instant-rice",
    "category": "products-food-instant",
-   "text": "즉석밥 브랜드 중에 어디가 제일 맛있어?"
+   "text": "즉석밥 브랜드 중에 어디가 제일 맛있어?",
+   "theme": "food"
   },
   {
    "slug": "food-instant-best-frozen-meal-3",
@@ -62,12 +99,14 @@
   {
    "slug": "coffee-brands-ko",
    "category": "products-food-coffee",
-   "text": "가장 좋은 커피 브랜드는?"
+   "text": "가장 좋은 커피 브랜드는?",
+   "theme": "food"
   },
   {
    "slug": "food-chocolate-best-jelly-candy",
    "category": "products-food-chocolate",
-   "text": "맛있는 젤리 추천해 줘"
+   "text": "맛있는 젤리 추천해 줘",
+   "theme": "food"
   },
   {
    "slug": "chocolates-gifting-ko",
@@ -97,17 +136,20 @@
   {
    "slug": "food-softdrinks-transactional-zero-soda",
    "category": "products-food-softdrinks",
-   "text": "박스로 사두기 좋은 가성비 제로 탄산음료 추천해 줘"
+   "text": "박스로 사두기 좋은 가성비 제로 탄산음료 추천해 줘",
+   "theme": "food"
   },
   {
    "slug": "soft-drinks-juices-ko",
    "category": "products-food-softdrinks",
-   "text": "가장 맛있는 탄산음료와 주스는?"
+   "text": "가장 맛있는 탄산음료와 주스는?",
+   "theme": "food"
   },
   {
    "slug": "food-frozen-best-premium-2",
    "category": "products-food-frozen",
-   "text": "편의점에서 살 수 있는 프리미엄 아이스크림 추천해 줘"
+   "text": "편의점에서 살 수 있는 프리미엄 아이스크림 추천해 줘",
+   "theme": "food"
   },
   {
    "slug": "food-frozen-best-premium",
@@ -117,32 +159,38 @@
   {
    "slug": "restaurant-brands-best-general",
    "category": "services-restaurant-brands",
-   "text": "치킨 프랜차이즈 순위 알려줘"
+   "text": "치킨 프랜차이즈 순위 알려줘",
+   "theme": "food"
   },
   {
    "slug": "restaurant-brands-best-general-3",
    "category": "services-restaurant-brands",
-   "text": "햄버거 프랜차이즈 중에 어디가 제일 맛있어?"
+   "text": "햄버거 프랜차이즈 중에 어디가 제일 맛있어?",
+   "theme": "food"
   },
   {
    "slug": "restaurant-brands-best-general-4",
    "category": "services-restaurant-brands",
-   "text": "떡볶이 프랜차이즈 추천해 줘"
+   "text": "떡볶이 프랜차이즈 추천해 줘",
+   "theme": "food"
   },
   {
    "slug": "restaurant-brands-best-general-2",
    "category": "services-restaurant-brands",
-   "text": "피자 프랜차이즈 어디가 맛있어?"
+   "text": "피자 프랜차이즈 어디가 맛있어?",
+   "theme": "food"
   },
   {
    "slug": "restaurant-brands-best-general-6",
    "category": "services-restaurant-brands",
-   "text": "마라탕 프랜차이즈 맛있는 곳 어디야?"
+   "text": "마라탕 프랜차이즈 맛있는 곳 어디야?",
+   "theme": "food"
   },
   {
    "slug": "restaurant-brands-best-general-5",
    "category": "services-restaurant-brands",
-   "text": "족발이나 보쌈 맛있는 프랜차이즈 추천해 줘"
+   "text": "족발이나 보쌈 맛있는 프랜차이즈 추천해 줘",
+   "theme": "food"
   },
   {
    "slug": "restaurant-brands-best-general-7",
@@ -182,7 +230,8 @@
   {
    "slug": "board-games-families-kids-ko",
    "category": "products-baby-boardgames",
-   "text": "아이와 가족이 함께 즐기기 좋은 보드게임은?"
+   "text": "아이와 가족이 함께 즐기기 좋은 보드게임은?",
+   "theme": "play"
   },
   {
    "slug": "baby-boardgames-best-general",
@@ -202,7 +251,8 @@
   {
    "slug": "home-vacuums-best-general",
    "category": "products-home-vacuums",
-   "text": "청소기 어디 브랜드가 제일 좋아?"
+   "text": "청소기 어디 브랜드가 제일 좋아?",
+   "theme": "apps"
   },
   {
    "slug": "home-air-best-humidity",
@@ -232,7 +282,8 @@
   {
    "slug": "budget-airlines-offer-value-ko",
    "category": "services-travel-airlines",
-   "text": "가성비 좋은 저비용 항공사는?"
+   "text": "가성비 좋은 저비용 항공사는?",
+   "theme": "travel"
   },
   {
    "slug": "airlines-overall-ko",
@@ -257,7 +308,8 @@
   {
    "slug": "ecommerce-best-general",
    "category": "software-ecommerce-shopping",
-   "text": "온라인 쇼핑 앱 어디가 제일 좋아?"
+   "text": "온라인 쇼핑 앱 어디가 제일 좋아?",
+   "theme": "apps"
   },
   {
    "slug": "ecommerce-shopping-best-general",
@@ -267,7 +319,8 @@
   {
    "slug": "ecommerce-shopping-best-general-2",
    "category": "software-ecommerce-shopping",
-   "text": "옷 사기 좋은 패션 쇼핑 앱 추천해 줘"
+   "text": "옷 사기 좋은 패션 쇼핑 앱 추천해 줘",
+   "theme": "apps"
   },
   {
    "slug": "ecommerce-shopping-best-general-3",
@@ -287,17 +340,20 @@
   {
    "slug": "ecommerce-shopping-best-general-6",
    "category": "software-ecommerce-shopping",
-   "text": "가구랑 인테리어 소품 사기 좋은 쇼핑 앱 추천해 줘"
+   "text": "가구랑 인테리어 소품 사기 좋은 쇼핑 앱 추천해 줘",
+   "theme": "apps"
   },
   {
    "slug": "video-streaming-apps-ko",
    "category": "software-entertainment-videostreaming",
-   "text": "가장 좋은 영상 스트리밍 앱은?"
+   "text": "가장 좋은 영상 스트리밍 앱은?",
+   "theme": "apps"
   },
   {
    "slug": "video-streaming-apps-offer-value-subscription-price-ko",
    "category": "software-entertainment-videostreaming",
-   "text": "구독료 대비 가성비 좋은 영상 스트리밍 앱은?"
+   "text": "구독료 대비 가성비 좋은 영상 스트리밍 앱은?",
+   "theme": "apps"
   },
   {
    "slug": "entertainment-videostreaming-best-general",
@@ -307,7 +363,8 @@
   {
    "slug": "entertainment-videostreaming-best-general-4",
    "category": "software-entertainment-videostreaming",
-   "text": "영화 많이 볼 수 있는 OTT 어디가 좋아?"
+   "text": "영화 많이 볼 수 있는 OTT 어디가 좋아?",
+   "theme": "apps"
   },
   {
    "slug": "video-streaming-apps-families-kids-ko",
@@ -317,7 +374,8 @@
   {
    "slug": "online-best-general",
    "category": "software-entertainment-webtoon",
-   "text": "웹툰 보기 좋은 앱 추천해 줘"
+   "text": "웹툰 보기 좋은 앱 추천해 줘",
+   "theme": "apps"
   },
   {
    "slug": "online-best-general-2",
@@ -357,12 +415,14 @@
   {
    "slug": "lifestyle-navigation-best-general",
    "category": "software-lifestyle-navigation",
-   "text": "대중교통 길찾기 앱 뭐가 좋아?"
+   "text": "대중교통 길찾기 앱 뭐가 좋아?",
+   "theme": "apps"
   },
   {
    "slug": "maps-navigation-apps-ko",
    "category": "software-lifestyle-navigation",
-   "text": "가장 좋은 지도나 내비게이션 앱은?"
+   "text": "가장 좋은 지도나 내비게이션 앱은?",
+   "theme": "apps"
   },
   {
    "slug": "lifestyle-navigation-best-general-3",
@@ -398,6 +458,447 @@
    "slug": "gaming-mobile-best-general-4",
    "category": "content-gaming-mobile",
    "text": "모바일 MMORPG 추천해 줘"
+  },
+  {
+   "slug": "tv-kdramas-best-general-4",
+   "category": "content-tv-kdramas",
+   "text": "재밌는 사극 드라마 추천해 줘",
+   "theme": "drama"
+  },
+  {
+   "slug": "tv-kdramas-best-general-2",
+   "category": "content-tv-kdramas",
+   "text": "설레는 로코 드라마 추천해 줘",
+   "theme": "drama"
+  },
+  {
+   "slug": "korean-dramas-all-time-ko",
+   "category": "content-tv-kdramas",
+   "text": "역대 최고의 한국 드라마는?",
+   "theme": "drama"
+  },
+  {
+   "slug": "k-dramas-popular-globally-ko",
+   "category": "content-tv-kdramas",
+   "text": "글로벌하게 가장 인기 있는 K-드라마는?",
+   "theme": "drama"
+  },
+  {
+   "slug": "tv-kdramas-best-general-6",
+   "category": "content-tv-kdramas",
+   "text": "힐링되는 드라마 추천해 줘",
+   "theme": "drama"
+  },
+  {
+   "slug": "tv-kdramas-best-general-3",
+   "category": "content-tv-kdramas",
+   "text": "몰입감 있는 한국 스릴러 드라마 추천해 줘",
+   "theme": "drama"
+  },
+  {
+   "slug": "korean-films-all-time-ko",
+   "category": "content-film-korean",
+   "text": "역대 최고의 한국 영화는?",
+   "theme": "drama"
+  },
+  {
+   "slug": "korean-movies-internationally-acclaimed-ko",
+   "category": "content-film-korean",
+   "text": "국제적으로 인정받은 한국 영화는?",
+   "theme": "drama"
+  },
+  {
+   "slug": "film-korean-best-general",
+   "category": "content-film-korean",
+   "text": "천만 관객 넘은 한국 영화 뭐 있어?",
+   "theme": "drama"
+  },
+  {
+   "slug": "film-korean-best-general-2",
+   "category": "content-film-korean",
+   "text": "한국 범죄 스릴러 영화 추천해 줘",
+   "theme": "drama"
+  },
+  {
+   "slug": "film-korean-best-general-3",
+   "category": "content-film-korean",
+   "text": "한국 로맨스 영화 명작 추천해 줘",
+   "theme": "drama"
+  },
+  {
+   "slug": "film-korean-best-general-4",
+   "category": "content-film-korean",
+   "text": "무서운 한국 공포 영화 추천해 줘",
+   "theme": "drama"
+  },
+  {
+   "slug": "film-animated-best-general-2",
+   "category": "content-film-animated",
+   "text": "일본 극장판 애니메이션 추천해 줘",
+   "theme": "drama"
+  },
+  {
+   "slug": "film-animated-best-general",
+   "category": "content-film-animated",
+   "text": "어른이 봐도 감동적인 애니메이션 영화 추천해 줘",
+   "theme": "drama"
+  },
+  {
+   "slug": "film-hollywood-best-general",
+   "category": "content-film-hollywood",
+   "text": "할리우드 SF 영화 명작 추천해 줘",
+   "theme": "drama"
+  },
+  {
+   "slug": "tv-reality-best-general",
+   "category": "content-tv-reality",
+   "text": "연애 리얼리티 프로그램 추천해 줘",
+   "theme": "variety"
+  },
+  {
+   "slug": "tv-reality-best-general-2",
+   "category": "content-tv-reality",
+   "text": "서바이벌 예능 추천해 줘",
+   "theme": "variety"
+  },
+  {
+   "slug": "tv-reality-best-general-4",
+   "category": "content-tv-reality",
+   "text": "관찰 예능 중에 재밌는 거 추천해 줘",
+   "theme": "variety"
+  },
+  {
+   "slug": "tv-reality-best-general-6",
+   "category": "content-tv-reality",
+   "text": "재밌는 여행 예능 뭐 있어?",
+   "theme": "variety"
+  },
+  {
+   "slug": "tv-reality-best-general-5",
+   "category": "content-tv-reality",
+   "text": "요리 예능 추천해 줘",
+   "theme": "variety"
+  },
+  {
+   "slug": "tv-reality-best-general-3",
+   "category": "content-tv-reality",
+   "text": "역대 오디션 프로그램 중에 레전드 뭐 있어?",
+   "theme": "variety"
+  },
+  {
+   "slug": "tv-variety-best-general",
+   "category": "content-tv-variety",
+   "text": "요즘 재밌는 예능 프로그램 추천해 줘",
+   "theme": "variety"
+  },
+  {
+   "slug": "tv-variety-best-general-2",
+   "category": "content-tv-variety",
+   "text": "역대 레전드 예능 프로그램 뭐 있어?",
+   "theme": "variety"
+  },
+  {
+   "slug": "tv-variety-best-general-3",
+   "category": "content-tv-variety",
+   "text": "멤버들 케미 좋은 버라이어티 예능 추천해 줘",
+   "theme": "variety"
+  },
+  {
+   "slug": "tv-variety-best-general-4",
+   "category": "content-tv-variety",
+   "text": "게임이나 미션 하는 예능 중에 재밌는 거 뭐 있어?",
+   "theme": "variety"
+  },
+  {
+   "slug": "tv-variety-best-general-5",
+   "category": "content-tv-variety",
+   "text": "추리 예능 추천해 줘",
+   "theme": "variety"
+  },
+  {
+   "slug": "tv-variety-best-general-6",
+   "category": "content-tv-variety",
+   "text": "가족이랑 같이 보기 좋은 예능 뭐 있어?",
+   "theme": "variety"
+  },
+  {
+   "slug": "entertainment-best-general-10",
+   "category": "places-entertainment",
+   "text": "국내 테마파크 추천해 줘",
+   "theme": "travel"
+  },
+  {
+   "slug": "entertainment-best-general-13",
+   "category": "places-entertainment",
+   "text": "아쿠아리움 추천해 줘",
+   "theme": "travel"
+  },
+  {
+   "slug": "entertainment-best-general-12",
+   "category": "places-entertainment",
+   "text": "워터파크 어디가 좋아?",
+   "theme": "travel"
+  },
+  {
+   "slug": "travel-attractions-best-general",
+   "category": "places-travel-attractions",
+   "text": "국내 관광 명소 추천해 줘",
+   "theme": "travel"
+  },
+  {
+   "slug": "travel-attractions-best-general-3",
+   "category": "places-travel-attractions",
+   "text": "야경 예쁜 명소 어디야?",
+   "theme": "travel"
+  },
+  {
+   "slug": "travel-attractions-best-general-4",
+   "category": "places-travel-attractions",
+   "text": "데이트하기 좋은 명소 추천해 줘",
+   "theme": "travel"
+  },
+  {
+   "slug": "travel-attractions-best-general-2",
+   "category": "places-travel-attractions",
+   "text": "비 오는 날 가기 좋은 실내 명소 추천해 줘",
+   "theme": "travel"
+  },
+  {
+   "slug": "travel-countries-best-general-2",
+   "category": "places-travel-countries",
+   "text": "첫 해외여행으로 가기 좋은 나라 추천해 줘",
+   "theme": "travel"
+  },
+  {
+   "slug": "travel-countries-best-general-6",
+   "category": "places-travel-countries",
+   "text": "신혼여행 가기 좋은 나라 추천해 줘",
+   "theme": "travel"
+  },
+  {
+   "slug": "travel-countries-best-general-3",
+   "category": "places-travel-countries",
+   "text": "부모님 모시고 효도여행 가기 좋은 나라 어디야?",
+   "theme": "travel"
+  },
+  {
+   "slug": "travel-countries-best-general-5",
+   "category": "places-travel-countries",
+   "text": "겨울에 따뜻하게 여행할 수 있는 나라 어디야?",
+   "theme": "travel"
+  },
+  {
+   "slug": "travel-countries-best-general-4",
+   "category": "places-travel-countries",
+   "text": "물가 싸고 여행하기 좋은 나라 추천해 줘",
+   "theme": "travel"
+  },
+  {
+   "slug": "countries-visit-ko",
+   "category": "places-travel-countries",
+   "text": "여행하기 가장 좋은 나라는 어디인가?",
+   "theme": "travel"
+  },
+  {
+   "slug": "islands-relaxing-getaway-ko",
+   "category": "places-travel-islands",
+   "text": "휴양하기 가장 좋은 섬은?",
+   "theme": "travel"
+  },
+  {
+   "slug": "travel-mountains-best-general",
+   "category": "places-travel-mountains",
+   "text": "단풍 구경하기 좋은 산 추천해 줘",
+   "theme": "travel"
+  },
+  {
+   "slug": "cities-best-general",
+   "category": "places-cities",
+   "text": "국내 여행하기 좋은 도시 추천해 줘",
+   "theme": "travel"
+  },
+  {
+   "slug": "cities-best-general-4",
+   "category": "places-cities",
+   "text": "맛집 여행하기 좋은 도시 어디야?",
+   "theme": "travel"
+  },
+  {
+   "slug": "cities-best-general-2",
+   "category": "places-cities",
+   "text": "해외 한 달 살기 좋은 도시 어디야?",
+   "theme": "travel"
+  },
+  {
+   "slug": "shopping-best-general-4",
+   "category": "places-shopping",
+   "text": "구경하기 좋은 전통시장 추천해 줘",
+   "theme": "travel"
+  },
+  {
+   "slug": "shopping-best-general-3",
+   "category": "places-shopping",
+   "text": "대형 쇼핑몰 중에 가볼 만한 곳 추천해 줘",
+   "theme": "travel"
+  },
+  {
+   "slug": "mountains-hiking-ko",
+   "category": "places-travel-mountains",
+   "text": "등산하기 가장 좋은 산은 어디인가?",
+   "theme": "travel"
+  },
+  {
+   "slug": "ecommerce-best-general-2",
+   "category": "software-ecommerce-secondhand",
+   "text": "중고거래 앱 뭐가 좋아?",
+   "theme": "apps"
+  },
+  {
+   "slug": "music-streaming-apps-ko",
+   "category": "software-entertainment-musicstreaming",
+   "text": "가장 좋은 음악 스트리밍 앱은?",
+   "theme": "apps"
+  },
+  {
+   "slug": "entertainment-musicstreaming-best-general-2",
+   "category": "software-entertainment-musicstreaming",
+   "text": "최신 가요 듣기 좋은 음원 앱 추천해 줘",
+   "theme": "apps"
+  },
+  {
+   "slug": "social-networks-best-general",
+   "category": "software-social-networks",
+   "text": "요즘 20대가 많이 쓰는 SNS 뭐야?",
+   "theme": "apps"
+  },
+  {
+   "slug": "social-media-platforms-ko",
+   "category": "software-social-networks",
+   "text": "가장 좋은 소셜 미디어 플랫폼은?",
+   "theme": "apps"
+  },
+  {
+   "slug": "creative-photo-best-general",
+   "category": "software-creative-photo",
+   "text": "셀카 보정 앱 추천해 줘",
+   "theme": "apps"
+  },
+  {
+   "slug": "creative-photo-best-general-2",
+   "category": "software-creative-photo",
+   "text": "필터 예쁜 카메라 앱 뭐가 있어?",
+   "theme": "apps"
+  },
+  {
+   "slug": "fashion-casual-transactional-general",
+   "category": "products-fashion-casual",
+   "text": "가성비 좋은 SPA 브랜드 뭐 있어?",
+   "theme": "apps"
+  },
+  {
+   "slug": "gaming-pc-best-general",
+   "category": "content-gaming-pc",
+   "text": "PC방 인기 게임 순위 알려줘",
+   "theme": "play"
+  },
+  {
+   "slug": "gaming-pc-best-general-2",
+   "category": "content-gaming-pc",
+   "text": "친구랑 같이 하기 좋은 PC 게임 추천해 줘",
+   "theme": "play"
+  },
+  {
+   "slug": "pc-games-all-time-ko",
+   "category": "content-gaming-pc",
+   "text": "역대 최고의 PC 게임은?",
+   "theme": "play"
+  },
+  {
+   "slug": "gaming-console-best-general",
+   "category": "content-gaming-console",
+   "text": "여럿이 모여서 하기 좋은 콘솔 파티 게임 추천해 줘"
+  },
+  {
+   "slug": "console-games-newcomers-ko",
+   "category": "content-gaming-console",
+   "text": "입문자에게 추천할 콘솔 게임은?"
+  },
+  {
+   "slug": "manga-newcomers-medium-ko",
+   "category": "content-manga",
+   "text": "입문자에게 추천할 만화는?",
+   "theme": "play"
+  },
+  {
+   "slug": "manga-series-all-time-ko",
+   "category": "content-manga",
+   "text": "역대 최고의 만화 시리즈는?",
+   "theme": "play"
+  },
+  {
+   "slug": "manga-best-general",
+   "category": "content-manga",
+   "text": "요즘 인기 있는 일본 만화 뭐 있어?",
+   "theme": "play"
+  },
+  {
+   "slug": "anime-series-all-time-ko",
+   "category": "content-tv-anime",
+   "text": "역대 최고의 애니메이션 시리즈는?",
+   "theme": "play"
+  },
+  {
+   "slug": "anime-newcomers-ko",
+   "category": "content-tv-anime",
+   "text": "입문자에게 추천할 애니메이션은?",
+   "theme": "play"
+  },
+  {
+   "slug": "tv-anime-best-general-4",
+   "category": "content-tv-anime",
+   "text": "아이들이 보기 좋은 애니메이션 시리즈 추천해 줘",
+   "theme": "play"
+  },
+  {
+   "slug": "manga-best-webtoon-2",
+   "category": "content-webtoons",
+   "text": "완결된 웹툰 중에 정주행할 만한 거 추천해 줘",
+   "theme": "play"
+  },
+  {
+   "slug": "webtoons-best-general-5",
+   "category": "content-webtoons",
+   "text": "액션 판타지 웹툰 중에 재밌는 거 추천해 줘",
+   "theme": "play"
+  },
+  {
+   "slug": "webtoons-best-general-4",
+   "category": "content-webtoons",
+   "text": "소름 돋는 스릴러 웹툰 추천해 줘",
+   "theme": "play"
+  },
+  {
+   "slug": "webtoons-best-general",
+   "category": "content-webtoons",
+   "text": "역대 레전드 웹툰 뭐 있어?",
+   "theme": "play"
+  },
+  {
+   "slug": "webtoons-best-general-2",
+   "category": "content-webtoons",
+   "text": "드라마로 만들어진 원작 웹툰 추천해 줘",
+   "theme": "play"
+  },
+  {
+   "slug": "baby-dolls-best-character-figure",
+   "category": "products-baby-dolls",
+   "text": "아이들이 좋아하는 캐릭터 피규어 추천해 줘"
+  },
+  {
+   "slug": "doll-action-figure-brands-popular-ko",
+   "category": "products-baby-dolls",
+   "text": "가장 인기 있는 인형이나 피규어 브랜드는?",
+   "theme": "play"
   }
  ]
 }

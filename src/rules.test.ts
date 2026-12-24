@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { AIS, ROUNDS, TURNS, aiPicks, aiTotals, aims, colorOf, busted, dailyRounds, isDud, nickname, opened, play, points, practiceRounds, question, rank, readChallenge, seeded, share, stop, isLate, total, twin, weekFor, type Round } from './rules'
-import { AI_NAMES, LATEST } from './data'
+import old from '../data/games/2026-12-20.json'
+import { AIS, ROUNDS, THEME_ROUNDS, TURNS, aiPicks, aiTotals, aims, colorOf, busted, dailyRounds, isDud, nickname, opened, play, points, practiceRounds, question, rank, readChallenge, seeded, share, stop, isLate, total, twin, weekFor, type Round } from './rules'
+import { AI_NAMES, LATEST, THEMES } from './data'
 import { shift } from './save'
 const { questions: QUESTIONS, week: WEEK, names: AI_FULL } = LATEST
 
@@ -106,6 +107,23 @@ function simulate(pick: (r: Round, random: () => number) => number | null, days 
 const closed = (r: Round) => r.question.cards.map((_, i) => i).filter(i => !opened(r).has(i))
 const any = (r: Round, random: () => number) => { const c = closed(r); return c[Math.floor(random() * c.length)] }
 
+it('세 판짜리 테마 게임은 꽝을 상식으로 알아보는 사람이 막 고르는 사람보다 두 배 넘게 자주 1등을 한다', () => {
+  const win = (knows: number) => {
+    const places = Object.keys(THEMES).flatMap(t => Array.from({ length: 150 }, (_, d) => {
+      const random = seeded(`${t}${d}`)
+      return rank(practiceRounds(QUESTIONS.filter(q => q.theme === t), `d${d}`, [], undefined, THEME_ROUNDS).map(r => {
+        while (!r.over && r.turns.length < 2) {
+          const c = closed(r), safe = c.filter(i => !isDud(r.question.cards[i]) || random() > knows), list = safe.length ? safe : c
+          r = play(r, list[Math.floor(random() * list.length)])
+        }
+        return stop(r)
+      }))
+    }))
+    return places.filter(p => p === 1).length / places.length
+  }
+  expect(win(0.7)).toBeGreaterThan(win(0) * 2)
+  expect(win(0.7)).toBeLessThan(0.5)
+})
 describe('난이도', () => {
   const blind = simulate(any)
   const careful = simulate((r, random) => (r.turns.length === 2 ? null : any(r, random)))
@@ -169,9 +187,17 @@ describe('날짜와 측정 주', () => {
     expect(dailyRounds(QUESTIONS, add(WEEK, 9), WEEK).map(r => r.question.url)).not.toEqual(days[0])
     expect(dailyRounds(QUESTIONS, '2020-01-01', WEEK)).toHaveLength(ROUNDS)
   })
+  it('테마마다 문제가 12개 이상이고, 같은 테마는 나흘 동안 겹치지 않는다', () => {
+    for (const t of Object.keys(THEMES)) {
+      const pool = QUESTIONS.filter(q => q.theme === t), days = Array.from({ length: 4 }, (_, i) => dailyRounds(pool, add(WEEK, 2 + i), WEEK, THEME_ROUNDS))
+      expect(pool.length, t).toBeGreaterThanOrEqual(12)
+      expect(days.every(d => d.length === THEME_ROUNDS && d.at(-1)!.boost === 2)).toBe(true)
+      expect(new Set(days.flat().map(r => r.question.url)).size, t).toBe(12)
+    }
+  })
   it('보관한 주의 문제는 언제 만들어도 그대로다', () => {
-    const got = dailyRounds(QUESTIONS, '2026-12-24', '2026-12-20').map(r => [r.question.url, r.question.cards.map(c => c.name).join('/')])
-    if (WEEK === '2026-12-20') expect(got).toMatchSnapshot()
+    const pool = old.questions.map(q => question(q.text, q.answers, q.duds, q.slug)), got = dailyRounds(pool, '2026-12-24', '2026-12-20').map(r => [r.question.url, r.question.cards.map(c => c.name).join('/')])
+    expect(got).toMatchSnapshot()
   })
   it('연습은 오늘 문제를 빼고, 고른 질문이 있으면 그것부터 한다', () => {
     const today = fresh(), slugs = today.map(r => r.question.url)
@@ -182,12 +208,13 @@ describe('날짜와 측정 주', () => {
 })
 
 it('도전장 주소의 이상한 값은 견주지 않고 오늘 문제로 연다', () => {
-  const weeks = ['2026-12-13', '2026-12-20'], read = (s: string) => readChallenge(s, '2026-12-24', weeks)
-  const today = { day: '2026-12-24', week: '2026-12-20', rival: null }
-  expect(read('?d=2026-12-23&s=31&w=2026-12-20')).toEqual({ day: '2026-12-23', week: '2026-12-20', rival: 31, broken: false })
-  expect(read('?d=2026-12-17&s=0&w=2026-12-13')).toEqual({ day: '2026-12-17', week: '2026-12-13', rival: 0, broken: false })
+  const weeks = ['2026-12-13', '2026-12-20'], read = (s: string) => readChallenge(s, '2026-12-24', weeks, { weeks: ['2026-12-20'], ids: ['food'] })
+  const today = { day: '2026-12-24', week: '2026-12-20', theme: null, rival: null }
+  expect(read('?d=2026-12-23&s=31&w=2026-12-20')).toEqual({ day: '2026-12-23', week: '2026-12-20', theme: null, rival: 31, broken: false })
+  expect(read('?d=2026-12-23&s=31&w=2026-12-20&t=food')).toEqual({ day: '2026-12-23', week: '2026-12-20', theme: 'food', rival: 31, broken: false })
+  expect(read('?d=2026-12-17&s=0&w=2026-12-13')).toEqual({ day: '2026-12-17', week: '2026-12-13', theme: null, rival: 0, broken: false })
   expect(read('')).toEqual({ ...today, broken: false })
-  for (const bad of ['?d=2026-12-23&s=31', '?d=2026-12-23&s=31&w=../x', '?d=2026-12-20&s=31&w=2026-12-20', '?d=2027-01-01&s=31&w=2026-12-20', '?d=2026-13-99&s=1&w=2026-12-20', '?d=2026-12-23&s=9999&w=2026-12-20', '?d=2026-12-23&s=<b>&w=2026-12-20', '?d=2026-12-23&w=2026-12-20'])
+  for (const bad of ['?d=2026-12-23&s=31&w=2026-12-20&t=x', '?d=2026-12-17&s=0&w=2026-12-13&t=food', '?d=2026-12-23&s=31', '?d=2026-12-23&s=31&w=../x', '?d=2026-12-20&s=31&w=2026-12-20', '?d=2027-01-01&s=31&w=2026-12-20', '?d=2026-13-99&s=1&w=2026-12-20', '?d=2026-12-23&s=9999&w=2026-12-20', '?d=2026-12-23&s=<b>&w=2026-12-20', '?d=2026-12-23&w=2026-12-20'])
     expect(read(bad), bad).toEqual({ ...today, broken: true })
 })
 

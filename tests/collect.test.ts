@@ -63,12 +63,12 @@ it('새 주를 받으면 기록을 하나 더하고 지난 기록은 그대로 �
   expect(Object.keys(made.questions)).toHaveLength(pool.length)
   expect(made.questions[pool[0].slug].answers).toEqual(last.questions[pool[0].slug].answers)
   expect(JSON.parse(readFileSync(join(root, 'games', `${NEW}.json`), 'utf8')).questions.length).toBeGreaterThanOrEqual(35)
-  // 측정 목록 1번과 25개씩 3번. 분당 한도를 지키려고 사이를 띄운다.
-  expect(seen).toHaveLength(4)
+  // 측정 목록 1번과 25개씩 여섯 번. 분당 한도를 지키려고 사이를 띄운다.
+  expect(seen).toHaveLength(1 + Math.ceil(pool.length / 25))
   expect(waits.slice(1).every(ms => ms > 1500)).toBe(true)
   // 이미 받은 주는 다시 받지 않는다.
   expect((await run(a)).status).toBe('same')
-  expect(seen).toHaveLength(5)
+  expect(seen).toHaveLength(2 + Math.ceil(pool.length / 25))
 })
 it('503이면 알려 준 시간만큼 쉬고 다시 묻는다', async () => {
   const a = await api((req, res, n) => (n === 2 ? send(res, 503, { code: 'UNAVAILABLE' }, { 'retry-after': '7' }) : good(req, res, n)))

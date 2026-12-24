@@ -3,13 +3,17 @@ import { MODELS } from './snapshot.mjs'
 import { overlaps } from './names.mjs'
 
 const HITS = 6, DUDS = 2, MAX_NAME = 11
-/** 하루 다섯 문제씩 7일 */
-export const NEED = 35
+/** 하루 세 문제씩 나흘은 겹치지 않게 */
+export const NEED = 12
+/** 누구나 아는 이름이 나오는 질문만 게임에 쓴다. 나머지는 분석 페이지에만 쓴다. */
+export const themed = pool => pool.filter(q => q.theme)
+/** 문제가 모자란 테마 */
+export const thin = questions => Object.entries(Object.groupBy(questions, q => q.theme)).filter(([, l]) => l.length < NEED).map(([t]) => t)
 
 export function makeGame(snap, pool) {
   const questions = [], dropped = {}
   const drop = why => { dropped[why] = (dropped[why] ?? 0) + 1 }
-  for (const { slug, category } of pool) {
+  for (const { slug, category, theme } of pool) {
     const q = snap.questions[slug]
     if (!q) { drop('측정 없음'); continue }
     const lists = MODELS.map(id => q.answers[id]?.map(e => e.n) ?? null)
@@ -28,7 +32,7 @@ export function makeGame(snap, pool) {
     const duds = q.duds.filter(n => !picked.some(p => overlaps(p, n))).slice(0, DUDS)
     if (duds.length < DUDS) { drop('꽝 부족'); continue }
     const links = Object.fromEntries(MODELS.flatMap(id => q.answers[id] ?? []).map(e => [e.n, e.s]))
-    questions.push({ slug, text: q.text, category, at: q.at, answers, duds, said: lists, links })
+    questions.push({ slug, text: q.text, category, ...(theme ? { theme } : {}), at: q.at, answers, duds, said: lists, links })
   }
   return { rules: 1, week: snap.week, methodology: snap.methodology, names: snap.models.map(m => m.name), questions, dropped }
 }
@@ -43,7 +47,7 @@ export function check(snap, asked, week) {
     const n = rows.filter(q => q.answers[id]?.length).length
     if (n < rows.length / 2) return `${name}의 답이 ${rows.length}개 중 ${n}개뿐입니다.`
   }
-  const { questions } = makeGame(snap, asked)
-  if (questions.length < NEED) return `게임 문제가 ${questions.length}개뿐입니다(최소 ${NEED}개).`
+  const { questions } = makeGame(snap, themed(asked)), names = new Set(themed(asked).map(q => q.theme)), few = thin(questions).concat([...names].filter(t => !questions.some(q => q.theme === t)))
+  if (!names.size || few.length) return `문제가 ${NEED}개보다 적은 테마가 있습니다: ${few.join(', ') || '전부'}.`
   return null
 }

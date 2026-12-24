@@ -5,14 +5,14 @@
 import { existsSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { ApiError, client } from './genrank.mjs'
-import { NEED, check, makeGame } from './game.mjs'
+import { check, makeGame, themed } from './game.mjs'
 import { snapshot } from './snapshot.mjs'
 import { compare, rawWeek } from './verify.mjs'
 
 const json = file => JSON.parse(readFileSync(file, 'utf8'))
 const chunks = (list, n) => Array.from({ length: Math.ceil(list.length / n) }, (_, i) => list.slice(i * n, i * n + n))
 
-export async function collect({ api, week, dir = 'data/weeks', games = 'data/games', changed = 'data/changes', raw = 'cache/api', pool = json('data/pool.json').questions, log = console.log }) {
+export async function collect({ api, week, dir = 'data/weeks', games = 'data/themes', changed = 'data/changes', raw = 'cache/api', pool = json('data/pool.json').questions, log = console.log }) {
   const have = readdirSync(dir).filter(f => /^\d{4}-\d\d-\d\d\.json$/.test(f)).map(f => f.slice(0, 10)).sort()
   try {
     const runs = (await api.get('/runs?language=ko', 'runs')).runs ?? []
@@ -40,8 +40,8 @@ export async function collect({ api, week, dir = 'data/weeks', games = 'data/gam
     if (wrong) throw new ApiError(wrong, { code: 'BAD_DATA' })
     // 쓰다가 멈춰도 반쪽 파일이 남지 않게 이름을 나중에 바꾼다. 완성된 문제는 한 번만 만든다.
     const save = (to, value, space) => { writeFileSync(`${to}.tmp`, JSON.stringify(value, null, space) + '\n'); renameSync(`${to}.tmp`, to) }
-    const { dropped, ...game } = makeGame(snap, pool)
-    if (game.questions.length >= NEED && !existsSync(`${games}/${target}.json`)) save(`${games}/${target}.json`, game)
+    const { dropped, ...game } = makeGame(snap, themed(pool))
+    if (target === newest && !existsSync(`${games}/${target}.json`)) save(`${games}/${target}.json`, game)
     // 최근 다섯 주를 원문과 대조해 달라진 점을 남긴다.
     const near = [...have.filter(w => w < target).slice(-4), target]
     save(`${changed}/${target}.json`, compare(pool, near.map(w => (w === target ? snap : json(`${dir}/${w}.json`))), near.map(w => rawWeek(w, raw))))
