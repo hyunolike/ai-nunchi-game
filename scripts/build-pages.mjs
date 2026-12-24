@@ -1,0 +1,200 @@
+// 빌드한 dist에 검색으로 읽을 수 있는 정적 페이지, 공유 그림, sitemap, 도전장용 데이터를 더한다.
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { dirname } from 'node:path'
+import { focus, pairs, profiles, splits } from '../src/insight.ts'
+import { josa } from '../src/words.ts'
+import { changed, pool, rowsOf, weekly, weeks } from './facts.mjs'
+import { drawCard } from './og.mjs'
+
+const SITE = 'https://ai-nunchi-game.hyunolike.dev', GENRANK = 'https://www.genrank.com/ko-kr'
+const LATEST = weeks.at(-1), SHORT = ['Claude', 'Gemini', 'GPT-6', '구글', '네이버', '브리핑']
+const NAMES = weekly(LATEST).models.map(m => m.name)
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`)
+const out = (path, text) => { mkdirSync(dirname(`dist/${path}`), { recursive: true }); writeFileSync(`dist/${path}`, text) }
+const ext = (url, text) => `<a href="${esc(url)}" target="_blank" rel="noopener">${text}</a>`
+const day = w => `${Number(w.slice(0, 4))}년 ${Number(w.slice(5, 7))}월 ${Number(w.slice(8))}일`
+const short = w => `${Number(w.slice(5, 7))}/${Number(w.slice(8))}`
+const q = s => `「${esc(s)}」`
+const bot = k => `<img src="/art/robot-${k}.webp" alt="" width="26" height="34" loading="lazy">`
+const ai = k => `<span class="ai">${bot(k)}${esc(NAMES[k])}</span>`
+const names = (n, a, b) => `${q(n)}${josa(n, a, b)}`
+const playable = new Set(JSON.parse(readFileSync('src/data.json', 'utf8')).questions.map(x => x.slug))
+
+const rows = Object.fromEntries(weeks.map(w => [w, rowsOf(w)]))
+const now = rows[LATEST], bySlug = Object.fromEntries(weeks.map(w => [w, new Map(rows[w].map(r => [r.slug, r]))]))
+const slugOf = (week, slug, name) => Object.values(weekly(week).questions[slug]?.answers ?? {}).flatMap(a => a ?? []).find(e => e.n === name)?.s
+const brand = (week, slug, name) => { const s = slugOf(week, slug, name); return s ? ext(`${GENRANK}/e/${encodeURIComponent(s)}`, esc(name)) : esc(name) }
+const ask = row => `<a href="/q/${row.slug}/">${esc(row.text)}</a>`
+const count = said => { const m = new Map(); for (const l of said) l?.forEach(n => m.set(n, (m.get(n) ?? 0) + 1)); return [...m].sort((a, b) => b[1] - a[1]) }
+
+const pages = [], cards = []
+/** 페이지 하나. 데이터가 있는 페이지는 source로 측정 주와 원문을 꼭 밝힌다. */
+function page({ path, title, desc, h1, lead = '', body, crumbs = [], source = '', canonical = path, card, index = true }) {
+  const url = SITE + canonical, og = `/og/${card.id}.png`
+  if (!cards.some(c => c.id === card.id)) cards.push(card)
+  const trail = [['첫 화면', '/'], ...crumbs, [h1, path]]
+  const ld = [
+    { '@context': 'https://schema.org', '@type': 'WebPage', name: title, description: desc, url, inLanguage: 'ko', image: SITE + og, isPartOf: { '@type': 'WebSite', name: 'AI 눈치게임', url: `${SITE}/` }, ...(card.based ? { isBasedOn: card.based } : {}) },
+    { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: trail.map(([name, to], i) => ({ '@type': 'ListItem', position: i + 1, name, item: SITE + to })) },
+  ]
+  out(`${path.slice(1)}index.html`, `<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(desc)}">
+<link rel="canonical" href="${url}">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:site_name" content="AI 눈치게임">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(desc)}">
+<meta property="og:url" content="${url}">
+<meta property="og:image" content="${SITE}${og}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="${esc(card.text)}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#14502f">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Jua&display=swap">
+<link rel="stylesheet" href="/pages.css">
+<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>
+</head>
+<body>
+<header class="top"><a class="logo" href="/">AI 눈치게임</a><nav aria-label="주요 메뉴"><a href="/weekly/">주간 분석</a><a href="/questions/">질문</a><a href="/about-data/">데이터</a></nav></header>
+<main>
+<nav class="crumbs" aria-label="현재 위치">${trail.slice(0, -1).map(([n, to]) => `<a href="${to}">${esc(n)}</a>`).join(' › ')}</nav>
+<article>
+<h1>${esc(h1)}</h1>
+${lead ? `<p class="lead">${lead}</p>` : ''}
+${body}
+${source}
+</article>
+</main>
+<footer><a class="play" href="/">AI 6곳과 2분 눈치 대결하기</a><p>${ext(GENRANK, 'GenRank.com')} 데이터로 만든 웹 게임입니다. GenRank.com의 순위나 의견이 아닙니다.</p></footer>
+</body>
+</html>
+`)
+  if (index && canonical === path) pages.push(path)
+}
+
+const source = ({ week, what, links, extra = '' }) => `<section class="source"><h2>출처와 세는 법</h2><ul>
+<li><b>측정 주:</b> ${day(week)}에 시작한 주${week === LATEST ? '' : ' (지난 데이터)'}</li>
+<li><b>표본:</b> ${what}</li>
+<li><b>원문:</b> ${links}</li>${extra}
+<li>같은 브랜드의 여러 표기를 묶고 답이 아닌 이름을 뺀 뒤 AI 눈치게임이 센 값입니다. 이름이 많이 나왔다는 뜻이며 품질이나 순위가 아닙니다.</li>
+<li>AI마다 한 질문에 한 주 한 번 물은 답이라 우연히 달라질 수 있습니다. <a href="/about-data/">계산식과 한계</a></li>
+</ul><p>출처: ${ext(GENRANK, 'GenRank.com')}</p></section>`
+
+// ── 질문 ──
+const catName = k => pool.categories[k]
+function finding(row) {
+  const f = focus(row.said), [most, second] = count(row.said)
+  const first = f.n > 1 ? `답한 AI ${f.of}곳 중 ${f.n}곳이 ${names(f.groups[0].name, '을', '를')} 가장 먼저 말했어요.` : `답한 AI ${f.of}곳이 가장 먼저 말한 이름이 모두 달랐어요.`
+  const top = !second || most[1] > second[1] ? `가장 많은 AI가 말한 이름은 ${q(most[0])}, ${most[1]}곳입니다.` : `${q(most[0])}, ${names(second[0], '을', '를')} 비롯해 ${count(row.said).filter(c => c[1] === most[1]).length}개 이름이 ${most[1]}곳씩에서 나왔습니다.`
+  return `${first} ${top}`
+}
+const plain = html => html.replace(/<[^>]+>/g, '').replace(/&#(\d+);/g, (_, c) => String.fromCharCode(c))
+
+const table = (row, week) => `<div class="scroll"><table class="order"><caption>AI 6곳이 말한 이름과 순서</caption><thead><tr><th scope="col">AI</th><th scope="col">말한 순서</th></tr></thead><tbody>${row.said.map((l, k) => `<tr><th scope="row">${ai(k)}</th><td>${l?.length ? `<ol>${l.map(n => `<li>${brand(week, row.slug, n)}</li>`).join('')}</ol>` : `<span class="none">${l ? '답변에 브랜드 이름이 없음' : '답변 없음'}</span>`}</td></tr>`).join('')}</tbody></table></div>`
+
+const news = changed(LATEST)
+for (const row of now) {
+  const f = focus(row.said), seen = Object.entries(news.seen[row.slug] ?? {}), prev = news.prev
+  const diff = (news.firsts ?? []).flatMap((x, k) => x.list.filter(m => m.slug === row.slug).map(m => ({ k, ...m })))
+  const near = now.filter(r => r.category === row.category && r.slug !== row.slug)
+  const lead = finding(row)
+  page({
+    path: `/q/${row.slug}/`, title: `${row.text} AI 6곳의 답 비교 (${short(LATEST)} 주)`, h1: row.text,
+    desc: `「${row.text}」 ${plain(lead)} ${day(LATEST)} 주 측정, 출처 GenRank.com.`, lead,
+    crumbs: [['질문', '/questions/'], [catName(row.category), `/c/${row.category}/`]],
+    card: { id: `q-${row.slug}`, small: `${short(LATEST)} 주 · AI 6곳에 물었더니`, text: row.text, note: plain(f.n > 1 ? `${f.of}곳 중 ${f.n}곳이 먼저 말한 이름은?` : `${f.of}곳의 첫 대답이 모두 달랐다!`), based: `${GENRANK}/q/${row.slug}` },
+    body: `${playable.has(row.slug) ? `<p><a class="play" href="/?q=${row.slug}">이 질문으로 AI와 겨루기</a></p>` : ''}
+<section><h2>AI마다 무엇을 먼저 말했나</h2>${table(row, LATEST)}</section>
+<section><h2>가장 먼저 말한 이름</h2><ul class="bars">${f.groups.map(g => `<li><span>${brand(LATEST, row.slug, g.name)}</span><i style="--w:${g.ais.length / f.of}"></i><b>${g.ais.length}곳</b><small>${g.ais.map(k => SHORT[k]).join(', ')}</small></li>`).join('')}</ul></section>
+${news.weeks.length > 1 && seen.length ? `<section><h2>최근 ${news.weeks.length}주 동안 몇 곳이 말했나</h2><div class="scroll"><table class="weeks"><caption>답변에 이름이 나온 AI 수 / 답한 AI 수</caption><thead><tr><th scope="col">이름</th>${news.weeks.map(w => `<th scope="col">${short(w)}</th>`).join('')}</tr></thead><tbody>${seen.map(([n, cells]) => `<tr><th scope="row">${brand(LATEST, row.slug, n)}</th>${cells.map(c => (c ? `<td class="h${Math.round(c[1] ? c[0] / c[1] * 4 : 0)}">${c[0]}/${c[1]}</td>` : '<td>-</td>')).join('')}</tr>`).join('')}</tbody></table></div></section>` : ''}
+${diff.length ? `<section><h2>지난주와 첫 대답이 달랐던 AI</h2><ul class="moves">${diff.map(m => `<li>${ai(m.k)} <span>${brand(prev, row.slug, m.from)} → ${brand(LATEST, row.slug, m.to)}</span></li>`).join('')}</ul></section>` : ''}
+${near.length ? `<section><h2>${esc(catName(row.category))}의 다른 질문</h2><ul class="list">${near.map(r => `<li>${ask(r)}</li>`).join('')}</ul></section>` : ''}`,
+    source: source({ week: LATEST, what: `질문 1개를 AI 6곳에 한 번씩 물어 이름을 말한 답 ${f.of}개`, links: `${ext(`${GENRANK}/q/${row.slug}`, '이 질문의 AI 답변 원문')}, ${ext(`${GENRANK}/c/${row.category}`, `${esc(catName(row.category))} 분야`)}. 브랜드 이름을 누르면 GenRank.com의 브랜드 페이지로 갑니다.` }),
+  })
+}
+
+// ── 분야 ──
+const cats = Object.keys(pool.categories).map(k => ({ k, name: catName(k), rows: now.filter(r => r.category === k) })).filter(c => c.rows.length)
+for (const { k, name, rows: list } of cats) {
+  const seen = new Map()
+  let answers = 0
+  for (const r of list) for (const l of r.said) if (l?.length) { answers++; for (const n of l) seen.set(n, { n: (seen.get(n)?.n ?? 0) + 1, slug: seen.get(n)?.slug ?? r.slug }) }
+  const top = [...seen].sort((a, b) => b[1].n - a[1].n).slice(0, 10), apart = splits(list)[0]
+  const lead = `질문 ${list.length}개에 AI 6곳이 한 답 ${answers}개에서 가장 자주 나온 이름은 ${q(top[0][0])}, ${top[0][1].n}번입니다.${apart ? ` 첫 대답이 가장 갈린 질문은 ${q(apart.row.text)}로, ${apart.of}곳이 ${apart.groups.length}가지 이름을 먼저 말했어요.` : ''}`
+  page({
+    path: `/c/${k}/`, title: `${name} AI 추천 비교: AI 6곳이 말한 브랜드 (${short(LATEST)} 주)`, h1: `${name}, AI 6곳은 뭐라고 했을까`, desc: `${plain(lead)} 출처 GenRank.com.`, lead,
+    crumbs: [['질문', '/questions/']], card: { id: `c-${k}`, small: `${short(LATEST)} 주 · AI 추천 비교`, text: name, note: `질문 ${list.length}개, 답 ${answers}개에서 찾은 이름`, based: `${GENRANK}/c/${k}` },
+    body: `<section><h2>질문마다 첫 대답</h2><ul class="cards">${list.map(r => { const f = focus(r.said); return `<li><h3>${ask(r)}</h3><p>${f.groups.map(g => `${brand(LATEST, r.slug, g.name)} ${g.ais.length}곳`).join(' · ')}</p></li>` }).join('')}</ul></section>
+<section><h2>자주 나온 이름</h2><ul class="bars">${top.map(([n, x]) => `<li><span>${brand(LATEST, x.slug, n)}</span><i style="--w:${x.n / answers}"></i><b>${x.n}번</b><small>답 ${answers}개 중</small></li>`).join('')}</ul></section>`,
+    source: source({ week: LATEST, what: `질문 ${list.length}개, 이름이 있는 답 ${answers}개`, links: `${ext(`${GENRANK}/c/${k}`, `GenRank.com ${esc(name)} 분야`)}, ${list.map(r => ext(`${GENRANK}/q/${r.slug}`, esc(r.text))).join(', ')}` }),
+  })
+}
+
+// ── 주간 분석 ──
+const pct = x => `${Math.round(x * 100)}%`
+function weeklyPage(week, path, canonical) {
+  const list = rows[week], prev = weeks[weeks.indexOf(week) - 1], ps = profiles(list), pr = pairs(list).filter(p => p.of >= 30), sp = splits(list)
+  const news = changed(week), row = new Map(list.map(r => [r.slug, r])), moves = (news.moves ?? []).slice(0, 10).map(m => ({ ...m, row: row.get(m.slug) }))
+  const answers = list.reduce((n, r) => n + r.said.filter(l => l?.length).length, 0), compared = (news.firsts ?? []).map((x, k) => ({ k, ...x })).filter(x => x.of >= 30)
+  const firstTurn = compared.reduce((n, a) => n + a.changed, 0), firstOf = compared.reduce((n, a) => n + a.of, 0), unsure = compared.reduce((n, a) => n + a.unsure, 0)
+  const steady = [...compared].sort((a, b) => a.changed / a.of - b.changed / b.of)
+  const lead = firstOf ? `두 주의 답변 원문으로 확인한 ${firstOf}번 가운데 ${firstTurn}번(${pct(firstTurn / firstOf)})은 AI가 가장 먼저 말한 이름이 지난주와 달랐어요. 가장 덜 달라진 곳은 ${esc(NAMES[steady[0].k])}(${steady[0].of}번 중 ${steady[0].changed}번), 가장 많이 달라진 곳은 ${esc(NAMES[steady.at(-1).k])}(${steady.at(-1).of}번 중 ${steady.at(-1).changed}번)입니다.` : `질문 ${list.length}개에 AI가 한 답 ${answers}개를 모았습니다.`
+  const link = r => (bySlug[LATEST].has(r.slug) ? ask(r) : esc(r.text))
+  page({
+    path, canonical, title: `주간 AI 추천 변화 (${day(week)} 주)`, h1: `${short(week)} 주, AI의 추천은 얼마나 달라졌을까`, desc: `${plain(lead)} 출처 GenRank.com.`.slice(0, 180), lead,
+    crumbs: path === '/weekly/' ? [] : [['주간 분석', '/weekly/']], card: { id: `w-${week}`, small: `${day(week)} 주`, text: firstOf ? `AI의 첫 추천, 일주일 만에 ${pct(firstTurn / firstOf)}가 달랐다` : '주간 AI 추천 분석', note: `질문 ${list.length}개 · AI 답 ${answers}개` },
+    body: `<nav class="weeknav" aria-label="다른 주">${weeks.map(w => (w === week ? `<b>${short(w)}</b>` : `<a href="/weekly/${w}/">${short(w)}</a>`)).join('')}</nav>
+${moves.length ? `<section><h2>말한 AI 수가 크게 달라진 이름</h2><p>두 주 모두 답한 AI만 견주어 3곳 이상 차이 나고, 답변 원문에서도 확인된 이름입니다.</p><ul class="moves">${moves.map(m => `<li><b class="${m.to > m.from ? 'up' : 'down'}">${m.from}곳 → ${m.to}곳</b> <span>${brand(m.to ? week : prev, m.row.slug, m.name)} <small>${link(m.row)}, ${m.of}곳 비교</small></span></li>`).join('')}</ul></section>` : ''}
+${compared.length ? `<section><h2>첫 대답이 달라진 횟수</h2><ul class="bars">${steady.map(a => `<li><span>${ai(a.k)}</span><i style="--w:${a.changed / a.of}"></i><b>${a.changed}/${a.of}</b><small>${pct(a.changed / a.of)}</small></li>`).join('')}</ul>${unsure ? `<p class="hint">표기만 바뀐 것인지 원문으로 가릴 수 없던 ${unsure}번은 뺐습니다.</p>` : ''}</section>` : ''}
+<section><h2>AI마다 다른 말버릇</h2><div class="scroll"><table class="traits"><thead><tr><th scope="col">AI</th><th scope="col">한 번에 말한 이름</th><th scope="col">다수와 같은 첫 이름</th><th scope="col">혼자만 말한 이름</th></tr></thead><tbody>${ps.map(p => `<tr><th scope="row">${ai(p.k)}</th>${p.answered ? `<td>평균 ${p.length.toFixed(1)}개<small>답 ${p.answered}개</small></td><td>${p.follow}/${p.judged}<small>${p.judged ? pct(p.follow / p.judged) : '-'}</small></td><td>${p.lone}/${p.names}<small>${pct(p.lone / p.names)}</small></td>` : '<td colspan="3">이 주에는 재지 않음</td>'}</tr>`).join('')}</tbody></table></div><p class="hint">이름을 많이 말하는 AI일수록 혼자 말한 이름도 많아지기 쉽습니다.</p></section>
+${pr.length ? `<section><h2>가장 닮은 AI, 가장 다른 AI</h2><ul class="pairs">${[['가장 닮은 둘', pr[0]], ['가장 다른 둘', pr.at(-1)]].map(([t, p]) => `<li><h3>${t}</h3><p>${ai(p.a)} ${ai(p.b)}</p><p>앞의 세 이름이 평균 <b>${pct(p.value)}</b> 겹침 <small>둘 다 답한 질문 ${p.of}개</small></p></li>`).join('')}</ul></section>` : ''}
+<section><h2>첫 대답이 가장 갈린 질문</h2><ul class="list">${sp.slice(0, 5).map(s => `<li>${link(s.row)} <small>${s.of}곳이 ${s.groups.length}가지</small></li>`).join('')}</ul></section>
+<section><h2>첫 대답이 가장 모인 질문</h2><ul class="list">${[...sp].sort((a, b) => b.n / b.of - a.n / a.of || b.of - a.of || a.row.slug.localeCompare(b.row.slug)).slice(0, 5).map(s => `<li>${link(s.row)} <small>${s.of}곳 중 ${s.n}곳이 ${brand(week, s.row.slug, s.groups[0].name)}</small></li>`).join('')}</ul></section>`,
+    source: source({ week, what: `22개 분야의 질문 ${list.length}개, 이름이 있는 답 ${answers}개${prev ? `. 견준 앞 주는 ${day(prev)}` : ''}`, links: `질문마다 GenRank.com 원문이 있습니다. <a href="/questions/">질문 모아 보기</a>`, extra: `\n<li>질문은 ${day('2026-12-20')} 주에 AI들이 말한 이름이 충분히 겹쳐 게임으로 만들 수 있던 것만 골랐습니다. 그래서 전체 질문보다 의견이 모인 쪽으로 치우쳐 있고, AI 전체의 성격을 대표하지 않습니다.</li>` }),
+  })
+}
+for (const w of weeks) weeklyPage(w, `/weekly/${w}/`)
+weeklyPage(LATEST, '/weekly/', `/weekly/${LATEST}/`)
+
+// ── 질문 목록과 데이터 설명 ──
+page({
+  path: '/questions/', title: `AI에게 물은 질문 ${now.length}개와 AI 6곳의 답`, h1: `AI에게 물은 질문 ${now.length}개`, desc: `라면, 항공사, 웹툰, 모바일 게임까지 ${cats.length}개 분야 질문 ${now.length}개에 AI 6곳이 무엇을 먼저 말했는지 비교합니다. 출처 GenRank.com.`,
+  lead: '궁금한 질문을 고르면 AI 6곳이 말한 순서와 최근 몇 주의 변화를 볼 수 있어요.', card: { id: 'questions', small: 'AI 6곳의 답 비교', text: `AI에게 물은 질문 ${now.length}개`, note: `${cats.length}개 분야` },
+  body: cats.map(c => `<section><h2><a href="/c/${c.k}/">${esc(c.name)}</a></h2><ul class="list">${c.rows.map(r => `<li>${ask(r)}</li>`).join('')}</ul></section>`).join('\n'),
+  source: source({ week: LATEST, what: `질문 ${now.length}개를 AI 6곳에 한 번씩`, links: ext(GENRANK, 'GenRank.com') }),
+})
+page({
+  path: '/about-data/', title: '데이터와 계산식: AI 눈치게임', h1: '데이터를 어디서 받아 어떻게 세나요', desc: 'AI 눈치게임이 GenRank.com API에서 받는 데이터, 점수와 집중도 계산식, 고른 기준과 한계를 설명합니다.',
+  lead: '점수와 분석은 모두 GenRank.com이 매주 AI 6곳에 물어 공개한 답변에서 나옵니다. 지어낸 값은 없습니다.', card: { id: 'about', small: 'AI 눈치게임', text: '데이터를 어디서 받아 어떻게 세나요', note: '출처 GenRank.com' },
+  body: `<section><h2>받는 데이터</h2><ul><li><code>GET /runs</code>: 새 측정이 끝났는지 확인합니다.</li><li><code>GET /questions/results</code>: 이번 주 질문의 AI별 답변, 나온 이름과 순서를 받습니다.</li><li><code>GET /questions/{slug}/results?week=</code>: 지난 주의 같은 질문을 받습니다.</li></ul><p>AI 6곳은 ${NAMES.map(esc).join(', ')}입니다. 가지고 있는 주는 ${weeks.map(day).join(', ')}입니다.</p></section>
+<section><h2>질문을 고른 기준</h2><p>22개 분야에서 AI들이 말한 이름이 충분히 겹친 질문만 골랐습니다. 이름이 겹쳐야 눈치 싸움이 되기 때문입니다. 병원, 법률, 금융처럼 판단이 조심스러운 분야는 넣지 않았습니다. 그래서 이 질문들은 전체를 대표하지 않습니다.</p></section>
+<section><h2>게임 점수</h2><ul><li>별 = 그 이름을 말한 AI 수</li><li>혼자 고르면 별 × 2, 겹치면 별 ÷ 고른 사람 수(버림, 최소 1점)</li><li>마지막 판은 모두 2배, 꽝을 고르면 그 판은 0점</li><li>로봇은 그 AI가 실제로 말한 순서대로, 아직 열리지 않은 딱지를 고릅니다.</li><li>꽝은 답변 원문 어디에도, 한글과 영어 어떤 표기로도 나오지 않은 이름입니다.</li><li>"답을 다 알았다면" 점수는 내가 고를 수 있던 모든 순서를 같은 규칙으로 돌려 본 최고점입니다.</li></ul></section>
+<section><h2>분석 계산식</h2><ul><li><b>첫 대답 집중도</b> = 같은 이름을 가장 먼저 말한 AI 수 ÷ 이름을 말한 AI 수</li><li><b>닮은 정도</b> = 두 AI의 앞 세 이름 중 겹치는 수 ÷ 합친 수. 둘 다 답한 질문의 평균</li><li><b>다수와 같은 첫 이름</b> = 나머지 AI가 가장 많이 먼저 말한 이름과 같은 횟수 ÷ 다수가 있는 질문 수</li><li><b>혼자만 말한 이름</b> = 그 질문에서 그 AI만 말한 이름 수 ÷ 그 AI가 말한 이름 수</li><li><b>주별 변화</b> = 두 주 모두 답한 같은 AI, 같은 질문만 비교. GenRank.com이 같은 이름을 주마다 다른 표기로 기록한 경우가 있어, 두 주의 답변 원문에서 다시 찾아 확인된 것만 씁니다.</li></ul></section>
+<section><h2>한계</h2><ul><li>AI마다 한 질문에 한 주 한 번 물은 답입니다. 다시 물으면 달라질 수 있어 작은 차이에 뜻을 두지 않습니다.</li><li>별과 분석은 GenRank.com이 답변에서 뽑은 이름을 셉니다. "아마존 앱"처럼 더 자세한 이름으로 뽑히면 "아마존"에 세지 않으므로, 원문에서 글자를 직접 찾은 수와 다를 수 있습니다.</li><li>같은 브랜드의 여러 표기를 손으로 묶었습니다. 묶지 못한 이름이 있을 수 있습니다.</li><li>이름이 나왔다는 것은 추천이나 품질을 뜻하지 않습니다.</li></ul></section>
+<section><h2>새 데이터가 오지 않으면</h2><p>매일 새 측정을 확인하고, 응답이 없거나 비었거나 답이 모자라면 저장하지 않습니다. 게임은 마지막으로 확인된 주의 데이터로 이어지고, 늦어지면 화면 아래에 알립니다.</p></section>`,
+  source: `<section class="source"><p>출처: ${ext(GENRANK, 'GenRank.com')} · 만든 방법과 코드: ${ext('https://github.com/hyunolike/ai-nunchi-game', 'GitHub')}</p></section>`,
+})
+
+// ── 첫 화면에도 스크립트 없이 읽을 내용을 넣는다. 게임이 켜지면 바뀐다. ──
+const home = readFileSync('dist/index.html', 'utf8'), slot = '<main id="app"></main>'
+if (!home.includes(slot)) throw new Error('dist/index.html에 게임 자리가 없습니다.')
+out('index.html', home.replace(slot, `<main id="app"><section class="home"><div class="sheet"><h1>AI<br>눈치게임</h1><p class="lead">점심시간 <b>2분</b>, 동료와 같은 다섯 문제로<br>AI 6곳보다 눈치 빠른 사람 가리기</p><p class="lead">혼자 고르면 2배, 겹치면 나눠 갖기. 로봇은 실제 AI가 말한 순서대로 딱지를 골라요.</p></div></section><footer>AI 답변 측정 주 ${LATEST} · 출처: ${ext(GENRANK, 'GenRank.com')}<nav aria-label="더 보기"><a href="/weekly/">이번 주 AI 분석</a><a href="/questions/">질문 모아 보기</a><a href="/about-data/">데이터와 계산식</a>${cats.map(c => `<a href="/c/${c.k}/">${esc(c.name)}</a>`).join('')}</nav></footer></main>`))
+
+// ── 나머지 파일 ──
+for (const f of readdirSync('data/games').filter(f => /^\d.*json$/.test(f))) { mkdirSync('dist/data', { recursive: true }); copyFileSync(`data/games/${f}`, `dist/data/${f}`) }
+out('data/version.json', JSON.stringify({ week: LATEST }) + '\n')
+out('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['/', ...pages].map(p => `<url><loc>${SITE}${p}</loc><lastmod>${/^\/weekly\/\d/.test(p) ? p.slice(8, 18) : LATEST}</lastmod></url>`).join('\n')}\n</urlset>\n`)
+out('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`)
+mkdirSync('dist/og', { recursive: true })
+for (const c of cards) writeFileSync(`dist/og/${c.id}.png`, drawCard(c))
+for (const need of ['pages.css', 'art/robot-0.webp']) if (!existsSync(`dist/${need}`)) throw new Error(`dist/${need}이 없습니다.`)
+console.log(`페이지 ${pages.length}개, 공유 그림 ${cards.length}장, 주 ${weeks.length}개`)

@@ -168,6 +168,12 @@ export class Board extends Phaser.Scene {
     })
   }
 
+  /** 처음 온 사람에게 골라 볼 만한 딱지를 들썩여 알려 준다. */
+  nudge(tickets: number[]) {
+    if (calm) return
+    for (const i of tickets) this.tweens.add({ targets: this.views[i].cover, scale: 1.05, angle: 2, duration: 170, yoyo: true, repeat: 5, repeatDelay: 90 })
+  }
+
   /** 화면 크기가 바뀌면 캐릭터도 제자리에 다시 세운다. */
   regroup(seats: Box[]) {
     this.seats = seats

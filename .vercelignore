@@ -3,6 +3,12 @@
 !src/**
 !public
 !public/**
+!scripts
+!scripts/**
+!data
+!data/**
+!assets
+!assets/**
 !index.html
 !package.json
 !pnpm-lock.yaml

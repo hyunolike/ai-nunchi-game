@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { AIS, ROUNDS, TURNS, aiPicks, aiTotals, aims, colorOf, busted, dailyRounds, isDud, nickname, opened, play, points, question, rank, readChallenge, seeded, share, total, twin, type Round } from './rules'
-import { AI_FULL, AI_NAMES, QUESTIONS, WEEK } from './data'
+import { AIS, ROUNDS, TURNS, aiPicks, aiTotals, aims, colorOf, busted, dailyRounds, isDud, nickname, opened, play, points, practiceRounds, question, rank, readChallenge, seeded, share, isLate, total, twin, weekFor, type Round } from './rules'
+import { AI_NAMES, LATEST } from './data'
+const { questions: QUESTIONS, week: WEEK, names: AI_FULL } = LATEST
 
-const fresh = () => dailyRounds(QUESTIONS, '2026-12-24')
+const fresh = () => dailyRounds(QUESTIONS, '2026-12-24', WEEK)
 // AI 셋은 가, 둘은 나를 먼저 말했고 다는 아무도 먼저 말하지 않았다. 라는 꽝이다.
 const small = (): Round => ({ question: question('?', [['가', '다'], ['가', '다'], ['가'], ['나', '가'], ['나'], []], ['라']), turns: [], over: false, boost: 1 })
 const at = (r: Round, name: string) => r.question.cards.findIndex(c => c.name === name)
@@ -10,7 +11,7 @@ const at = (r: Round, name: string) => r.question.cards.findIndex(c => c.name ==
 describe('문제', () => {
   it('같은 날은 같은 문제, 다른 날은 다른 문제다', () => {
     expect(fresh()).toEqual(fresh())
-    expect(fresh()).not.toEqual(dailyRounds(QUESTIONS, '2026-12-25'))
+    expect(fresh()).not.toEqual(dailyRounds(QUESTIONS, '2026-12-25', WEEK))
     expect(new Set(fresh().map(r => r.question.text)).size).toBe(ROUNDS)
   })
   it('모든 문제는 딱지 여덟 장, 꽝 두 장이고 답변과 별 수가 맞는다', () => {
@@ -94,7 +95,7 @@ describe('눈치 싸움', () => {
 function simulate(pick: (r: Round, random: () => number) => number | null, days = 400) {
   const places = Array.from({ length: days }, (_, d) => {
     const random = seeded(`sim${d}`)
-    return rank(dailyRounds(QUESTIONS, `day${d}`).map(r => {
+    return rank(practiceRounds(QUESTIONS, `day${d}`, []).map(r => {
       while (!r.over) { const i = pick(r, random); if (i === null) break; r = play(r, i) }
       return r
     }))
@@ -147,12 +148,44 @@ describe('난이도', () => {
   })
 })
 
-it('도전장 주소의 이상한 값은 버린다', () => {
-  const read = (s: string) => readChallenge(s, '2026-12-24')
-  expect(read('?d=2026-12-20&s=31')).toEqual({ day: '2026-12-20', rival: 31 })
-  expect(read('')).toEqual({ day: '2026-12-24', rival: null })
-  expect(read('?d=2027-01-01&s=31')).toEqual({ day: '2026-12-24', rival: null })
-  expect(read('?d=2026-12-20&s=9999').rival).toBeNull()
-  expect(read('?d=2026-12-20&s=<b>').rival).toBeNull()
-  expect(read('?d=2026-13-99&s=1').rival).toBeNull()
+const add = (day: string, n: number) => new Date(Date.parse(day) + n * 86_400_000).toISOString().slice(0, 10)
+describe('날짜와 측정 주', () => {
+  const weeks = ['2026-12-13', '2026-12-20', '2026-12-27']
+  it('새 주는 화요일부터 쓰고, 데이터가 들어온 월요일에는 바뀌지 않는다', () => {
+    expect(weekFor('2026-12-27', weeks)).toBe('2026-12-20')
+    expect(weekFor('2026-12-28', weeks)).toBe('2026-12-20')
+    expect(weekFor('2026-12-28', weeks.slice(0, 2))).toBe('2026-12-20')
+    expect(weekFor('2026-12-29', weeks)).toBe('2026-12-27')
+  })
+  it('새 주가 늦으면 가진 주를 이어 쓰고 늦었다고 알린다', () => {
+    expect(weekFor('2026-12-30', weeks.slice(0, 2))).toBe('2026-12-20')
+    expect([isLate('2026-12-28', '2026-12-20'), isLate('2026-12-29', '2026-12-20')]).toEqual([false, true])
+    expect(weekFor('2026-01-01', weeks)).toBe('2026-12-13')
+  })
+  it('한 주의 7일은 35문제가 모두 다르고, 넘으면 다시 섞는다', () => {
+    const days = Array.from({ length: 7 }, (_, i) => dailyRounds(QUESTIONS, add(WEEK, 2 + i), WEEK).map(r => r.question.url))
+    expect(new Set(days.flat()).size).toBe(35)
+    expect(dailyRounds(QUESTIONS, add(WEEK, 9), WEEK).map(r => r.question.url)).not.toEqual(days[0])
+    expect(dailyRounds(QUESTIONS, '2020-01-01', WEEK)).toHaveLength(ROUNDS)
+  })
+  it('보관한 주의 문제는 언제 만들어도 그대로다', () => {
+    const got = dailyRounds(QUESTIONS, '2026-12-24', '2026-12-20').map(r => [r.question.url, r.question.cards.map(c => c.name).join('/')])
+    if (WEEK === '2026-12-20') expect(got).toMatchSnapshot()
+  })
+  it('연습은 오늘 문제를 빼고, 고른 질문이 있으면 그것부터 한다', () => {
+    const today = fresh(), slugs = today.map(r => r.question.url)
+    expect(practiceRounds(QUESTIONS, 'a', today).some(r => slugs.includes(r.question.url))).toBe(false)
+    const p = practiceRounds(QUESTIONS, 'a', today, QUESTIONS[7].url)
+    expect([p.length, p[0].question.url]).toEqual([ROUNDS, QUESTIONS[7].url])
+  })
+})
+
+it('도전장 주소의 이상한 값은 견주지 않고 오늘 문제로 연다', () => {
+  const weeks = ['2026-12-13', '2026-12-20'], read = (s: string) => readChallenge(s, '2026-12-24', weeks)
+  const today = { day: '2026-12-24', week: '2026-12-20', rival: null }
+  expect(read('?d=2026-12-23&s=31&w=2026-12-20')).toEqual({ day: '2026-12-23', week: '2026-12-20', rival: 31, broken: false })
+  expect(read('?d=2026-12-17&s=0&w=2026-12-13')).toEqual({ day: '2026-12-17', week: '2026-12-13', rival: 0, broken: false })
+  expect(read('')).toEqual({ ...today, broken: false })
+  for (const bad of ['?d=2026-12-23&s=31', '?d=2026-12-23&s=31&w=../x', '?d=2026-12-20&s=31&w=2026-12-20', '?d=2027-01-01&s=31&w=2026-12-20', '?d=2026-13-99&s=1&w=2026-12-20', '?d=2026-12-23&s=9999&w=2026-12-20', '?d=2026-12-23&s=<b>&w=2026-12-20', '?d=2026-12-23&w=2026-12-20'])
+    expect(read(bad), bad).toEqual({ ...today, broken: true })
 })

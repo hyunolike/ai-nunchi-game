@@ -1,0 +1,26 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`날짜와 측정 주 > 보관한 주의 문제는 언제 만들어도 그대로다 1`] = `
+[
+  [
+    "chocolates-offer-quality-price-ko",
+    "롯데 ABC 초콜릿/노브랜드 밀크초콜릿/린트/고디바/노브랜드 다크초콜릿/초코무쵸 씨리얼초콜릿/코스트코 동전 초콜릿/타야스 투바나 초콜릿",
+  ],
+  [
+    "chocolate-candy-brands-ko",
+    "발로나/고디바/레더라/린트/하리보/페레로 로쉐/삐아프/노브랜드 다크초콜릿",
+  ],
+  [
+    "entertainment-webtoon-best-general",
+    "문피아/네이버웹툰/레진코믹스/조아라/탑툰/카카오페이지/네이버시리즈/카카오웹툰",
+  ],
+  [
+    "ecommerce-shopping-best-general-5",
+    "폴센트/위시프라이스/오늘의집/다나와/에누리/29CM/네이버 쇼핑/이거얼마",
+  ],
+  [
+    "mobile-games-play-ko",
+    "발라트로/붕괴: 스타레일/리니지 M/제우스: 오만의 신/원신/명조: 워더링 웨이브/젠레스 존 제로/브롤스타즈",
+  ],
+]
+`;

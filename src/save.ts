@@ -1,5 +1,5 @@
 /** 이 기기에만 남는 기록. 저장할 수 없는 브라우저에서도 게임은 그대로 된다. */
-export type Result = { score: number; place: number; marks: string; name: string }
+export type Result = { score: number; place: number; marks: string; name: string; week?: string }
 type Days = Record<string, Result>
 const KEY = 'ai-nunchi.days.v1'
 

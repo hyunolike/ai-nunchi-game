@@ -1,0 +1,403 @@
+{
+ "categories": {
+  "products-food-snacks": "스낵 및 과자",
+  "products-food-instant": "라면 및 간편식",
+  "products-food-coffee": "커피",
+  "products-food-chocolate": "초콜릿 및 캔디",
+  "products-food-softdrinks": "탄산음료 및 주스",
+  "products-food-frozen": "아이스크림 및 빙과",
+  "services-restaurant-brands": "외식 프랜차이즈",
+  "products-fashion-shoes": "신발 및 스니커즈",
+  "products-fashion-luggage": "캐리어 및 여행가방",
+  "products-baby-toys": "장난감",
+  "products-baby-boardgames": "보드게임 및 퍼즐",
+  "products-home-appliances-small": "소형 주방가전",
+  "products-home-vacuums": "청소기 및 로봇청소기",
+  "products-home-air": "공기청정기 및 냉난방 가전",
+  "products-office-pens": "펜 및 필기구",
+  "products-pets-cat-food": "고양이 사료 및 간식",
+  "services-travel-airlines": "항공사",
+  "software-ecommerce-shopping": "쇼핑 앱 및 오픈마켓",
+  "software-entertainment-videostreaming": "영상 스트리밍 앱",
+  "software-entertainment-webtoon": "웹툰 및 웹소설 플랫폼",
+  "software-lifestyle-navigation": "지도 및 내비게이션 앱",
+  "content-gaming-mobile": "모바일 게임"
+ },
+ "questions": [
+  {
+   "slug": "food-snacks-best-office-snack",
+   "category": "products-food-snacks",
+   "text": "사무실 간식으로 인기 있는 과자 추천해 줘"
+  },
+  {
+   "slug": "food-instant-best-convenience-store-food",
+   "category": "products-food-instant",
+   "text": "편의점 도시락 맛있는 거 추천해 줘"
+  },
+  {
+   "slug": "food-instant-best-spicy-ramen",
+   "category": "products-food-instant",
+   "text": "요즘 제일 인기 많은 매운 라면 추천해 줘"
+  },
+  {
+   "slug": "instant-noodles-ready-meals-ko",
+   "category": "products-food-instant",
+   "text": "가장 맛있는 라면과 간편식은?"
+  },
+  {
+   "slug": "food-instant-best-instant-rice",
+   "category": "products-food-instant",
+   "text": "즉석밥 브랜드 중에 어디가 제일 맛있어?"
+  },
+  {
+   "slug": "food-instant-best-frozen-meal-3",
+   "category": "products-food-instant",
+   "text": "에어프라이어에 돌려 먹기 좋은 냉동식품 브랜드 추천해 줘"
+  },
+  {
+   "slug": "food-coffee-best-capsule-coffee",
+   "category": "products-food-coffee",
+   "text": "맛있는 캡슐 커피 추천해 줘"
+  },
+  {
+   "slug": "coffee-brands-ko",
+   "category": "products-food-coffee",
+   "text": "가장 좋은 커피 브랜드는?"
+  },
+  {
+   "slug": "food-chocolate-best-jelly-candy",
+   "category": "products-food-chocolate",
+   "text": "맛있는 젤리 추천해 줘"
+  },
+  {
+   "slug": "chocolates-gifting-ko",
+   "category": "products-food-chocolate",
+   "text": "선물용으로 가장 좋은 초콜릿은?"
+  },
+  {
+   "slug": "chocolates-offer-quality-price-ko",
+   "category": "products-food-chocolate",
+   "text": "가성비 좋은 초콜릿은?"
+  },
+  {
+   "slug": "chocolate-candy-brands-ko",
+   "category": "products-food-chocolate",
+   "text": "가장 좋은 초콜릿이나 캔디 브랜드는?"
+  },
+  {
+   "slug": "food-softdrinks-best-sparkling-water",
+   "category": "products-food-softdrinks",
+   "text": "맛있는 탄산수 추천해 줘"
+  },
+  {
+   "slug": "food-softdrinks-best-sparkling-water-2",
+   "category": "products-food-softdrinks",
+   "text": "탄산 센 탄산수 추천해 줘"
+  },
+  {
+   "slug": "food-softdrinks-transactional-zero-soda",
+   "category": "products-food-softdrinks",
+   "text": "박스로 사두기 좋은 가성비 제로 탄산음료 추천해 줘"
+  },
+  {
+   "slug": "soft-drinks-juices-ko",
+   "category": "products-food-softdrinks",
+   "text": "가장 맛있는 탄산음료와 주스는?"
+  },
+  {
+   "slug": "food-frozen-best-premium-2",
+   "category": "products-food-frozen",
+   "text": "편의점에서 살 수 있는 프리미엄 아이스크림 추천해 줘"
+  },
+  {
+   "slug": "food-frozen-best-premium",
+   "category": "products-food-frozen",
+   "text": "집에서 먹기 좋은 고급 파인트 아이스크림 추천해 줘"
+  },
+  {
+   "slug": "restaurant-brands-best-general",
+   "category": "services-restaurant-brands",
+   "text": "치킨 프랜차이즈 순위 알려줘"
+  },
+  {
+   "slug": "restaurant-brands-best-general-3",
+   "category": "services-restaurant-brands",
+   "text": "햄버거 프랜차이즈 중에 어디가 제일 맛있어?"
+  },
+  {
+   "slug": "restaurant-brands-best-general-4",
+   "category": "services-restaurant-brands",
+   "text": "떡볶이 프랜차이즈 추천해 줘"
+  },
+  {
+   "slug": "restaurant-brands-best-general-2",
+   "category": "services-restaurant-brands",
+   "text": "피자 프랜차이즈 어디가 맛있어?"
+  },
+  {
+   "slug": "restaurant-brands-best-general-6",
+   "category": "services-restaurant-brands",
+   "text": "마라탕 프랜차이즈 맛있는 곳 어디야?"
+  },
+  {
+   "slug": "restaurant-brands-best-general-5",
+   "category": "services-restaurant-brands",
+   "text": "족발이나 보쌈 맛있는 프랜차이즈 추천해 줘"
+  },
+  {
+   "slug": "restaurant-brands-best-general-7",
+   "category": "services-restaurant-brands",
+   "text": "창업하기 좋은 외식 프랜차이즈 추천해 줘"
+  },
+  {
+   "slug": "restaurant-brands-best-general-8",
+   "category": "services-restaurant-brands",
+   "text": "다이어트할 때 먹기 좋은 샐러드 프랜차이즈 추천해 줘"
+  },
+  {
+   "slug": "fashion-shoes-best-dress-shoes-2",
+   "category": "products-fashion-shoes",
+   "text": "출근할 때 신기 편한 여자 구두 브랜드 추천해 줘"
+  },
+  {
+   "slug": "fashion-luggage-best-general",
+   "category": "products-fashion-luggage",
+   "text": "캐리어 브랜드 순위 알려줘"
+  },
+  {
+   "slug": "baby-toys-best-wooden-toys",
+   "category": "products-baby-toys",
+   "text": "원목 장난감 유명한 브랜드 추천해 줘"
+  },
+  {
+   "slug": "toy-brands-trusted-parents-ko",
+   "category": "products-baby-toys",
+   "text": "부모들이 가장 신뢰하는 장난감 브랜드는?"
+  },
+  {
+   "slug": "baby-toys-best-general",
+   "category": "products-baby-toys",
+   "text": "아기 국민 장난감 뭐 있어?"
+  },
+  {
+   "slug": "board-games-families-kids-ko",
+   "category": "products-baby-boardgames",
+   "text": "아이와 가족이 함께 즐기기 좋은 보드게임은?"
+  },
+  {
+   "slug": "baby-boardgames-best-general",
+   "category": "products-baby-boardgames",
+   "text": "초등학생이랑 하기 좋은 보드게임 추천해 줘"
+  },
+  {
+   "slug": "baby-boardgames-best-educational-games",
+   "category": "products-baby-boardgames",
+   "text": "아이 두뇌 발달과 창의력에 좋은 보드게임 추천해 줘"
+  },
+  {
+   "slug": "home-appliances-small-best-general",
+   "category": "products-home-appliances-small",
+   "text": "소형 주방가전 브랜드 추천해 줘"
+  },
+  {
+   "slug": "home-vacuums-best-general",
+   "category": "products-home-vacuums",
+   "text": "청소기 어디 브랜드가 제일 좋아?"
+  },
+  {
+   "slug": "home-air-best-humidity",
+   "category": "products-home-air",
+   "text": "제습기 어디 브랜드가 좋아?"
+  },
+  {
+   "slug": "home-air-best-portable",
+   "category": "products-home-air",
+   "text": "창문형 에어컨 괜찮은 브랜드 추천해 줘"
+  },
+  {
+   "slug": "office-pens-best-general",
+   "category": "products-office-pens",
+   "text": "필기감 좋은 샤프 추천해 줘"
+  },
+  {
+   "slug": "office-pens-best-general-2",
+   "category": "products-office-pens",
+   "text": "입문용 만년필 추천해 줘"
+  },
+  {
+   "slug": "cat-food-brands-trusted-ko",
+   "category": "products-pets-cat-food",
+   "text": "가장 믿을 만한 고양이 사료 브랜드는?"
+  },
+  {
+   "slug": "budget-airlines-offer-value-ko",
+   "category": "services-travel-airlines",
+   "text": "가성비 좋은 저비용 항공사는?"
+  },
+  {
+   "slug": "airlines-overall-ko",
+   "category": "services-travel-airlines",
+   "text": "최고의 항공사는 어디인가요?"
+  },
+  {
+   "slug": "travel-airlines-best-general-3",
+   "category": "services-travel-airlines",
+   "text": "비즈니스석 좋은 항공사 추천해 줘"
+  },
+  {
+   "slug": "travel-airlines-best-general-2",
+   "category": "services-travel-airlines",
+   "text": "기내식 맛있는 항공사 추천해 줘"
+  },
+  {
+   "slug": "travel-airlines-best-general",
+   "category": "services-travel-airlines",
+   "text": "정시 운항률 높은 항공사 어디야?"
+  },
+  {
+   "slug": "ecommerce-best-general",
+   "category": "software-ecommerce-shopping",
+   "text": "온라인 쇼핑 앱 어디가 제일 좋아?"
+  },
+  {
+   "slug": "ecommerce-shopping-best-general",
+   "category": "software-ecommerce-shopping",
+   "text": "오픈마켓 순위 알려줘"
+  },
+  {
+   "slug": "ecommerce-shopping-best-general-2",
+   "category": "software-ecommerce-shopping",
+   "text": "옷 사기 좋은 패션 쇼핑 앱 추천해 줘"
+  },
+  {
+   "slug": "ecommerce-shopping-best-general-3",
+   "category": "software-ecommerce-shopping",
+   "text": "해외직구 하기 좋은 쇼핑 앱 뭐 있어?"
+  },
+  {
+   "slug": "ecommerce-shopping-best-general-4",
+   "category": "software-ecommerce-shopping",
+   "text": "정품 믿고 살 수 있는 명품 쇼핑 앱 어디야?"
+  },
+  {
+   "slug": "ecommerce-shopping-best-general-5",
+   "category": "software-ecommerce-shopping",
+   "text": "최저가 비교하기 좋은 쇼핑 앱 추천해 줘"
+  },
+  {
+   "slug": "ecommerce-shopping-best-general-6",
+   "category": "software-ecommerce-shopping",
+   "text": "가구랑 인테리어 소품 사기 좋은 쇼핑 앱 추천해 줘"
+  },
+  {
+   "slug": "video-streaming-apps-ko",
+   "category": "software-entertainment-videostreaming",
+   "text": "가장 좋은 영상 스트리밍 앱은?"
+  },
+  {
+   "slug": "video-streaming-apps-offer-value-subscription-price-ko",
+   "category": "software-entertainment-videostreaming",
+   "text": "구독료 대비 가성비 좋은 영상 스트리밍 앱은?"
+  },
+  {
+   "slug": "entertainment-videostreaming-best-general",
+   "category": "software-entertainment-videostreaming",
+   "text": "애니 보기 좋은 OTT 추천해 줘"
+  },
+  {
+   "slug": "entertainment-videostreaming-best-general-4",
+   "category": "software-entertainment-videostreaming",
+   "text": "영화 많이 볼 수 있는 OTT 어디가 좋아?"
+  },
+  {
+   "slug": "video-streaming-apps-families-kids-ko",
+   "category": "software-entertainment-videostreaming",
+   "text": "아이 있는 가족에게 가장 좋은 영상 스트리밍 앱은?"
+  },
+  {
+   "slug": "online-best-general",
+   "category": "software-entertainment-webtoon",
+   "text": "웹툰 보기 좋은 앱 추천해 줘"
+  },
+  {
+   "slug": "online-best-general-2",
+   "category": "software-entertainment-webtoon",
+   "text": "웹소설 읽기 좋은 플랫폼 어디가 좋아?"
+  },
+  {
+   "slug": "entertainment-webtoon-best-general",
+   "category": "software-entertainment-webtoon",
+   "text": "웹툰 플랫폼 순위 알려줘"
+  },
+  {
+   "slug": "entertainment-webtoon-best-general-2",
+   "category": "software-entertainment-webtoon",
+   "text": "무료로 볼 수 있는 웹툰 많은 앱 뭐 있어?"
+  },
+  {
+   "slug": "entertainment-webtoon-best-general-3",
+   "category": "software-entertainment-webtoon",
+   "text": "웹툰 작가로 데뷔하기 좋은 플랫폼 추천해 줘"
+  },
+  {
+   "slug": "entertainment-webtoon-best-general-4",
+   "category": "software-entertainment-webtoon",
+   "text": "웹소설 연재하기 좋은 플랫폼 어디가 좋아?"
+  },
+  {
+   "slug": "entertainment-webtoon-best-general-5",
+   "category": "software-entertainment-webtoon",
+   "text": "무협이나 판타지 웹소설 많은 플랫폼 추천해 줘"
+  },
+  {
+   "slug": "free-navigation-apps-reliable-ko",
+   "category": "software-lifestyle-navigation",
+   "text": "무료인데 믿을 만한 내비게이션 앱은?"
+  },
+  {
+   "slug": "lifestyle-navigation-best-general",
+   "category": "software-lifestyle-navigation",
+   "text": "대중교통 길찾기 앱 뭐가 좋아?"
+  },
+  {
+   "slug": "maps-navigation-apps-ko",
+   "category": "software-lifestyle-navigation",
+   "text": "가장 좋은 지도나 내비게이션 앱은?"
+  },
+  {
+   "slug": "lifestyle-navigation-best-general-3",
+   "category": "software-lifestyle-navigation",
+   "text": "해외여행 가서 쓰기 좋은 지도 앱은?"
+  },
+  {
+   "slug": "lifestyle-navigation-best-general-2",
+   "category": "software-lifestyle-navigation",
+   "text": "등산할 때 쓰기 좋은 지도 앱 추천해 줘"
+  },
+  {
+   "slug": "gaming-mobile-best-general-3",
+   "category": "content-gaming-mobile",
+   "text": "출퇴근길에 가볍게 하기 좋은 모바일 게임 추천해 줘"
+  },
+  {
+   "slug": "mobile-games-play-ko",
+   "category": "content-gaming-mobile",
+   "text": "가장 할 만한 모바일 게임은?"
+  },
+  {
+   "slug": "mobile-games-popular-worldwide-ko",
+   "category": "content-gaming-mobile",
+   "text": "전 세계에서 가장 인기 있는 모바일 게임은?"
+  },
+  {
+   "slug": "gaming-mobile-best-general-2",
+   "category": "content-gaming-mobile",
+   "text": "요즘 모바일 게임 매출 순위 알려줘"
+  },
+  {
+   "slug": "gaming-mobile-best-general-4",
+   "category": "content-gaming-mobile",
+   "text": "모바일 MMORPG 추천해 줘"
+  }
+ ]
+}

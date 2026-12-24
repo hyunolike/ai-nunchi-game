@@ -1,0 +1,67 @@
+# 매일 새 측정이 끝났는지 확인하고, 새 주가 있으면 받아서 검사한 뒤 사이트를 바꾼다.
+# 필요한 비밀 값: GENRANK_API_KEY, VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID
+name: weekly data
+on:
+  schedule:
+    - cron: '10 0 * * *' # 한국 09:10
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: weekly-data
+  cancel-in-progress: false
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.17.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # 받다가 멈춘 응답을 다음 실행에서 이어 쓴다.
+      - uses: actions/cache@v4
+        with:
+          path: cache/api
+          key: genrank-${{ github.run_id }}
+          restore-keys: genrank-
+      - name: 새 측정 주 받기
+        id: collect
+        # 실패해도 배포 점검은 이어 가고, 마지막 단계에서 실패로 알린다.
+        continue-on-error: true
+        env:
+          GENRANK_API_KEY: ${{ secrets.GENRANK_API_KEY }}
+          GENRANK_PER_MINUTE: '9'
+        run: pnpm collect
+      - run: pnpm data
+      - run: pnpm test
+      - run: pnpm build
+      - name: 데이터 커밋
+        run: |
+          git add data src/data.json
+          if ! git diff --cached --quiet; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -m "data: $(node -p "require('./src/data.json').week") 주 AI 답변"
+            git push
+          fi
+      - name: 사이트의 주가 저장소와 다르면 배포
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: |
+          want=$(node -p "require('./src/data.json').week")
+          have=$(curl -fsS --max-time 20 https://ai-nunchi-game.hyunolike.dev/data/version.json | node -p "JSON.parse(require('fs').readFileSync(0)).week" || true)
+          echo "저장소 $want, 사이트 ${have:-모름}"
+          if [ "$want" != "$have" ]; then npx --yes vercel@latest deploy --prod --yes --token="$VERCEL_TOKEN"; fi
+      - name: 받지 못했으면 실패로 알리기
+        if: steps.collect.outcome == 'failure'
+        run: |
+          echo '::error::새 데이터를 받지 못해 마지막 정상 데이터로 유지했습니다.'
+          exit 1

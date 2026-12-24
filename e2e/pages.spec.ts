@@ -1,0 +1,57 @@
+import { expect, test } from '@playwright/test'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
+
+const SITE = 'https://ai-nunchi-game.hyunolike.dev'
+const urls = [...readFileSync('dist/sitemap.xml', 'utf8').matchAll(/<loc>(.*?)<\/loc>/g)].map(m => m[1].replace(SITE, ''))
+const html = (path: string) => readFileSync(`dist${path}index.html`, 'utf8')
+const pick = (s: string, re: RegExp) => s.match(re)?.[1] ?? ''
+const text = (s: string) => s.replace(/<(script|style)[\s\S]*?<\/\1>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
+
+test('모든 페이지가 스크립트 없이 본문, 고유한 제목과 설명, 정확한 주소를 갖는다', () => {
+  expect(urls.length).toBeGreaterThan(90)
+  const titles = new Set<string>(), descs = new Set<string>()
+  for (const u of urls) {
+    const s = html(u), title = pick(s, /<title>(.*?)<\/title>/), desc = pick(s, /name="description" content="(.*?)"/)
+    expect(title.length, u).toBeGreaterThan(4)
+    expect(desc.length, u).toBeGreaterThan(30)
+    titles.add(title); descs.add(desc)
+    expect(s.match(/<h1[ >]/g), u).toHaveLength(1)
+    expect(text(s).length, u).toBeGreaterThan(u === '/' ? 150 : 400)
+    expect(s, u).toContain('GenRank.com')
+    expect(pick(s, /rel="canonical" href="(.*?)"/)).toBe(SITE + u)
+    const og = pick(s, /property="og:image" content="(.*?)"/).replace(SITE, '')
+    expect(existsSync(`dist${og}`), og).toBe(true)
+    if (u !== '/') { const png = readFileSync(`dist${og}`); expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]) }
+    for (const [, json] of s.matchAll(/application\/ld\+json">(.*?)<\/script>/g)) expect(() => JSON.parse(json)).not.toThrow()
+  }
+  expect(titles.size).toBe(urls.length)
+  expect(descs.size).toBe(urls.length)
+})
+test('안쪽 링크는 모두 살아 있고, 데이터가 있는 페이지에는 측정 주와 원문 링크가 있다', () => {
+  for (const u of [...urls, '/weekly/']) {
+    const s = html(u)
+    for (const [, to] of s.matchAll(/href="(\/[^"?#]*)/g)) expect(existsSync(`dist${to}${to.endsWith('/') ? 'index.html' : ''}`), `${u} → ${to}`).toBe(true)
+    if (u.startsWith('/q/')) { expect(s).toContain(`https://www.genrank.com/ko-kr${u.slice(0, -1)}`); expect(s, u).toMatch(/ko-kr\/e\/[^"]+/); expect(s).toContain('측정 주:') }
+    if (u.startsWith('/c/')) { expect(s).toContain(`https://www.genrank.com/ko-kr${u.slice(0, -1)}`); expect(s).toContain('측정 주:') }
+    for (const [, to] of s.matchAll(/href="(https:\/\/www\.genrank\.com[^"]*)/g)) expect(to).toMatch(/^https:\/\/www\.genrank\.com\/ko-kr(\/(q|c|e)\/[^/ ]+)?$/)
+  }
+})
+test('robots.txt와 sitemap이 이어지고, 배포 파일에 키나 원문 저장소가 없다', () => {
+  expect(readFileSync('dist/robots.txt', 'utf8')).toContain(`Sitemap: ${SITE}/sitemap.xml`)
+  const files = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap(f => (f.isDirectory() ? files(`${dir}/${f.name}`) : [`${dir}/${f.name}`]))
+  const key = existsSync('.env') ? pick(readFileSync('.env', 'utf8'), /GENRANK_API_KEY\s*=\s*"?([^"\s]+)/) : ''
+  for (const f of files('dist').filter(f => /\.(html|js|json|css|xml|txt)$/.test(f))) {
+    const s = readFileSync(f, 'utf8')
+    expect(/grk_[A-Za-z0-9]{8,}/.test(s) || (key !== '' && s.includes(key)), f).toBe(false)
+    expect(s.includes('response_text'), f).toBe(false)
+  }
+})
+for (const [w, h] of [[360, 640], [390, 844], [1280, 900]]) test(`분석 페이지가 ${w}×${h}에서 넘치지 않고 스크립트가 꺼져도 읽힌다`, async ({ browser }) => {
+  const page = await (await browser.newContext({ viewport: { width: w, height: h }, javaScriptEnabled: false, baseURL: 'http://localhost:5182' })).newPage()
+  for (const u of ['/', '/weekly/', '/questions/', '/about-data/', urls.find(x => x.startsWith('/q/'))!, urls.find(x => x.startsWith('/c/'))!]) {
+    await page.goto(u)
+    await expect(page.locator('h1')).toBeVisible()
+    const box = await page.locator('article, .home').first().boundingBox()
+    expect(box!.x + box!.width, u).toBeLessThanOrEqual(w)
+  }
+})

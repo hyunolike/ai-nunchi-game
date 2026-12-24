@@ -1,10 +1,10 @@
 // 실제 플레이를 녹화해 docs/images/play.gif를 만든다. 개발 서버, Chrome, ffmpeg가 필요하다.
-// 예: node scripts/record.mjs '디즈니+' 'Kidoodle.TV'
+// 예: node scripts/record.mjs video-streaming-apps-families-kids-ko '디즈니+' 'Kidoodle.TV'
 import { execFileSync, spawn } from 'node:child_process'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-const URL_ = 'http://localhost:5180/?d=2026-12-23', W = 390, H = 790, PORT = 9377
+const URL_ = `http://localhost:5180/?q=${process.argv[2]}`, W = 390, H = 790, PORT = 9377
 const dir = mkdtempSync(join(tmpdir(), 'nunchi-'))
 const chrome = spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', ['--headless=new', `--remote-debugging-port=${PORT}`, `--user-data-dir=${dir}/profile`, '--mute-audio', '--no-first-run', 'about:blank'], { stdio: 'ignore' })
 const wait = ms => new Promise(done => setTimeout(done, ms))
@@ -30,7 +30,7 @@ try {
   await send('Page.startScreencast', { format: 'jpeg', quality: 92, everyNthFrame: 2 })
   const tap = name => run(`[...document.querySelectorAll('.cards button')].find(b => b.firstChild.textContent === ${JSON.stringify(name)})?.click()`)
   await wait(700)
-  for (const name of process.argv.slice(2)) { 
+  for (const name of process.argv.slice(3)) { 
     const from = Date.now()
     await tap(name)
     await wait(600)
@@ -39,6 +39,9 @@ try {
     console.log(name, ((Date.now() - from) / 1000).toFixed(1) + '초')
     await wait(500)
   }
+  // 멈추고 복기 종이가 펼쳐지는 것까지 담는다.
+  await run("/멈추기/.test(document.querySelector('#act').textContent) && document.querySelector('#act').click()")
+  await wait(3200)
   await send('Page.stopScreencast')
   mkdirSync(`${dir}/f`)
   frames.forEach((f, i) => writeFileSync(`${dir}/f/${i}.jpg`, Buffer.from(f.data, 'base64')))

@@ -1,6 +1,7 @@
 export type Card = { name: string; ais: number[] }
 /** answers[k]는 AI k가 말한 브랜드 이름을 말한 순서대로 담는다. */
-export type Question = { text: string; cards: Card[]; answers: string[][]; url?: string }
+/** said는 답변에 나온 전체 이름, links는 이름마다 GenRank 브랜드 페이지 주소다. */
+export type Question = { text: string; cards: Card[]; answers: string[][]; url?: string; said?: (string[] | null)[]; links?: Record<string, string> }
 /** 한 번의 동시 선택. AI가 더 고를 것이 없으면 null이다. */
 export type Turn = { me: number; ais: (number | null)[]; gain: number; aiGains: number[] }
 /** boost는 이 판에서 얻는 점수의 배수다. */
@@ -42,9 +43,32 @@ export function question(text: string, answers: string[][], duds: string[], url?
   return { text, answers, url, cards: [...names, ...duds].map(name => ({ name, ais: answers.flatMap((list, k) => (list.includes(name) ? [k] : [])) })) }
 }
 
-export function dailyRounds(pool: Question[], day: string): Round[] {
-  const random = seeded(day)
-  return shuffle(pool, random).slice(0, ROUNDS).map((q, i) => ({ question: { ...q, cards: shuffle(q.cards, random) }, turns: [], over: false, boost: i === ROUNDS - 1 ? 2 : 1 }))
+const DAY = 86_400_000
+const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / DAY)
+/** 측정은 일요일에 하고, 그 데이터로는 화요일부터 논다. 새 데이터가 들어온 날에도 그날 문제는 바뀌지 않는다. */
+export const PLAY_FROM = 2
+
+/** 그날 쓰는 측정 주. 아직 새 주가 없으면 가진 것 중 가장 최근 주를 이어 쓴다. */
+export const weekFor = (day: string, weeks: string[]) => weeks.filter(w => daysBetween(w, day) >= PLAY_FROM).sort().at(-1) ?? [...weeks].sort()[0]
+
+/** 그날 나왔어야 할 측정 주보다 데이터가 늦었는지 본다. */
+export const isLate = (day: string, week: string) => daysBetween(week, day) >= PLAY_FROM + 7
+
+const deal = (list: Question[], random: () => number): Round[] =>
+  list.map((q, i) => ({ question: { ...q, cards: shuffle(q.cards, random) }, turns: [], over: false, boost: i === list.length - 1 ? 2 : 1 }))
+
+/** 같은 날에는 누구나 같은 다섯 문제를 받고, 한 주의 7일은 서로 겹치지 않는다. */
+export function dailyRounds(pool: Question[], day: string, week: string): Round[] {
+  const n = Math.max(0, daysBetween(week, day) - PLAY_FROM), lap = Math.floor(n / 7), at = (n % 7) * ROUNDS
+  const order = shuffle(pool, seeded(`${week}/${lap}`))
+  return deal(Array.from({ length: ROUNDS }, (_, i) => order[(at + i) % order.length]), seeded(day))
+}
+
+/** 오늘의 다섯 문제를 뺀 나머지로 연습한다. first가 있으면 그 질문부터 시작한다. */
+export function practiceRounds(pool: Question[], seed: string, today: Round[], first?: string): Round[] {
+  const random = seeded(seed), used = new Set(today.map(r => r.question.url))
+  const rest = shuffle(pool.filter(q => !used.has(q.url) && q.url !== first), random), head = pool.filter(q => first && q.url === first)
+  return deal([...head, ...rest].slice(0, ROUNDS), random)
 }
 
 export const opened = (r: Round) => new Set(r.turns.flatMap(t => [t.me, ...t.ais.filter(i => i !== null)]))
@@ -58,10 +82,10 @@ export function aiPicks(r: Round) {
   })
 }
 
-/** 혼자 고르면 두 배, 겹치면 나눠 갖는다. 별이 있으면 적어도 1점은 받는다. */
 /** 로봇 머리 위에 띄우는 단서. 노리는 딱지의 색만 알려 준다. */
 export const aims = (r: Round) => aiPicks(r).map(i => (i === null ? null : colorOf(i)))
 
+/** 혼자 고르면 두 배, 겹치면 나눠 갖는다. 별이 있으면 적어도 1점은 받는다. */
 export const share = (stars: number, people: number) => (!stars ? 0 : people === 1 ? stars * 2 : Math.max(1, Math.floor(stars / people)))
 
 export const busted = (r: Round) => r.turns.some(t => isDud(r.question.cards[t.me]))
@@ -100,12 +124,16 @@ export function nickname(rounds: Round[]) {
   return place <= 3 ? '눈치 백 단' : place <= 5 ? '눈치 수련생' : '로봇에게 당한 사람'
 }
 
-/** 도전장 주소에서 읽은 값은 누구나 고칠 수 있으므로 범위를 확인한다. */
-export function readChallenge(search: string, today: string) {
-  const q = new URLSearchParams(search)
-  const day = q.get('d') ?? ''
+/**
+ * 도전장 주소를 읽는다. 누구나 고칠 수 있는 값이라 하나씩 확인한다.
+ * 어느 주의 문제였는지 알 수 없으면 같은 문제가 아닐 수 있어 점수를 견주지 않고 broken으로 알린다.
+ */
+export function readChallenge(search: string, today: string, weeks: string[]) {
+  const q = new URLSearchParams(search), mine = { day: today, week: weekFor(today, weeks), rival: null as number | null, broken: false }
+  if (!q.has('d')) return mine
+  const day = q.get('d')!, week = q.get('w') ?? '', score = Number(q.get('s'))
   const real = /^\d{4}-\d{2}-\d{2}$/.test(day) && !Number.isNaN(Date.parse(day)) && day <= today
-  const score = Number(q.get('s'))
-  if (!real) return { day: today, rival: null }
-  return { day, rival: q.has('s') && Number.isInteger(score) && score >= 0 && score <= 300 ? score : null }
+  const known = weeks.includes(week) && real && daysBetween(week, day) >= PLAY_FROM
+  const fair = /^\d{1,3}$/.test(q.get('s') ?? '') && score <= 300
+  return known && fair ? { day, week, rival: score, broken: false } : { ...mine, broken: true }
 }
