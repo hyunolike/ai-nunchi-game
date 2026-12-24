@@ -8,7 +8,7 @@ const today = new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10)
 const invited = readChallenge(location.search, today)
 let { day, rival } = invited
 const store = (() => { try { return localStorage } catch { return undefined } })()
-const COLOR = ['분홍', '노랑', '파랑', '초록'], MARK = ['♥', '▲', '●', '■']
+const COLOR = ['다홍', '노랑', '하늘', '청록'], MARK = ['♥', '▲', '●', '■']
 const buzz = (pattern: number | number[]) => { if (!muted) navigator.vibrate?.(pattern) }
 const esc = (s: string) => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`)
 const $ = <T extends HTMLElement>(s: string) => app.querySelector<T>(s)!
@@ -183,6 +183,8 @@ function status() {
     const c = r.question.cards[i], shown = r.over || seen.has(i)
     el.disabled = shown
     el.className = shown ? (isDud(c) ? 'bad' : 'good') : `c${colorOf(i)}`
+    if (shown) el.removeAttribute('aria-label')
+    else el.setAttribute('aria-label', `${c.name}, ${COLOR[colorOf(i)]} 딱지`)
     el.innerHTML = `${esc(c.name)}${shown ? `<small>${isDud(c) ? '꽝, 0곳' : `AI ${c.ais.length}곳`}</small>` : ''}`
   })
 }

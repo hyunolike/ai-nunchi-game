@@ -3,13 +3,15 @@ import { Cat, Robot, type Face } from './actor'
 import { AIS, colorOf } from './rules'
 
 export type Box = { x: number; y: number; w: number; h: number }
-type View = { box: Phaser.GameObjects.Container; paper: Phaser.GameObjects.Image; cover: Phaser.GameObjects.Container; name: Phaser.GameObjects.Text; label: Phaser.GameObjects.Text; under: Phaser.GameObjects.Container; size: Box }
+type View = { box: Phaser.GameObjects.Container; shade: Phaser.GameObjects.Image; paper: Phaser.GameObjects.Image; cover: Phaser.GameObjects.Container; name: Phaser.GameObjects.Text; label: Phaser.GameObjects.Text; under: Phaser.GameObjects.Container; size: Box }
 
 const INK = '#2a2522', BLUE = '#24549c'
 const COVERS = ['pink', 'mustard', 'blue', 'green']
 /** 색을 구분하기 어려워도 알 수 있게 색마다 모양을 함께 쓴다. */
 export const MARKS = ['♥', '▲', '●', '■']
-const SCRAPS = [0xe79aa0, 0xe3a22c, 0x8fabd8, 0xb4d2a2]
+const SCRAPS = [0xe8705a, 0xf2b92f, 0x9cc3f5, 0x1f6f5c]
+/** 어두운 청록 딱지에만 밝은 글자를 쓴다. */
+const PRINT = [INK, INK, INK, '#fff4dc']
 const FONT = 'Jua, "Pretendard Variable", sans-serif'
 const POP = '"Bagel Fat One", Jua, sans-serif'
 const dpr = Math.min(window.devicePixelRatio || 1, 3)
@@ -135,9 +137,10 @@ export class Board extends Phaser.Scene {
       const paper = this.add.image(0, 0, 'open')
       const label = this.text(value, 17)
       const under = this.add.container(0, 0, [label])
-      const cover = this.add.container(0, 0, [this.add.image(0, 0, COVERS[colorOf(i)]), this.text(value, 21), this.text(MARKS[colorOf(i)], 15).setAlpha(0.62)])
-      const box = this.add.container(0, 0, [paper, under, cover])
-      return { box, paper, under, cover, label, name: cover.list[1] as Phaser.GameObjects.Text, size: boxes[i] }
+      const cover = this.add.container(0, 0, [this.add.image(0, 0, COVERS[colorOf(i)]), this.text(value, 21, PRINT[colorOf(i)]), this.text(MARKS[colorOf(i)], 25, PRINT[colorOf(i)])])
+      const shade = this.add.image(0, 0, COVERS[colorOf(i)]).setTint(0x2a2522).setTintMode(Phaser.TintModes.FILL).setAlpha(0.28)
+      const box = this.add.container(0, 0, [shade, paper, under, cover])
+      return { box, shade, paper, under, cover, label, name: cover.list[1] as Phaser.GameObjects.Text, size: boxes[i] }
     })
     this.place(boxes)
     this.views.forEach((v, i) => {
@@ -157,8 +160,10 @@ export class Board extends Phaser.Scene {
       // 손으로 붙인 판처럼 조금씩 비뚤게 놓는다.
       v.box.setPosition(v.size.x + v.size.w / 2, v.size.y + v.size.h / 2).setAngle([-1.2, 0.8, 0.6, -0.9, -0.5, 1.1, 1, -0.7][i % 8]).setAlpha(1)
       for (const o of this.notes) if (from.x && Math.abs(o.x - from.x) < v.size.w / 2 && Math.abs(o.y - from.y) < v.size.h * 0.56) o.setPosition(o.x + v.box.x - from.x, o.y + v.box.y - from.y)
-      for (const image of [v.paper, v.cover.list[0] as Phaser.GameObjects.Image]) image.setDisplaySize(v.size.w, v.size.h)
-      ;(v.cover.list[2] as Phaser.GameObjects.Text).setPosition(-v.size.w * 0.385, -v.size.h * 0.24)
+      for (const image of [v.shade, v.paper, v.cover.list[0] as Phaser.GameObjects.Image]) image.setDisplaySize(v.size.w, v.size.h)
+      ;(v.cover.list[2] as Phaser.GameObjects.Text).setPosition(0, -v.size.h * 0.21).setScale(Math.min(1, (v.size.h * 0.4) / (25 * dpr)))
+      v.shade.setPosition(1.5 * dpr, 3.5 * dpr)
+      v.name.y = v.size.h * 0.15
       for (const t of [v.name, v.label]) t.setScale(Math.min(1, (v.size.w - 34 * dpr) / t.width))
     })
   }
