@@ -15,6 +15,7 @@ AI 6곳에 물은 질문을 보고, AI가 말했을 것 같은 브랜드의 종�
 - Phaser + TypeScript + Vite. 웹으로 배포한다. 규칙은 `src/rules.ts`, 화면 순서는 `src/main.ts`, 그림과 소리는 `src/scene.ts`.
 - 딱지는 HTML 버튼이고 Phaser는 그림만 그린다.
 - 옛날 문방구 뽑기판. 인쇄 잉크 몇 색과 종이 질감만 쓴다. 원색 바탕, 굵은 검은 테두리, 둥근 카드는 사용자가 AI 같다고 했다.
+- 글꼴: 제목, 점수, "꽝"은 Bagel Fat One, 질문과 딱지와 버튼은 Jua. 작은 글씨에 Bagel을 쓰면 받침이 뭉개진다.
 - 확인: `pnpm test`, `pnpm build`
 
 ## 지킬 것

@@ -7,7 +7,8 @@ type View = { box: Phaser.GameObjects.Container; paper: Phaser.GameObjects.Image
 const INK = '#2a2522', BLUE = '#24549c'
 const COVERS = ['pink', 'mustard', 'blue', 'green']
 const SCRAPS = [0xe79aa0, 0xe3a22c, 0x8fabd8, 0xb4d2a2]
-const FONT = '"Do Hyeon", "Pretendard Variable", sans-serif'
+const FONT = 'Jua, "Pretendard Variable", sans-serif'
+const POP = '"Bagel Fat One", Jua, sans-serif'
 const dpr = Math.min(window.devicePixelRatio || 1, 3)
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -76,15 +77,15 @@ export class Board extends Phaser.Scene {
     source.start()
   }
 
-  private text(value: string, size: number, color = INK) {
-    return this.add.text(0, 0, value, { fontFamily: FONT, fontSize: `${size * dpr}px`, color, padding: { y: 3 * dpr } }).setOrigin(0.5)
+  private text(value: string, size: number, color = INK, fontFamily = FONT) {
+    return this.add.text(0, 0, value, { fontFamily, fontSize: `${size * dpr}px`, color, padding: { y: 3 * dpr } }).setOrigin(0.5)
   }
 
   async deal(names: string[], boxes: Box[]) {
     this.views.forEach(v => v.box.destroy())
     this.views = []
     // 글꼴이 글자 묶음별로 나뉘어 있어 이번에 쓸 글자를 먼저 받는다.
-    await Promise.allSettled([document.fonts.load(`20px "Do Hyeon"`, `${names.join('')}꽝`)])
+    await Promise.allSettled([document.fonts.load('20px Jua', names.join('')), document.fonts.load('40px "Bagel Fat One"', '꽝')])
     this.views = names.map((value, i) => {
       const paper = this.add.image(0, 0, 'open')
       const label = this.text(value, 17)
@@ -158,7 +159,7 @@ export class Board extends Phaser.Scene {
   private blank(v: View, size: number) {
     v.label.y = -v.size.h * 0.27
     v.label.setScale(v.label.scale * 0.85)
-    const word = this.text('꽝', size, BLUE).setY(v.size.h * 0.13).setAngle(-6)
+    const word = this.text('꽝', size, BLUE, POP).setY(v.size.h * 0.13).setAngle(-6)
     v.under.add(word)
     return word
   }

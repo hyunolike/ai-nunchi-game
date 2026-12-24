@@ -131,4 +131,4 @@ pnpm build    # dist/ 에 배포용 파일 생성
 
 ## 📄 출처
 
-게임 엔진: [Phaser](https://phaser.io)(MIT) · 글꼴: [도현체](https://fonts.google.com/specimen/Do+Hyeon)(OFL 1.1), [Pretendard](https://github.com/orioncactus/pretendard)(OFL 1.1) · 연결할 데이터: [GenRank.com](https://www.genrank.com/ko-kr)
+게임 엔진: [Phaser](https://phaser.io)(MIT) · 글꼴: [베이글 팻 원](https://fonts.google.com/specimen/Bagel+Fat+One)(OFL 1.1), [주아체](https://fonts.google.com/specimen/Jua)(OFL 1.1), [Pretendard](https://github.com/orioncactus/pretendard)(OFL 1.1) · 연결할 데이터: [GenRank.com](https://www.genrank.com/ko-kr)
