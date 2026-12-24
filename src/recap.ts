@@ -1,4 +1,4 @@
-import { AIS, busted, colorOf, isDud, points, type Round } from './rules'
+import { AIS, busted, colorOf, isDud, points, reward, type Round } from './rules'
 import { bestLine, focus, lesson, replay } from './insight'
 import { josa } from './words'
 import { AI_NAMES, brandOf, pageOf } from './data'
@@ -28,8 +28,11 @@ export function lessonText(r: Round) {
 
 const brand = (r: Round, n: string) => { const url = brandOf(r.question, n); return url ? link(url, esc(n)) : esc(n) }
 
+/** 나와 친구가 이 판에서 고른 이름과 점수 */
+export const side = (who: string, r: Round, won: boolean) => `<div class="${won ? 'won' : ''}"><small>${who}</small><b>${busted(r) ? '꽝!' : `${points(r)}점`}</b><p>${r.turns.map(t => esc(r.question.cards[t.me].name)).join('<br>')}</p></div>`
+
 /** 판이 끝난 뒤 보여 주는 복기. 점수와 까닭, 로봇의 첫 대답만 먼저 보이고 셈은 접어 둔다. */
-export function recap(r: Round, week: string) {
+export function recap(r: Round, week: string, friend?: Round) {
   const q = r.question, said = q.said ?? q.answers, f = focus(said), best = bestLine(r), mine = points(r), top = f.groups[0]
   const ticket = new Set(q.cards.map(c => c.name))
   const talk = said.map((l, k) => `<li class="${f.n > 1 && top.ais.includes(k) ? 'same' : ''}${l?.length ? '' : ' mute'}">${face(k)}<p><small>${AI_NAMES[k]}</small>${l?.length ? esc(l[0]) : '이름은 말 안 함'}</p></li>`).join('')
@@ -37,7 +40,9 @@ export function recap(r: Round, week: string) {
   const turns = replay(r).map((t, n) => `<div class="turn"><p>${n + 1}번째에 고를 수 있던 딱지</p><ul>${t.gains.map((g, i) => ({ g, i })).filter(x => x.g !== null).sort((a, b) => b.g! - a.g! || a.i - b.i).map(({ g, i }) => `<li class="${i === t.me ? 'me' : ''}">${mark(i)}<span>${esc(q.cards[i].name)}</span><em style="--w:${g! / Math.max(1, t.top)}"></em><b>${isDud(q.cards[i]) ? '꽝' : `${g}점`}</b></li>`).join('')}</ul></div>`).join('')
   return `<section class="recap" aria-label="이번 판 결과">
     <h3>${busted(r) ? '꽝! 0점' : `${mine}점 얻었어요`}</h3>
+    ${reward(r) ? `<p class="extra">끝까지 성공해서 <b>보너스 ${reward(r)}점</b>을 더 받았어요</p>` : ''}
     <p class="lesson">${lessonText(r)}</p>
+    ${friend ? `<div class="duel">${side('나', r, points(r) >= points(friend))}${side('친구', friend, points(friend) >= points(r))}</div>` : ''}
     <h4>AI들은 이렇게 대답했어요</h4>
     <ul class="talk">${talk}</ul>
     <p class="most">${f.n > 1 ? `<b>${f.n}명</b>이 「${esc(top.name)}」부터 말했어요` : '첫 대답이 모두 달랐어요'}</p>

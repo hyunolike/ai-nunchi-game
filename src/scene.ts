@@ -16,11 +16,13 @@ const FONT = 'Jua, "Pretendard Variable", sans-serif'
 const POP = '"Bagel Fat One", Jua, sans-serif'
 const dpr = Math.min(window.devicePixelRatio || 1, 3)
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
+/** 평소 빠르기. 원래 움직임의 1.8배로, 구경하는 시간을 줄인다. */
+const BASE = 1.8
 
 /** 종이 딱지 그림과 효과만 맡는다. 누르는 버튼과 규칙은 바깥에 있다. */
 export class Board extends Phaser.Scene {
   muted = false
-  private speed = 1
+  private speed = BASE
   private views: View[] = []
   /** 0은 고양이(나), 1부터 AI 로봇 */
   private cast: (Cat | Robot)[] = []
@@ -47,6 +49,7 @@ export class Board extends Phaser.Scene {
     g.generateTexture('scrap', 12 * dpr, 9 * dpr).destroy()
     this.cast = [new Cat(this), ...Array.from({ length: AIS }, (_, k) => new Robot(this, k))]
     this.cast.forEach((a, i) => a.setDepth(10 + i))
+    this.pace()
     this.ready()
   }
 
@@ -55,7 +58,8 @@ export class Board extends Phaser.Scene {
   face(to: Face) { (this.cast[0] as Cat).face(to) }
 
   /** 로봇끼리 하는 차례는 조금 빠르게, 건너뛰면 아주 빠르게 돌린다. */
-  pace(speed: number) { this.speed = speed; this.tweens.timeScale = speed }
+  /** 값이 없으면 평소 빠르기로 돌아간다. */
+  pace(speed = BASE) { this.speed = speed; this.tweens.timeScale = speed }
   private pause(ms: number) { return new Promise<void>(done => setTimeout(done, calm ? 0 : ms / this.speed)) }
 
   /** 손을 올린 딱지의 색을 노리는 로봇만 번쩍 손을 든다. 로봇 번호는 0부터다. */

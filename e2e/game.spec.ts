@@ -146,12 +146,18 @@ test.describe('도전장', () => {
     await page.locator('#share').tap()
     await expect(page.locator('#told')).toContainText('복사했어요')
     const url = (await page.evaluate(() => navigator.clipboard.readText())).split('\n').at(-1)!
-    expect(url).toContain(`w=${data.week}&t=food`)
-    const friend = await (await browser.newContext()).newPage()
+    expect(url).toMatch(new RegExp(`w=${data.week}&t=food&p=[0-7]{1,3}(-[0-7]{1,3}){2}$`))
+    const friend = await (await browser.newContext({ hasTouch: true, reducedMotion: 'reduce', viewport: { width: 360, height: 640 } })).newPage()
     await friend.goto(url)
     await expect(friend.locator('.rival')).toHaveText(`친구가 「먹을 것」에서 ${score}점을 냈어요!`)
     await friend.locator('#start').click()
     await expect(friend.locator('#question')).toHaveText(mine!)
+    // 친구의 선택은 내 판이 끝난 뒤에만 보인다.
+    await expect(friend.locator('.duel')).toHaveCount(0)
+    for (let n = 0; n < 3; n++) { await round(friend); await expect(friend.locator('.recap .duel')).toContainText('친구'); await expect(friend.locator('.recap h3')).toBeInViewport(); await act(friend).tap() }
+    await expect(friend.locator('.duels .duel')).toHaveCount(3)
+    // 같은 순서로 골랐으니 비긴다.
+    await expect(friend.locator('.rival')).toHaveText('친구와 비겼어요!')
   })
 })
 
@@ -181,6 +187,13 @@ test('주가 적히지 않은 예전 도전장은 점수를 견주지 않는다�
   await page.goto('/?d=2026-12-23&s=21')
   await expect(page.locator('.trouble')).toContainText('점수를 견줄 수 없어요')
   await expect(page.locator('.themes button')).toHaveCount(THEMES.length)
+})
+test('고른 딱지가 없는 테마 도전장도 열리고, 망가진 도전장은 받지 않는다', async ({ page }) => {
+  await page.goto(`/?d=2026-12-24&s=12&w=2026-12-20&t=travel`)
+  await expect(page.locator('.rival')).toHaveText('친구가 「여행」에서 12점을 냈어요!')
+  await page.goto(`/?d=2026-12-24&s=99&w=2026-12-20&t=travel&p=00-1-2`)
+  await expect(page.locator('.trouble')).toContainText('망가져서')
+  await expect(page.locator('.rival')).toHaveCount(0)
 })
 test('새 데이터가 늦으면 어느 주의 데이터인지 알린다', async ({ page }) => {
   await page.clock.setFixedTime(new Date(Date.parse(data.week) + 10 * 86_400_000))

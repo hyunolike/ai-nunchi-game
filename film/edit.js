@@ -1,30 +1,30 @@
 // 편집표. 화면(film.html)과 소리(render.mjs)가 같은 시각을 쓴다. 단위는 초, 음악은 0.5초가 한 박.
-export const SHIFT = -0.18, LENGTH = 44
-export const SCENES = [{ id: 'play', at: 0 }, { id: 'weekly', at: 25 }, { id: 'q', at: 31 }, { id: 'friend', at: 34 }, { id: 'end', at: 40 }]
+export const SHIFT = -0.18, LENGTH = 40
+export const SCENES = [{ id: 'play', at: 0 }, { id: 'friend', at: 22 }, { id: 'weekly', at: 28 }, { id: 'q', at: 32 }, { id: 'end', at: 36 }]
+export const at = id => SCENES.find(s => s.id === id).at
 // [시작, 걸리는 시간, 가운데 x, 가운데 y, 배율]
 export const CAMS = {
-  play: [[0, .01, 200, 330, 2.35], [1.4, 1.2, 232, 372, 2.75], [5.4, 1.1, 205, 200, 2.7], [9.0, .7, 195, 400, 2.3], [11.2, .7, 200, 470, 2.5], [16.3, .8, 235, 460, 2.7], [18.2, .8, 195, 480, 2.3], [20.3, .8, 200, 575, 3.0], [21.7, .8, 195, 420, 2.3]],
-  weekly: [[25, .01, 195, 330, 2.5], [27.8, 1.1, 195, 900, 2.5]],
-  q: [[31, .01, 195, 420, 2.4], [31.25, .85, 215, 800, 2.7]],
+  play: [[0, .01, 195, 390, 2.15], [1.3, 1.1, 215, 430, 2.5], [2.8, .9, 195, 330, 2.1], [5.1, .9, 225, 600, 2.5], [7.6, .7, 235, 640, 2.8], [9.3, .8, 165, 560, 2.5], [11.7, .6, 150, 570, 2.75], [13.4, .7, 225, 570, 2.4], [15.9, .5, 195, 430, 2.2], [17.6, .7, 195, 462, 2.3]],
+  weekly: [[28, .01, 195, 330, 2.4], [29.6, 1.2, 195, 760, 2.4]],
+  q: [[32, .01, 195, 330, 2.4], [32.4, .85, 215, 590, 2.6]],
 }
 export const TAPS = [
-  { scene: 'play', name: '첫 딱지', z: 2.6 }, { scene: 'play', name: '로봇', z: 2.5 }, { scene: 'play', name: '엿보기', z: 2.3 },
-  { scene: 'play', name: '둘째 딱지', z: 2.5 }, { scene: 'play', name: '펼치기', z: 2.3 }, { scene: 'q', at: 32.25, x: 160, y: 788, z: 2.7 },
+  { scene: 'play', name: '테마', z: 2.5 }, { scene: 'play', name: '첫 딱지', z: 2.5 }, { scene: 'play', name: '둘째 딱지', z: 2.4 }, { scene: 'play', name: '셋째 딱지', z: 2.4 },
+  { scene: 'q', at: 33.35, x: 180, y: 560, z: 2.6 },
 ]
 export const LINES = [
-  { scene: 'play', at: .1, to: 2.2, html: 'AI 6곳에게<br>물었더니' },
-  { scene: 'play', at: 2.25, to: 3.95, html: '전부<br><b>「디즈니+」</b>' },
-  { scene: 'play', at: 4, to: 6.4, html: '몰리면<br>나눠서 <b>1점</b>', punch: true },
-  { scene: 'play', at: 6.5, to: 8.85, html: '머리 위는<br>AI가 <b>노리는 색</b><small>실제로 답한 순서대로 움직여요</small>' },
-  { scene: 'play', at: 9, to: 11.1, html: '로봇마다<br><b>성격</b>이 달라요<small>실제 답변 75개로 계산</small>' },
-  { scene: 'play', at: 11.2, to: 14.1, html: '한 번은<br><b>답안지 엿보기</b><small>번호는 AI가 말한 순서</small>' },
-  { scene: 'play', at: 14.2, to: 16.9, html: '남들이 나중에<br>말한 걸 고르면' },
-  { scene: 'play', at: 17, to: 18.9, html: '혼자서<br><b>2배, 6점!</b>', punch: true },
-  { scene: 'play', at: 19, to: 22.2, html: '판이 끝나면<br><b>바로 복기</b><small>다 알았다면 16점, 나는 7점</small>' },
-  { scene: 'play', at: 22.3, to: 25.6, html: 'AI마다<br><b>말한 순서</b>까지' },
-  { scene: 'weekly', at: 25.3, to: 28.3, html: '<span class="big">31%</span><small>일주일 만에 AI의 첫 대답이<br>이만큼 달라졌어요</small>', count: true },
-  { scene: 'weekly', at: 28.5, to: 31.6, html: '지난주 <b>6곳</b>,<br>이번 주 <b>2곳</b><small>쇼핑 앱 「폴센트」를 말한 AI</small>' },
-  { scene: 'q', at: 31.3, to: 34.6, html: '이름을 누르면<br><b>GenRank 원문</b>' },
-  { scene: 'friend', at: 34.3, to: 36.9, html: '점심시간<br><b>2분</b>이면 한 판' },
-  { scene: 'friend', at: 37, to: 40.6, html: '친구도 <b>같은</b><br>다섯 문제' },
+  { scene: 'play', at: .1, to: 2.3, html: 'AI들은<br><b>뭐라고 답했을까?</b>' },
+  { scene: 'play', at: 2.4, to: 4.5, html: '좋아하는<br><b>이야기</b>를 고르고' },
+  { scene: 'play', at: 4.6, to: 6.5, html: 'AI가 말했을<br><b>이름</b>을 골라요' },
+  { scene: 'play', at: 6.6, to: 7.9, html: '로봇 다섯도<br><b>「오징어 게임」</b>' },
+  { scene: 'play', at: 7.95, to: 10, html: '몰리면<br>나눠서 <b>1점</b>', punch: true },
+  { scene: 'play', at: 10.1, to: 11.95, html: '아무도 안 고른<br><b>「우영우」</b>는?' },
+  { scene: 'play', at: 12, to: 14, html: '혼자서<br><b>2배, 6점!</b>', punch: true },
+  { scene: 'play', at: 14.1, to: 16.1, html: '한 장 더?<br><b>꽝이면 0점</b>' },
+  { scene: 'play', at: 16.2, to: 18, html: '끝까지 성공!<br><b>보너스 +3</b>', punch: true },
+  { scene: 'play', at: 18.3, to: 22.5, html: 'AI의<br><b>진짜 대답</b>이에요<small>GenRank.com이 매주 AI에게 물은 답</small>' },
+  { scene: 'friend', at: 22.3, to: 24.6, html: '링크 하나로<br><b>도전장</b>' },
+  { scene: 'friend', at: 24.7, to: 28.5, html: '서로 고른 걸<br><b>나란히</b> 봐요' },
+  { scene: 'weekly', at: 28.3, to: 32.5, html: '<span class="big">31%</span><small>일주일 만에 AI의 첫 대답이<br>이만큼 달라졌어요</small>', count: true },
+  { scene: 'q', at: 32.3, to: 36.5, html: '이름마다<br><b>GenRank 원문</b>' },
 ]

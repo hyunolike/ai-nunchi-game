@@ -58,53 +58,53 @@ if (clip === 'play') {
   const idle = async () => { for (let i = 0; i < 80; i++) if (!(await page.evaluate(() => document.querySelector('#act').disabled))) return; else await frames(1 / 10); throw new Error('8초가 지나도 끝나지 않음') }
   const at = async selector => page.evaluate(s => { const e = typeof s === 'string' ? document.querySelector(s) : [...document.querySelectorAll('.cards button')].find(b => b.firstChild.textContent === s.name), r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, w: r.width, h: r.height } }, selector)
   const tap = async (name, selector) => { marks.push({ name, at: tick / 60, tap: await at(selector) }); console.log(name, (tick / 60).toFixed(2)); await page.evaluate(s => { (typeof s === 'string' ? document.querySelector(s) : [...document.querySelectorAll('.cards button')].find(b => b.firstChild.textContent === s.name)).click() }, selector) }
-  await page.goto(`${BASE}/?q=video-streaming-apps-families-kids-ko`)
-  await page.waitForTimeout(1500)
+  // 첫 화면에서 테마를 누르는 것부터 한 번에 찍는다. 게임 엔진은 미리 받아 둔다.
+  await page.goto(BASE); await page.waitForTimeout(3200)
   await page.evaluate(() => __hold())
-  await page.evaluate(() => document.querySelector('#start').click())
-  await page.waitForTimeout(900)
-  for (let i = 0; i < 190; i++) { await page.evaluate(ms => __step(ms), STEP); if (i % 30 === 0) await page.waitForTimeout(60) }
   start.t = await page.evaluate(() => __now())
-  await frames(1.2)
-  await tap('첫 딱지', { name: '디즈니+' }); await frames(1); await idle(); mark('첫 결과 끝'); await frames(2.9)
-  await tap('로봇', '.peer[data-k="1"]'); await frames(2.2)
-  await tap('엿보기', '#do'); await frames(2.8)
-  await tap('둘째 딱지', { name: 'Kidoodle.TV' }); await frames(1); await idle(); mark('둘째 결과 끝'); await frames(0.8)
-  if (await page.evaluate(() => /멈추기/.test(document.querySelector('#act').textContent))) { await tap('멈추기', '#act'); await frames(1); await idle() }
-  mark('복기'); await frames(3)
-  await tap('펼치기', '.recap summary'); await page.evaluate(() => { document.querySelector('.recap details').open = true }); await frames(0.5)
-  await page.evaluate(() => { const r = document.querySelector('.recap .order').getBoundingClientRect(); __glide(scrollY + r.top - 40) }); await frames(2.4)
-  const places = await page.evaluate(() => Object.fromEntries(['.sheet', '.seats', '#say', '#recap', '.order'].map(s => { const r = document.querySelector(s)?.getBoundingClientRect(); return [s, r && { x: r.x, y: r.y + scrollY, w: r.width, h: r.height }] })))
+  await frames(2.6)
+  await tap('테마', '.themes [data-t="drama"]'); await page.waitForTimeout(400)
+  await frames(3.6)
+  await tap('첫 딱지', { name: '오징어 게임' }); await frames(1); await idle(); mark('첫 결과 끝'); await frames(1.5)
+  await tap('둘째 딱지', { name: '이상한 변호사 우영우' }); await frames(1); await idle(); mark('둘째 결과 끝'); await frames(1.3)
+  await tap('셋째 딱지', { name: '지금 우리 학교는' }); await frames(1)
+  for (let i = 0; i < 80 && !(await page.evaluate(() => !!document.querySelector('.recap'))); i++) await frames(1 / 10)
+  mark('복기'); await frames(5.6)
+  const places = await page.evaluate(() => Object.fromEntries(['.sheet', '.seats', '#say', '#recap', '.talk'].map(s => { const r = document.querySelector(s)?.getBoundingClientRect(); return [s, r && { x: r.x, y: r.y + scrollY, w: r.width, h: r.height }] })))
   const sound = (await page.evaluate(() => __sound)).map(e => ({ ...e, at: e.at - start.t / 1000 })).filter(e => e.at >= 0)
   writeFileSync(`${OUT}/meta.json`, JSON.stringify({ fps: 60 / every, frames: n, marks, places, sound }, null, 1))
   console.log('장면', n, '소리', sound.length)
 } else {
-  // 멈춘 화면들. 결과는 실제로 다섯 판을 해서 얻는다.
+  // 멈춘 화면들. 결과는 실제로 세 판을 해서 얻는다.
   const go = async (path, ms = 1500) => { await page.goto(BASE + path); await page.waitForTimeout(ms) }
-  await go('/'); await still('home')
-  await page.evaluate(() => document.querySelector('#start').click()); await page.waitForTimeout(800)
-  // 12월 24일 문제를 단서만 보고 풀었을 때 나올 수 있는 한 판. 실제로 눌러서 결과를 얻는다.
-  const PLAY = [["노브랜드 밀크초콜릿","롯데 ABC 초콜릿"],["노브랜드 다크초콜릿"],["탑툰","카카오페이지"],["오늘의집"],["젠레스 존 제로","명조: 워더링 웨이브"]]
-  const ready = re => page.waitForFunction(re => { const b = document.querySelector('#act'); return !b.disabled && new RegExp(re).test(b.textContent) }, re, { polling: 100, timeout: 20000 })
-  for (const names of PLAY) {
-    await page.waitForTimeout(700)
-    for (const name of names) {
-      if (/다음 판|결과/.test(await page.evaluate(() => document.querySelector('#act').textContent))) break
-      await page.evaluate(n => [...document.querySelectorAll('.cards button')].find(b => b.firstChild.textContent === n).click(), name)
-      await page.waitForTimeout(500); await ready('멈추기|다음 판|결과')
+  await go('/'); await page.evaluate(() => document.querySelector('.themes [data-t="drama"]').click()); await page.waitForTimeout(800)
+  // 12월 24일 드라마·영화 문제로 나올 수 있는 한 게임. 실제로 눌러서 결과를 얻는다.
+  const run = async (p, play) => {
+    const ready = re => p.waitForFunction(re => { const b = document.querySelector('#act'); b.classList.contains('skip') && b.click(); return !b.disabled && new RegExp(re).test(b.textContent) }, re, { polling: 100, timeout: 20000 })
+    for (const names of play) {
+      await p.waitForTimeout(700)
+      for (const name of names) {
+        if (/다음 판|결과/.test(await p.evaluate(() => document.querySelector('#act').textContent))) break
+        await p.evaluate(n => [...document.querySelectorAll('.cards button')].find(b => b.firstChild.textContent === n).click(), name)
+        await p.waitForTimeout(400); await ready('멈추기|다음 판|결과')
+      }
+      if (await p.evaluate(() => /멈추기/.test(document.querySelector('#act').textContent))) { await p.evaluate(() => document.querySelector('#act').click()); await p.waitForTimeout(200) }
+      await ready('다음 판|결과'); await p.evaluate(() => document.querySelector('#act').click())
     }
-    if (await page.evaluate(() => /멈추기/.test(document.querySelector('#act').textContent))) { await page.evaluate(() => document.querySelector('#act').click()); await page.waitForTimeout(300); await ready('다음 판|결과') }
-    await page.evaluate(() => document.querySelector('#act').click())
   }
+  await run(page, [['오징어 게임', '이상한 변호사 우영우', '지금 우리 학교는'], ['너의 이름은.', '스즈메의 문단속'], ['늑대아이', '가구야 공주 이야기']])
   await page.waitForTimeout(2200); await page.evaluate(() => scroll(0, 0)); await still('result', { fullPage: true })
-  const score = await page.evaluate(() => Number(document.querySelector('.result li.me b').textContent.replace(/\D/g, '')))
-  console.log('내 점수', score)
+  // 실제로 보내는 도전장 주소를 받아, 친구가 다르게 고른 결과를 찍는다.
+  await page.evaluate(() => { navigator.share = async d => { window.__link = d.url } }); await page.evaluate(() => document.querySelector('#share').click()); await page.waitForTimeout(200)
+  const link = await page.evaluate(() => window.__link); console.log(link, await page.evaluate(() => document.querySelector('.score').textContent + ' ' + document.querySelector('.result li.me b').textContent + ' ' + document.querySelector('.result h1').textContent))
   const friend = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, locale: 'ko-KR', timezoneId: 'Asia/Seoul' }), f = await friend.newPage()
-  await f.addInitScript(clock); await f.goto(`${BASE}/?d=2026-12-24&s=${score}&w=2026-12-20`); await f.waitForTimeout(1200); await f.screenshot({ path: 'film/work/v3/friend.png' })
+  await f.addInitScript(clock); await f.goto(link); await f.waitForTimeout(1200); await f.evaluate(() => document.querySelector('#start').click())
+  await run(f, [['사랑의 불시착'], ['더 퍼스트 슬램덩크', '스즈메의 문단속'], ['클라우스']])
+  await f.waitForTimeout(2500); await f.evaluate(() => { const r = document.querySelector('.duels').getBoundingClientRect(); scroll(0, scrollY + r.top - 60) }); await f.screenshot({ path: 'film/work/v3/friend.png' })
   const boxes = {}
   const rect = async (key, list) => { boxes[key] = await page.evaluate(l => l.flatMap(([s, i = 0]) => { const e = document.querySelectorAll(s)[i]; if (!e) return []; const r = e.getBoundingClientRect(); return [{ s, i, x: r.x, y: r.y + scrollY, w: r.width, h: r.height, text: e.textContent.trim().slice(0, 60), href: e.href }] }), list) }
   await go('/weekly/', 700); await rect('weekly', [['h1'], ['main h2', 0], ['main h2', 1], ['main h2', 2], ['main li', 0]]); await still('weekly', { fullPage: true })
-  await go('/q/restaurant-brands-best-general-3/', 700); await rect('q', [['h1'], ['main h2', 0], ['main h2', 1], ['main h2', 2], ['main h2', 3], ['main ol a', 0], ['a[href*="genrank.com"]', 0], ['a[href*="genrank.com/ko-kr/q"]', 0]]); await still('q', { fullPage: true })
+  await go('/q/k-dramas-popular-globally-ko/', 700); await rect('q', [['h1'], ['main h2', 0], ['main h2', 1], ['main h2', 2], ['main h2', 3], ['main ol a', 0], ['a[href*="genrank.com"]', 0], ['a[href*="genrank.com/ko-kr/q"]', 0]]); await still('q', { fullPage: true })
   writeFileSync('film/work/v3/boxes.json', JSON.stringify(boxes, null, 1)); console.log(JSON.stringify(boxes))
 }
 await browser.close()

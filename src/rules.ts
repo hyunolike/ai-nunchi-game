@@ -6,14 +6,15 @@ export type Question = { text: string; cards: Card[]; answers: string[][]; url?:
 export type Turn = { me: number; ais: (number | null)[]; gain: number; aiGains: number[] }
 /** 내가 멈추거나 꽝을 뽑은 뒤 로봇끼리 고른 차례 */
 export type Rest = { ais: (number | null)[]; aiGains: number[] }
-/** boost는 이 판에서 얻는 점수의 배수다. */
-export type Round = { question: Question; turns: Turn[]; over: boolean; boost: number; rest?: Rest[] }
+/** boost는 이 판에서 얻는 점수의 배수, bonus는 꽝 없이 끝까지 고르면 받는 점수다. 예전 도전장에는 bonus가 없다. */
+export type Round = { question: Question; turns: Turn[]; over: boolean; boost: number; rest?: Rest[]; bonus?: number }
 
 export const AIS = 6
 /** 테마가 없던 때의 도전장은 다섯 판, 테마 하나는 세 판이다. */
 export const ROUNDS = 5
 export const THEME_ROUNDS = 3
 export const TURNS = 3
+export const BONUS = 3
 
 /** 딱지 색은 네 가지이고 색마다 두 장씩이다. */
 export const colorOf = (i: number) => (i * 3 + (i >> 2)) % 4
@@ -59,7 +60,7 @@ export const weekFor = (day: string, weeks: string[]) => weeks.filter(w => daysB
 export const isLate = (day: string, week: string) => daysBetween(week, day) >= PLAY_FROM + 7
 
 const deal = (list: Question[], random: () => number): Round[] =>
-  list.map((q, i) => ({ question: { ...q, cards: shuffle(q.cards, random) }, turns: [], over: false, boost: i === list.length - 1 ? 2 : 1 }))
+  list.map((q, i) => ({ question: { ...q, cards: shuffle(q.cards, random) }, turns: [], over: false, boost: i === list.length - 1 ? 2 : 1, bonus: list.length === THEME_ROUNDS ? BONUS : 0 }))
 
 /** 같은 날에는 누구나 같은 문제를 받는다. 문제를 다 쓸 때까지는 날마다 겹치지 않는다. */
 export function dailyRounds(pool: Question[], day: string, week: string, count = ROUNDS): Round[] {
@@ -119,7 +120,13 @@ export function play(r: Round, me: number): Round {
   return busted(next) || next.turns.length === TURNS || !left ? settle(next) : next
 }
 
-export const points = (r: Round) => (busted(r) ? 0 : r.turns.reduce((sum, t) => sum + t.gain, 0))
+/** 꽝 없이 세 장을 골랐거나, 남은 딱지가 꽝뿐일 때까지 골랐으면 받는 보너스 */
+export function reward(r: Round) {
+  if (!r.bonus || !r.turns.length || busted(r)) return 0
+  const seen = new Set(r.turns.flatMap(t => [t.me, ...t.ais]))
+  return r.turns.length === TURNS || r.question.cards.every((c, i) => isDud(c) || seen.has(i)) ? r.bonus * r.boost : 0
+}
+export const points = (r: Round) => (busted(r) ? 0 : r.turns.reduce((sum, t) => sum + t.gain, 0) + reward(r))
 export const total = (rounds: Round[]) => rounds.reduce((sum, r) => sum + points(r), 0)
 export const aiTotals = (rounds: Round[]) =>
   Array.from({ length: AIS }, (_, k) => rounds.reduce((sum, r) => sum + [...r.turns, ...(r.rest ?? [])].reduce((s, t) => s + (t.aiGains[k] ?? 0), 0), 0))
@@ -147,7 +154,7 @@ export function nickname(rounds: Round[]) {
  * 어느 주의 문제였는지 알 수 없으면 같은 문제가 아닐 수 있어 점수를 견주지 않고 broken으로 알린다.
  */
 export function readChallenge(search: string, today: string, weeks: string[], themed: { weeks: string[]; ids: string[] }) {
-  const q = new URLSearchParams(search), mine = { day: today, week: weekFor(today, themed.weeks), theme: null as string | null, rival: null as number | null, broken: false }
+  const q = new URLSearchParams(search), mine = { day: today, week: weekFor(today, themed.weeks), theme: null as string | null, rival: null as number | null, picks: null as number[][] | null, broken: false }
   if (!q.has('d')) return mine
   const day = q.get('d')!, week = q.get('w') ?? '', score = Number(q.get('s'))
   const real = /^\d{4}-\d{2}-\d{2}$/.test(day) && !Number.isNaN(Date.parse(day)) && day <= today
@@ -155,5 +162,16 @@ export function readChallenge(search: string, today: string, weeks: string[], th
   const theme = q.get('t'), right = theme === null || themed.ids.includes(theme)
   const known = right && (theme === null ? weeks : themed.weeks).includes(week) && real && daysBetween(week, day) >= PLAY_FROM
   const fair = /^\d{1,3}$/.test(q.get('s') ?? '') && score <= 300
-  return known && fair ? { day, week, theme, rival: score, broken: false } : { ...mine, broken: true }
+  // 친구가 고른 딱지. 없으면 점수만 아는 예전 도전장이다.
+  const p = q.get('p'), clean = p === null || (theme !== null && /^[0-7]{1,3}(-[0-7]{1,3}){2}$/.test(p))
+  return known && fair && clean ? { day, week, theme, rival: score, picks: p ? p.split('-').map(s => [...s].map(Number)) : null, broken: false } : { ...mine, broken: true }
+}
+
+/** 고른 딱지를 주소에 담는 글자로. 판마다 딱지 번호를 고른 순서대로 적는다. */
+export const packPicks = (rounds: Round[]) => rounds.map(r => r.turns.map(t => t.me).join('')).join('-')
+/** 친구가 고른 대로 같은 문제를 다시 둔다. 둘 수 없는 순서면 null이다. */
+export function ghost(rounds: Round[], picks: number[][]): Round[] | null {
+  if (picks.length !== rounds.length) return null
+  const out = rounds.map((r, i) => picks[i].reduce((now, me) => play(now, me), r))
+  return out.every((r, i) => r.turns.length === picks[i].length) ? out.map(stop) : null
 }
