@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { AIS, ROUNDS, TURNS, aiPicks, aiTotals, busted, dailyRounds, isDud, nickname, opened, play, points, question, rank, readChallenge, seeded, share, total, type Round } from './rules'
+import { AIS, ROUNDS, TURNS, aiPicks, aiTotals, aims, colorOf, busted, dailyRounds, isDud, nickname, opened, play, points, question, rank, readChallenge, seeded, share, total, twin, type Round } from './rules'
 import { AI_FULL, AI_NAMES, QUESTIONS, WEEK } from './data'
 
 const fresh = () => dailyRounds(QUESTIONS, '2026-12-24')
 // AI 셋은 가, 둘은 나를 먼저 말했고 다는 아무도 먼저 말하지 않았다. 라는 꽝이다.
-const small = (): Round => ({ question: question('?', [['가', '다'], ['가', '다'], ['가'], ['나', '가'], ['나'], []], ['라']), turns: [], over: false })
+const small = (): Round => ({ question: question('?', [['가', '다'], ['가', '다'], ['가'], ['나', '가'], ['나'], []], ['라']), turns: [], over: false, boost: 1 })
 const at = (r: Round, name: string) => r.question.cards.findIndex(c => c.name === name)
 
 describe('문제', () => {
@@ -66,6 +66,24 @@ describe('눈치 싸움', () => {
       expect(busted(x)).toBe(false)
     }
   })
+  it('색마다 딱지가 두 장이고, 단서는 AI가 실제로 노리는 딱지의 색이다', () => {
+    const colors = Array.from({ length: 8 }, (_, i) => colorOf(i))
+    for (const c of [0, 1, 2, 3]) expect(colors.filter(x => x === c)).toHaveLength(2)
+    for (const r of fresh()) {
+      const hint = aims(r), t = play(r, r.question.cards.findIndex(isDud)).turns[0]
+      expect(hint).toEqual(t.ais.map(i => (i === null ? null : colorOf(i))))
+    }
+  })
+  it('마지막 판만 점수가 두 배다', () => {
+    expect(fresh().map(r => r.boost)).toEqual([1, 1, 1, 1, 2])
+    const r = small(), i = at(r, '다')
+    expect(play({ ...r, boost: 2 }, i).turns[0].gain).toBe(play(r, i).turns[0].gain * 2)
+  })
+  it('가장 자주 겹친 AI를 찾는다', () => {
+    const r = small()
+    expect(twin([play(r, at(r, '가'))])).toEqual({ k: 0, times: 1 })
+    expect(twin([play(r, at(r, '다'))])).toBeNull()
+  })
   it('등수와 별명은 결과를 따른다', () => {
     const allBust = fresh().map(r => play(r, r.question.cards.findIndex(isDud)))
     expect([total(allBust), rank(allBust), nickname(allBust)]).toEqual([0, AIS + 1, '꽝 수집가'])
@@ -102,8 +120,25 @@ describe('난이도', () => {
     const good = closed(r).filter(i => !isDud(r.question.cards[i])).sort((a, b) => r.question.cards[b].ais.length - r.question.cards[a].ais.length)
     return good[Math.floor(random() * Math.min(3, good.length))]
   })
+  // 브랜드는 몰라도 머리 위 단서를 읽는 사람: 덜 붐비되 누군가는 노리는 색을 고른다.
+  const reader = simulate((r, random) => {
+    if (r.turns.length === 2 && random() < 0.5) return null
+    const hint = aims(r), c = closed(r)
+    const near = (i: number) => hint.filter(x => x === colorOf(i)).length
+    const good = c.filter(i => near(i) > 0).sort((a, b) => near(a) - near(b))
+    return (good.length ? good : c)[Math.floor(random() * Math.min(2, good.length || c.length))]
+  })
+  // 브랜드도 어느 정도 알고 단서도 읽는 사람
+  const sharp = simulate((r, random) => {
+    if (r.turns.length === 2 && random() < 0.4) return null
+    const hint = aims(r), c = closed(r), cards = r.question.cards
+    const guess = (i: number) => (random() < 0.6 ? cards[i].ais.length : random() * 6) - hint.filter(x => x === colorOf(i)).length * 0.9
+    return [...c].sort((a, b) => guess(b) - guess(a))[0]
+  })
   it('찍으면 이기기 어렵고, 눈치가 있으면 이길 만하다', () => {
-    console.info({ blind, careful, casual, savvy })
+    console.info({ blind, careful, reader, casual, sharp, savvy })
+    expect(reader.mean).toBeLessThan(blind.mean)
+    expect(sharp.win).toBeGreaterThan(casual.win)
     expect(casual.mean).toBeLessThan(4.6)
     expect(casual.win).toBeGreaterThan(0.12)
     expect(blind.win).toBeLessThan(0.3)

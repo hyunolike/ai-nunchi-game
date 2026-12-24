@@ -1,12 +1,14 @@
 import Phaser from 'phaser'
 import { Cat, Robot, type Face } from './actor'
-import { AIS } from './rules'
+import { AIS, colorOf } from './rules'
 
 export type Box = { x: number; y: number; w: number; h: number }
 type View = { box: Phaser.GameObjects.Container; paper: Phaser.GameObjects.Image; cover: Phaser.GameObjects.Container; name: Phaser.GameObjects.Text; label: Phaser.GameObjects.Text; under: Phaser.GameObjects.Container; size: Box }
 
 const INK = '#2a2522', BLUE = '#24549c'
 const COVERS = ['pink', 'mustard', 'blue', 'green']
+/** 색을 구분하기 어려워도 알 수 있게 색마다 모양을 함께 쓴다. */
+export const MARKS = ['♥', '▲', '●', '■']
 const SCRAPS = [0xe79aa0, 0xe3a22c, 0x8fabd8, 0xb4d2a2]
 const FONT = 'Jua, "Pretendard Variable", sans-serif'
 const POP = '"Bagel Fat One", Jua, sans-serif'
@@ -31,7 +33,7 @@ export class Board extends Phaser.Scene {
   preload() {
     this.load.setPath(`${import.meta.env.BASE_URL}art/`)
     for (const c of COVERS) this.load.image(c, `ticket-${c}.webp`)
-    this.load.image('open', 'ticket-open.webp').image('star', 'star.webp')
+    this.load.image('open', 'ticket-open.webp').image('star', 'star.webp').image('me', 'me.webp')
     Robot.preload(this)
     Cat.preload(this)
   }
@@ -133,7 +135,7 @@ export class Board extends Phaser.Scene {
       const paper = this.add.image(0, 0, 'open')
       const label = this.text(value, 17)
       const under = this.add.container(0, 0, [label])
-      const cover = this.add.container(0, 0, [this.add.image(0, 0, COVERS[(i * 3 + (i >> 2)) % 4]), this.text(value, 21)])
+      const cover = this.add.container(0, 0, [this.add.image(0, 0, COVERS[colorOf(i)]), this.text(value, 21), this.text(MARKS[colorOf(i)], 15).setAlpha(0.62)])
       const box = this.add.container(0, 0, [paper, under, cover])
       return { box, paper, under, cover, label, name: cover.list[1] as Phaser.GameObjects.Text, size: boxes[i] }
     })
@@ -156,6 +158,7 @@ export class Board extends Phaser.Scene {
       v.box.setPosition(v.size.x + v.size.w / 2, v.size.y + v.size.h / 2).setAngle([-1.2, 0.8, 0.6, -0.9, -0.5, 1.1, 1, -0.7][i % 8]).setAlpha(1)
       for (const o of this.notes) if (from.x && Math.abs(o.x - from.x) < v.size.w / 2 && Math.abs(o.y - from.y) < v.size.h * 0.56) o.setPosition(o.x + v.box.x - from.x, o.y + v.box.y - from.y)
       for (const image of [v.paper, v.cover.list[0] as Phaser.GameObjects.Image]) image.setDisplaySize(v.size.w, v.size.h)
+      ;(v.cover.list[2] as Phaser.GameObjects.Text).setPosition(-v.size.w * 0.385, -v.size.h * 0.24)
       for (const t of [v.name, v.label]) t.setScale(Math.min(1, (v.size.w - 34 * dpr) / t.width))
     })
   }
@@ -215,6 +218,31 @@ export class Board extends Phaser.Scene {
       if (!calm) this.tweens.add({ targets: v.box, scaleX: 1.04, scaleY: 0.92, duration: 60, yoyo: true })
     }))
     if (!calm) await new Promise(done => setTimeout(done, 520))
+  }
+
+  /** 누가 골랐는지 딱지에 작은 얼굴로 남긴다. */
+  sticker(picks: (number | null)[]) {
+    for (const to of new Set(picks.filter(p => p !== null))) {
+      const who = picks.flatMap((p, i) => (p === to ? [i] : [])), v = this.views[to]
+      who.forEach((i, n) => {
+        const face = i ? this.add.image(0, 0, `rig${i - 1}`, 'head') : this.add.image(0, 0, 'me')
+        const gap = Math.min(19 * dpr, (v.size.w * 0.55) / who.length)
+        face.setScale((17 * dpr) / face.height).setPosition(-v.size.w * 0.1 + (n - (who.length - 1) / 2) * gap, -v.size.h * 0.36)
+        v.under.add(face)
+      })
+    }
+  }
+
+  /** 딱지에서 별이 튀어나와 내 점수로 날아간다. */
+  async collect(from: number, count: number, to: { x: number; y: number }) {
+    const v = this.views[from]
+    await Promise.all(Array.from({ length: Math.min(12, count) }, async (_, i) => {
+      const s = this.add.image(v.box.x, v.box.y, 'star').setDisplaySize(24 * dpr, 24 * dpr).setDepth(40), size = s.scale
+      await this.run(s, { x: v.box.x + Phaser.Math.Between(-46, 46) * dpr, y: v.box.y - Phaser.Math.Between(18, 60) * dpr, scale: size * 1.3, ease: 'Quad.easeOut' }, 190, i * 34)
+      await this.run(s, { x: to.x * dpr, y: to.y * dpr, scale: size * 0.7, angle: 200, ease: 'Quad.easeIn' }, 300)
+      this.tone(620 + i * 55, 0, 'triangle', 0.09, 0.08)
+      s.destroy()
+    }))
   }
 
   /** 결과에 맞춰 기분을 바꾼다. */

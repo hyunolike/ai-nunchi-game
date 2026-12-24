@@ -30,7 +30,15 @@ try {
   await send('Page.startScreencast', { format: 'jpeg', quality: 92, everyNthFrame: 2 })
   const tap = name => run(`[...document.querySelectorAll('.cards button')].find(b => b.firstChild.textContent === ${JSON.stringify(name)})?.click()`)
   await wait(700)
-  for (const name of process.argv.slice(2)) { await tap(name); await wait(3700) }
+  for (const name of process.argv.slice(2)) { 
+    const from = Date.now()
+    await tap(name)
+    await wait(600)
+    // 로봇이 제자리로 돌아와 다음 딱지를 고를 수 있을 때까지 기다린다.
+    await run("(async () => { for (let i = 0; i < 100 && document.querySelector('#act')?.disabled; i++) await new Promise(r => setTimeout(r, 50)) })()")
+    console.log(name, ((Date.now() - from) / 1000).toFixed(1) + '초')
+    await wait(500)
+  }
   await send('Page.stopScreencast')
   mkdirSync(`${dir}/f`)
   frames.forEach((f, i) => writeFileSync(`${dir}/f/${i}.jpg`, Buffer.from(f.data, 'base64')))
