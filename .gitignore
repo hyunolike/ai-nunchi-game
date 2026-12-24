@@ -1,6 +1,12 @@
 .env
-cache/
-result/
 node_modules/
 dist/
+
+# 보관한 과자 버전(snack 브랜치)의 작업 파일
+cache/
+result/
 film/work/
+.gradle/
+.kotlin/
+build/
+kotlin-js-store/
