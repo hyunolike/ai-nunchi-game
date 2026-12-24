@@ -11,7 +11,7 @@ const place = (d, x, y, s = 1, r = 0, sx = 1) => { d.style.transform = `translat
 const world = $('#world'), over = $('#over'), layer = $('#bags');
 const T = { tap: B(6), flip: B(11), sort: B(17), list: B(22), end: B(27), total: B(33) };
 const table = el('tablebox', world);
-const picks = DATA.allergens.map((a, i) => { const d = el('pickbtn', world, a); d.style.left = `${560 + i * 164}px`; return d; });
+const picks = DATA.allergens.map((a, i) => { const d = el('pickbtn', world, `<img src="${IMG}/img/${DATA.icons[i]}.webp">${a}`); d.style.left = `${420 + i * 220}px`; return d; });
 
 // 봉지 14개는 처음부터 끝까지 같은 것이다.
 const groups = { gone: [], aside: [], table: [] };
@@ -21,10 +21,10 @@ const bags = DATA.snacks.map((s, i) => {
   const x = 390 + (i % 7) * 190, y = 480 + Math.floor(i / 7) * 300, r = [-4, 3, -2, 5, -3, 2, 4][i % 7];
   const a = i * 2.4, m = [];
   const at = 0.0 + ((i * 5) % 14) * 0.075 - 0.25;
-  m.push({ t: at, d: .5, x, y, s: 1.55, r, e: 'back' });
+  m.push({ t: at, d: .5, x, y, s: 1.5, r, e: 'back' });
   const g = groups[s.where], k = g.indexOf(s);
-  if (s.where === 'gone') m.push({ t: T.tap + .38 + k * .12, d: .55, x: x < 960 ? -300 : 2220, y: y - 120, s: 1.55, r: x < 960 ? -70 : 70, e: 'in' });
-  if (s.where === 'aside') m.push({ t: T.tap + 1.45 + k * .1, d: .5, x: x < 960 ? -300 : 2220, y: y + 160, s: 1.55, r: x < 960 ? -40 : 40, e: 'in' });
+  if (s.where === 'gone') m.push({ t: T.tap + .38 + k * .12, d: .55, x: x < 960 ? -300 : 2220, y: y - 120, s: 1.5, r: x < 960 ? -70 : 70, e: 'in' });
+  if (s.where === 'aside') m.push({ t: T.tap + 1.45 + k * .1, d: .5, x: x < 960 ? -300 : 2220, y: y + 160, s: 1.5, r: x < 960 ? -40 : 40, e: 'in' });
   if (s.where === 'table') {
     m.push({ t: T.tap + 2.15 + k * .05, d: .18, y: y - 46, e: 'out' }, { t: T.tap + 2.33 + k * .05, d: .2, y, e: 'in' });
     m.push({ t: T.flip - .32 + k * .03, d: .4, y: 1300, r: r * 4, e: 'in' });
@@ -36,9 +36,9 @@ const bags = DATA.snacks.map((s, i) => {
   m.push({ t: T.sort + (s === hero ? .02 : .1 + i * .045), d: .5, x: cx, y: cy, s: 1.3, r: r / 2, e: 'back' });
   if (s.where === 'table') {
     m.push({ t: T.list - .12 + k * .05, d: .5, x: 215, y: 421 + k * 96, s: .56, r: 0, e: 'io' });
-    m.push({ t: T.end - .1 + k * .06, d: .6, x: 430 + k * 212, y: 760, s: 1.55, r, e: 'back' });
+    m.push({ t: T.end - .1 + k * .06, d: .6, x: 330 + k * 252, y: 845, s: 1.5, r, e: 'back' });
   } else m.push({ t: T.list - .3 + k * .03, d: .4, y: 1350, e: 'in' });
-  const d = el('bag', layer, s.art);
+  const d = el('bag', layer, `<img src="${IMG}${s.picture}">`);
   return { s, d, start: { x: 960 + Math.cos(a) * 1300, y: 620 + Math.sin(a) * 900, s: 1.9, r: r * 12 }, m };
 });
 const pose = (b, t) => { let p = { ...b.start };
@@ -48,10 +48,10 @@ const pose = (b, t) => { let p = { ...b.start };
 
 const cols = [['들어 있음', '치워요', 380, 'red'], ['혼입 주의 · 확인 못 함', '따로 빼요', 960, ''], ['표기에 없음', '남겨요', 1540, '']]
   .map(([a, b, x, c]) => { const d = el(`col ${c}`, over, `<b>${a}</b><span>${b}</span>`); d.dataset.x = x; return d; });
-const card = el('card back', over, `<h2>${hero.name} 뒷면</h2>${DATA.allergens.map((k) => `<p class="row" data-v="${hero.status[k]}"><b>${k}</b><span>${hero.status[k]}</span></p>`).join('')}<p class="raw">원재료 <i>${hero.raw.replace(/원유|연유/g, '<mark>$&</mark>')}</i></p>`);
+const card = el('card back', over, `<h2><img src="${IMG}${hero.picture}">${hero.name} 뒷면</h2>${DATA.allergens.map((k) => `<p class="row" data-v="${hero.status[k]}"><b>${k}</b><span>${hero.status[k]}</span></p>`).join('')}<p class="raw">원재료 <i>${hero.raw.replace(/원유|연유/g, '<mark>$&</mark>')}</i></p>`);
 const list = el('card list', over, `<h2>장보기 목록</h2>${groups.table.map((s) => `<p>${s.name}</p>`).join('')}`);
 const note = el('card note', over, `<h2>알림장 문장</h2><p></p><div class="copy">문장 복사</div><em>복사했어요.</em>`);
-const brand = el('brand', over, '<h1>지우는 못 먹어요</h1><p>AI가 추천한 과자, 못 먹는 봉지는 치우고 고르세요</p>');
+const brand = el('brand', over, '<img src="' + IMG + '/img/goodybag.webp"><h1>지우는 못 먹어요</h1><p>AI가 추천한 과자, 못 먹는 봉지는 치우고 고르세요</p>');
 const tip = el('tip', $('#top'));
 const caps = [
   [.1, B(4) - .1, 'AI가 추천한 생일 간식'],
@@ -67,7 +67,7 @@ window.EVENTS = { tap: T.tap, land: bags.map((b) => b.m[0].t + .3), fly: bags.fi
   flip: [T.flip + .3, B(13), T.sort - .22], sort: bags.map((b, i) => T.sort + .35 + i * .045), type: [T.list + .5, B(26) - .1], copy: B(26), end: groups.table.map((_, k) => T.end + .25 + k * .06) };
 window.seek = (t) => {
   const zi = run(t, B(4) + .05, .75, 'io') - run(t, T.tap + .12, .5, 'io'), z = 1 + 1.7 * zi;
-  const fx = 632, fy = 268, sx = fx + (960 - fx) * zi, sy = fy + (600 - fy) * zi;
+  const fx = 520, fy = 262, sx = fx + (960 - fx) * zi, sy = fy + (600 - fy) * zi;
   world.style.transform = layer.style.transform = `translate(${sx - z * fx}px,${sy - z * fy}px) scale(${z})`;
   const gone = run(t, T.flip - .25, .4, 'in');
   table.style.transform = `translateY(${gone * 900}px)`; table.style.visibility = gone < 1 ? 'visible' : 'hidden';
@@ -93,7 +93,7 @@ window.seek = (t) => {
   const cp = Math.max(0, 1 - Math.abs(t - B(26)) / .12); note.querySelector('.copy').style.transform = `scale(${1 - cp * .08})`;
   note.querySelector('.copy').classList.toggle('on', t >= B(26)); note.querySelector('em').style.opacity = run(t, B(26) + .08, .15);
   const b1 = run(t, T.end + .1, .5), b2 = run(t, T.end + .5, .5); brand.style.visibility = b1 > 0 ? 'visible' : 'hidden';
-  brand.children[0].style.cssText = `opacity:${b1};transform:translateY(${(1 - b1) * 50}px)`; brand.children[1].style.cssText = `opacity:${b2};transform:translateY(${(1 - b2) * 24}px)`;
+  brand.children[0].style.cssText = `opacity:${b1};transform:translateY(${(1 - b1) * 80}px) scale(${.8 + .2 * b1})`; brand.children[1].style.cssText = `opacity:${b1};transform:translateY(${(1 - b1) * 50}px)`; brand.children[2].style.cssText = `opacity:${b2};transform:translateY(${(1 - b2) * 24}px)`;
   // 손가락 표시: 우유 버튼과 문장 복사 버튼
   const h1 = run(t, T.tap - .55, .45, 'io'), h2 = run(t, B(26) - .5, .4, 'io'), first = t < T.tap + .3;
   const hx = first ? 1400 - 390 * h1 : 1500 - 440 * h2, hy = first ? 1150 - 500 * h1 : 1150 - 230 * h2, show = first ? h1 * (1 - run(t, T.tap + .1, .2)) : h2 * (1 - run(t, B(26) + .15, .2));

@@ -3,18 +3,12 @@
 import { mkdir, readFile, writeFile, rm } from 'node:fs/promises';
 import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
-import { ALLERGENS } from '../check.mjs';
-import { view, art } from '../build.mjs';
-import { place, note } from '../web/table.js';
-import { genrank, labels } from '../sample.mjs';
-
-const here = new URL('.', import.meta.url).pathname, work = `${here}work`, FPS = 60, WORKERS = 4;
+const here = new URL('.', import.meta.url).pathname, work = `${here}work`, FPS = 60, WORKERS = 6;
 const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const { snacks } = view(genrank, labels);
-const DATA = { allergens: Object.keys(ALLERGENS), snacks: snacks.map((s) => ({ ...s, art: art(s), where: place(s.status, ['우유']) })) };
-DATA.note = note(['우유'], DATA.snacks.filter((s) => s.where === 'table').map((s) => s.name));
+const DATA = JSON.parse(await readFile(`${here}data.json`, 'utf8')); // 시제품이 예시 데이터로 낸 결과
+const IMG = `file://${encodeURI(new URL('../server/src/main/resources/static', import.meta.url).pathname)}`;
 await mkdir(`${work}/frames`, { recursive: true });
-await writeFile(`${work}/film.html`, `<!doctype html><meta charset="utf-8"><style>${await readFile(`${here}film.css`, 'utf8')}</style><div id="world"></div><div id="over"></div><div id="bags"></div><div id="top"></div><p class="src">예시 데이터로 만든 화면입니다 · 제품과 표기는 지어낸 것</p><script>const DATA=${JSON.stringify(DATA).replace(/</g, '\\u003c')};${await readFile(`${here}scene.js`, 'utf8')}</script>`);
+await writeFile(`${work}/film.html`, `<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"><style>${await readFile(`${here}film.css`, 'utf8')}</style><div id="world"></div><div id="over"></div><div id="bags"></div><div id="top"></div><p class="src">예시 데이터로 만든 화면입니다 · 제품과 표기는 지어낸 것</p><script>const IMG='${IMG}',DATA=${JSON.stringify(DATA).replace(/</g, '\\u003c')};${await readFile(`${here}scene.js`, 'utf8')}</script>`);
 
 const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${work}/profile`, '--no-first-run', '--hide-scrollbars', '--force-color-profile=srgb', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
 const ws0 = await new Promise((ok, no) => { let s = ''; chrome.stderr.on('data', (d) => { s += d; const m = s.match(/ws:\/\/\S+/); if (m) ok(m[0]); }); chrome.on('exit', () => no(new Error('Chrome이 열리지 않았습니다'))); });
@@ -25,13 +19,13 @@ async function connect(url) {
 }
 async function tab() {
   const call = await connect(ws0);
-  const { targetId } = await call('Target.createTarget', { url: `file://${encodeURI(`${work}/film.html`)}` });
+  const { targetId } = await call('Target.createTarget', { url: `file://${encodeURI(`${work}/film.html`)}`, newWindow: true });
   const { sessionId } = await call('Target.attachToTarget', { targetId, flatten: true });
   const c = (m, p) => call(m, p, sessionId);
   await c('Emulation.setDeviceMetricsOverride', { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false });
   const ev = async (x) => { const r = await c('Runtime.evaluate', { expression: x, awaitPromise: true, returnByValue: true }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description); return r.result.value; };
   for (let i = 0; !(await ev('document.readyState==="complete"&&!!window.seek')); i++) { if (i > 100) throw new Error('장면을 읽지 못했습니다'); await new Promise((r) => setTimeout(r, 50)); }
-  await ev('document.fonts.ready.then(()=>1)');
+  await ev('(async()=>{for(let t=0;t<DURATION;t+=.5)seek(t);await document.fonts.ready;await Promise.all([...document.images].map(i=>i.complete||new Promise((a,b)=>{i.onload=a;i.onerror=b})));if(!document.fonts.check(\'700 20px "Pretendard Variable"\',\'지우\'))throw new Error(\'글꼴을 받지 못했습니다\')})()');
   return { ev, shot: async (t) => { await ev(`seek(${t})`); return Buffer.from((await c('Page.captureScreenshot', { format: 'jpeg', quality: 95 })).data, 'base64'); } };
 }
 const ff = (...a) => { const r = spawnSync('ffmpeg', ['-v', 'error', '-y', ...a], { encoding: 'utf8' }); if (r.status) throw new Error(r.stderr); };
@@ -56,7 +50,9 @@ try {
   if (mode === 'stills') { for (const t of rest) await writeFile(`${work}/still-${t}.jpg`, await first.shot(Number(t))); }
   else {
     const dur = await first.ev('DURATION'), n = Math.round(dur * FPS), start = Date.now(); let next = 0;
+    const slow = setTimeout(() => { console.error('30초 안에 화면을 준비하지 못했습니다'); chrome.kill(); process.exit(1); }, 30000);
     const tabs = [first, ...await Promise.all(Array.from({ length: WORKERS - 1 }, tab))];
+    clearTimeout(slow);
     const POSTER = Math.round((dur - .6) * FPS); // 첫 프레임은 미리보기 그림으로 바꾼다.
     await Promise.all(tabs.map(async (p) => { while (next < n) { const i = next++; await writeFile(`${work}/frames/${String(i).padStart(5, '0')}.jpg`, await p.shot((i || POSTER) / FPS)); } }));
     console.log(`${n}프레임, ${((Date.now() - start) / 1000).toFixed(0)}초`);

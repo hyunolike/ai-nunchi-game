@@ -7,11 +7,17 @@ GenRank.com 공모전 개발 트랙 출품작. 사용자와는 한국어로 대�
 기획안: https://claude.ai/artifact/HRsR7Y7csBmk8pBXc7jQC4
 
 ## 지금 단계: 대조율 확인
-- `node --env-file=.env check.mjs` 를 실행한다. 키 두 개는 사용자가 `.env`에 직접 적는다 (`env.example` 참고).
+- `./gradlew :server:bootRun --args='--snack.check=true'` 를 실행한다. 키 두 개는 사용자가 `.env`에 직접 적는다 (`env.example` 참고).
 - 기준: AI가 말한 국내 과자·아이스크림의 60% 이상을 포장지 자료에서 찾는다. 못 넘기면 「문턱 앞에서」(휠체어 접근성)로 바꿀지 사용자에게 묻는다.
 - `result/products.csv`의 "후보"는 이름만 비슷한 것이므로 하나씩 확인한다. 브랜드나 가게 이름은 분모에서 뺀다.
 - 스크립트는 가짜 응답으로만 시험했다. 실제 응답 형식이 다르면 고친다.
-- 대조율을 통과하고 사용자가 동의하기 전에는 웹 서비스를 만들지 않는다.
+- 화면은 예시 데이터로 먼저 만들었다(2026-12-24 사용자 결정). 대조율을 통과하기 전에는 실제 데이터를 화면에 연결하지 않는다.
+
+## 기술
+- 2026-12-24 사용자 결정으로 Node 버전을 Spring Boot + Compose HTML(실험판)로 모두 바꿨다. `shared`(화면과 규칙), `frontend`(Wasm), `server`로 나뉜다.
+- 화면과 분류 규칙은 `shared`에만 둔다. 직접 쓴 JavaScript를 더하지 않는다.
+- 화면은 장보기 앱처럼 흰 바탕, 3D 상품 그림, Pretendard를 쓴다. 그림책 느낌은 사용자가 바꾸라고 했다.
+- 테스트: `./gradlew :server:test`
 
 ## 지킬 것
 - 키는 출력하거나 커밋하거나 채팅에 쓰지 않는다. `.env`는 `.gitignore`에 둔다.

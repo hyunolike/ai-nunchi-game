@@ -8,9 +8,11 @@ _"표시를 확인하세요"에서 끝나는 AI 답변 대신, 포장지 표기�
 
 <br/>
 
-![Node.js](https://img.shields.io/badge/Node.js-20+-5FA04E?logo=nodedotjs&logoColor=white)
-![JavaScript](https://img.shields.io/badge/JavaScript-ESM-F7DF1E?logo=javascript&logoColor=black)
-![Dependencies](https://img.shields.io/badge/dependencies-0-2b2118)
+![Kotlin](https://img.shields.io/badge/Kotlin-2.4-7F52FF?logo=kotlin&logoColor=white)
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.2-6DB33F?logo=springboot&logoColor=white)
+![Compose HTML](https://img.shields.io/badge/Compose%20HTML-EAP-4285F4?logo=jetpackcompose&logoColor=white)
+![Kotlin/Wasm](https://img.shields.io/badge/Kotlin%2FWasm-hydration-654FF0?logo=webassembly&logoColor=white)
+![Java](https://img.shields.io/badge/JDK-25-437291?logo=openjdk&logoColor=white)
 ![Status](https://img.shields.io/badge/status-prototype-a8321a)
 
 <br/>
@@ -59,7 +61,7 @@ AI에게 간식을 물으면 과자 이름은 알려 주지만, 어느 과자에
 
 ### 🧺 봉지 치우기
 
-우유, 계란, 밀, 대두, 땅콩을 누르면 해당 봉지가 식탁에서 밀려나고 **남은 개수**가 바뀌어요.
+우유, 계란, 밀, 대두, 땅콩을 누르면 해당 봉지가 식탁에서 밀려나고, **왜 빠졌는지** 이유를 보여 줘요.
 
 <img src="docs/images/screen-milk.png" alt="우유를 눌러 14봉지 중 6봉지가 남은 식탁 화면">
 
@@ -102,37 +104,49 @@ AI에게 간식을 물으면 과자 이름은 알려 주지만, 어느 과자에
 
 ## 🏗️ 구조
 
+화면부터 서버까지 **Kotlin 하나로** 만들었습니다. 스프링 팀이 2026년 12월에 공개한 실험 기능 [Spring + Compose HTML](https://spring.io/blog/2026/12/08/fullstack-rendering-with-spring-and-compose-html/)을 씁니다.
+
 ```mermaid
 flowchart LR
-  A[GenRank.com 답변] --> C[check.mjs<br/>이름 대조, 표기 판정]
-  B[포장지 표기 자료] --> C
-  S[sample.mjs<br/>지어낸 예시] --> C
-  C --> R[result/<br/>대조율]
-  C --> D[build.mjs<br/>식탁과 과자별 페이지] --> E[dist/]
+  subgraph shared[shared: 함께 쓰는 Kotlin]
+    U[식탁 화면과 분류 규칙]
+  end
+  S[server<br/>Spring Boot] -->|완성된 HTML과 처음 상태| B[브라우저]
+  F[frontend<br/>Kotlin/Wasm] -->|같은 화면을 이어받아 동작| B
+  U --> S
+  U --> F
+  A[GenRank.com 답변] --> C[대조율 확인]
+  P[포장지 표기 자료] --> C
+  C --- S
 ```
 
-지금 화면은 `sample.mjs`로만 만듭니다. 실제 데이터를 화면에 연결하는 일은 대조율을 확인한 뒤에 합니다.
+1. 서버가 `SnackTable`을 HTML로 그려 보냅니다. 첫 화면에 과자 이름이 모두 들어 있습니다.
+2. 브라우저에서는 **같은 `SnackTable` 코드**가 Wasm으로 실행되어 버튼을 누르는 동작을 이어받습니다.
+3. 봉지를 나누는 규칙이 한 곳에만 있어 서버와 브라우저의 결과가 달라지지 않습니다. 직접 쓴 JavaScript는 없습니다.
 
-| 파일 | 하는 일 |
+| 모듈 | 하는 일 |
 |---|---|
-| `check.mjs` | 두 API를 읽어 이름을 대조하고 알레르기 표기를 판정 |
-| `build.mjs` | 판정 결과로 정적 페이지 생성, 로컬 서버 |
-| `web/` | 봉지를 치우는 화면 동작과 디자인 |
-| `film/` | 소개 영상 소스 |
+| `shared/` | 식탁 화면, 봉지를 나누는 규칙, 알림장 문장 |
+| `frontend/` | 대화 상자, 복사, 저장처럼 브라우저에서만 하는 일 |
+| `server/` | 페이지, 이름 대조와 표기 판정, 대조율 확인 |
+| `film/` | 소개 영상 소스(Node.js) |
+
+> Compose HTML은 미리보기판(EAP)이고 스프링 연결 코드는 아직 배포되지 않아, [원본](https://github.com/sdeleuze/spring-compose-html) 두 파일(Apache License 2.0)을 `server/src/main/kotlin/org/springframework/`에 그대로 넣었습니다.
+
+지금 화면은 `SampleData.kt`의 지어낸 예시로만 만듭니다. 실제 데이터는 대조율을 확인한 뒤 연결합니다.
 
 <br/>
 
 ## 🚀 시작하기
 
-Node.js 20 이상이면 되고, 설치할 패키지는 없습니다.
+JDK 25가 필요합니다. Gradle은 저장소에 들어 있습니다.
 
 ```bash
-# 시제품 화면 (키 필요 없음)
-node build.mjs --serve   # http://localhost:4173
-
-# 테스트
-node --test
+./gradlew :server:bootRun   # http://localhost:8080
+./gradlew :server:test      # 테스트
 ```
+
+고른 상태를 주소로 열 수도 있습니다. 예: `http://localhost:8080/?no=우유,밀`
 
 ### 대조율 확인
 
@@ -141,7 +155,7 @@ AI가 말한 과자의 60% 이상을 포장지 자료에서 찾을 수 있는지
 1. `env.example`을 `.env`로 복사하고 키를 채웁니다.
    - `GENRANK_API_KEY`: https://www.genrank.com/api-key
    - `DATA_GO_KR_KEY`: https://www.data.go.kr/data/15033307/openapi.do 에서 활용신청 후 받은 일반 인증키
-2. `node --env-file=.env check.mjs`
+2. `./gradlew :server:bootRun --args='--snack.check=true'`
 3. `result/products.csv`의 "후보"를 사람이 확인합니다.
 
 포장지 자료는 `cache/`에 저장해 다시 받지 않습니다. 새로 받으려면 `cache/`를 지우세요.
@@ -149,7 +163,7 @@ AI가 말한 과자의 60% 이상을 포장지 자료에서 찾을 수 있는지
 
 ### 소개 영상 다시 만들기
 
-Google Chrome과 ffmpeg가 필요합니다. 음악 파일 받는 곳은 [film/CREDITS.md](film/CREDITS.md)에 있습니다.
+Node.js 22, Google Chrome, ffmpeg가 필요합니다. 음악 파일 받는 곳은 [film/CREDITS.md](film/CREDITS.md)에 있습니다.
 
 ```bash
 node film/film.mjs render
@@ -161,6 +175,7 @@ node film/film.mjs render
 
 - [x] 이름 대조와 알레르기 표기 판정
 - [x] 예시 데이터로 만든 식탁 화면
+- [x] Spring + Compose HTML로 전환
 - [x] 소개 영상
 - [ ] 실제 데이터로 대조율 60% 확인
 - [ ] 실제 데이터 연결과 매주 갱신
@@ -170,4 +185,4 @@ node film/film.mjs render
 
 ## 📄 출처
 
-AI 추천 데이터 출처: [GenRank.com](https://www.genrank.com/ko-kr) · 포장지 표기 출처: [한국식품안전관리인증원](https://www.data.go.kr/data/15033307/openapi.do)
+AI 추천 데이터 출처: [GenRank.com](https://www.genrank.com/ko-kr) · 포장지 표기 출처: [한국식품안전관리인증원](https://www.data.go.kr/data/15033307/openapi.do) · 글꼴: [Pretendard](https://github.com/orioncactus/pretendard)(OFL 1.1)
