@@ -1,0 +1,23 @@
+<!doctype html><meta charset="utf-8"><title>썸네일과 링크 미리보기</title>
+<!-- node film/render.mjs thumb: 1920x1080은 film/poster.jpg, ?og는 1200x630 public/og.jpg -->
+<style>
+@font-face{font-family:G;src:url(/assets/fonts/Galmuri11-Bold.ttf)}
+*{box-sizing:border-box;margin:0;image-rendering:pixelated}html,body{width:1920px;height:1080px;overflow:hidden;background:#4a2c22;font-family:G;color:#3b211c;white-space:nowrap}
+body{position:relative;background:linear-gradient(#3b211c66,#3b211c00 45%),url(/public/art/shop.webp) center 12%/1920px auto}
+h1{position:absolute;left:0;right:0;top:56px;text-align:center;color:#ffd05a;font:216px/1 G;text-shadow:0 12px 0 #2a1713,12px 0 0 #2a1713,-12px 0 0 #2a1713,0 -12px 0 #2a1713,12px 12px 0 #2a1713,-12px 12px 0 #2a1713,12px -12px 0 #2a1713,-12px -12px 0 #2a1713,0 28px 0 #2a1713}
+.card{position:absolute;top:706px;height:226px;border:32px solid;padding-top:26px;text-align:center;font:84px/1.3 G;box-shadow:0 16px 0 #2a1713}
+#many{left:56px;width:880px;padding-right:170px;border-image:url(/public/art/ticket-blue.webp) 16 fill/32px stretch}#one{left:1010px;width:760px;padding-right:200px;border-image:url(/public/art/ticket-mustard.webp) 16 fill/32px stretch}
+.crew{isolation:isolate;position:absolute;left:46px;top:398px;width:900px;height:340px;display:flex;align-items:flex-end;justify-content:center}.crew img{height:306px;margin:0 -94px}.crew img:nth-child(2n){z-index:-1;transform:translateY(-34px)}
+.cat{position:absolute;left:1120px;top:318px;height:420px}
+.pt{position:absolute;color:#fff8e2;font:150px/1 G;text-shadow:0 10px 0 #2a1713,10px 0 0 #2a1713,-10px 0 0 #2a1713,0 -10px 0 #2a1713,10px 10px 0 #2a1713,-10px 10px 0 #2a1713}
+#a{left:716px;top:744px;transform:rotate(-5deg);font-size:144px}#b{left:1520px;top:732px;font-size:168px;color:#ff6a50;transform:rotate(-7deg)}
+.burst{position:absolute;left:1476px;top:352px;width:400px;height:320px;background:url(/public/art/burst.webp) center/100% 100%;display:grid;place-items:center;color:#b8322c;font:78px/1 G;transform:rotate(7deg)}
+p{position:absolute;left:0;right:0;bottom:34px;text-align:center;color:#fff4dc;font:64px/1 G;text-shadow:0 6px 0 #2a1713,6px 0 0 #2a1713,-6px 0 0 #2a1713,0 -6px 0 #2a1713}p b{color:#ffd05a}
+.og{height:1008px}.og h1{top:30px}.og .card{top:658px}.og .crew{top:350px}.og .cat{top:270px}.og #a{top:696px}.og #b{top:684px}.og .burst{top:304px}.og p{bottom:22px}
+</style>
+<body><h1>AI 눈치게임</h1>
+<div class="crew"></div><div class="card" id="many">오징어 게임</div><b class="pt" id="a">1점</b>
+<img class="cat" src="/public/art/cat-happy.webp"><div class="burst">독차지!</div><div class="card" id="one">우영우</div><b class="pt" id="b">6점!</b>
+<p>AI와 몰리면 나눠 갖고, <b>혼자 고르면 2배!</b></p>
+<script>document.querySelector('.crew').innerHTML = [0, 1, 2, 3, 4].map(i => `<img src="/public/art/robot-${i}.webp">`).join(''); if (location.search === '?og') document.documentElement.className = document.body.className = 'og'
+Promise.all([document.fonts.load('100px G', '가'), ...[...document.images].map(i => i.decode())]).then(() => { window.ready = true })</script>

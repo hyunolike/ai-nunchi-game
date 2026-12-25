@@ -1,6 +1,6 @@
 <div align="center">
 
-[![AI 눈치게임: 만세하는 고양이와 로봇 여섯](public/og.jpg)](https://ai-nunchi-game.hyunolike.dev)
+[![AI 눈치게임: 로봇 다섯은 오징어 게임에 몰려 1점, 고양이는 우영우를 독차지해 6점](public/og.jpg)](https://ai-nunchi-game.hyunolike.dev)
 
 # 🎟️ AI 눈치게임
 
@@ -51,7 +51,7 @@ _치킨, 드라마, 여행지까지 아는 이야기를 고르세요. 상대 로
 
 <div align="center">
 
-[![소개 영상 보기: 고양이가 아무도 안 고른 드라마를 골라 혼자 6점을 얻는 장면](docs/images/intro.jpg)](docs/images/intro.mp4)
+[![소개 영상 보기: 몰리면 나눠 갖고, 혼자 고르면 2배](docs/images/intro.jpg)](docs/images/intro.mp4)
 
 _그림을 누르면 영상이 열려요. 실제 게임 화면이고, 소리를 꺼도 자막으로 볼 수 있어요_
 
@@ -252,7 +252,9 @@ uv run --with numpy python scripts/sounds.py                             # publi
 python3 -m venv film/work/venv && film/work/venv/bin/pip install numpy scipy
 pnpm build && pnpm vite preview --port 5183   # 다른 터미널에서 켜 두기
 node film/capture.mjs stills                  # 결과, 분석 화면 찍기
-node film/capture.mjs play 60                 # 게임을 한 장면씩 멈춰 가며 찍기
+node film/capture.mjs play 60                 # 첫 판을 한 장면씩 멈춰 가며 찍기
+node film/capture.mjs next 60                 # 2등 결과와 「다르게 골라 보기」로 뒤집는 장면 찍기
+node film/render.mjs thumb                    # 썸네일 film/poster.jpg와 링크 미리보기 public/og.jpg
 node film/render.mjs gif                      # docs/images/play.gif 만들기
 node film/render.mjs all                      # 음악을 만들고 합쳐 film/work/v3/film.mp4 저장
 ```

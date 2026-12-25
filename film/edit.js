@@ -1,30 +1,38 @@
 // 편집표. 화면(film.html)과 소리(render.mjs)가 같은 시각을 쓴다. 단위는 초, 음악은 0.5초가 한 박.
-export const SHIFT = -0.18, LENGTH = 40
-export const SCENES = [{ id: 'play', at: 0 }, { id: 'friend', at: 22 }, { id: 'weekly', at: 28 }, { id: 'q', at: 32 }, { id: 'end', at: 36 }]
+export const LENGTH = 42, ENDING = 40
+export const SCENES = [{ id: 'hook', at: 0 }, { id: 'play', at: 4 }, { id: 'next', at: 19.5 }, { id: 'friend', at: 31 }, { id: 'weekly', at: 35 }, { id: 'end', at: 38 }]
 export const at = id => SCENES.find(s => s.id === id).at
+const until = id => SCENES[SCENES.findIndex(s => s.id === id) + 1].at
+/** 찍어 둔 게임 화면을 어디부터 쓸지. [영상 시각, 찍은 화면의 시각] */
+export const CLIPS = { play: [[4, 4.4]], next: [[19.5, .3], [22.5, 4], [27.5, 10.9]] }
+export const clipAt = (id, t) => { const [a, from] = CLIPS[id].findLast(([a]) => t >= a) ?? CLIPS[id][0]; return from + Math.max(0, t - a) }
+/** 찍은 화면의 시각이 영상에서 언제인지. 잘려 나간 곳이면 null */
+export const filmAt = (id, c) => { const l = CLIPS[id]; for (const [i, [a, from]] of l.entries()) { const t = a + c - from; if (t >= a && t < (l[i + 1]?.[0] ?? until(id))) return t } return null }
 // [시작, 걸리는 시간, 가운데 x, 가운데 y, 배율]
 export const CAMS = {
-  play: [[0, .01, 195, 390, 2.15], [1.3, 1.1, 215, 430, 2.5], [2.8, .9, 195, 330, 2.1], [5.1, .9, 225, 600, 2.5], [7.6, .7, 235, 640, 2.8], [9.3, .8, 165, 560, 2.5], [11.7, .6, 150, 570, 2.75], [13.4, .7, 225, 570, 2.4], [15.9, .5, 195, 430, 2.2], [17.6, .7, 195, 462, 2.3]],
-  weekly: [[28, .01, 195, 330, 2.4], [29.6, 1.2, 195, 760, 2.4]],
-  q: [[32, .01, 195, 330, 2.4], [32.4, .85, 215, 590, 2.6]],
+  play: [[4, .01, 195, 330, 2.1], [4.7, .9, 225, 600, 2.5], [7.3, .7, 235, 640, 2.8], [9, .8, 165, 560, 2.5], [11.4, .6, 150, 570, 2.75], [13.1, .7, 225, 570, 2.4], [15.6, .5, 195, 430, 2.2], [17.2, .7, 195, 462, 2.3]],
+  next: [[19.5, .01, 195, 292, 2.0], [22, .7, 195, 590, 2.1], [23.2, .6, 195, 330, 2.1], [24.1, .7, 225, 585, 2.5], [26.2, .5, 235, 590, 2.8], [27.5, .5, 195, 345, 2.4]],
+  weekly: [[35, .01, 195, 330, 2.4], [35.9, 1, 195, 760, 2.4]],
 }
 export const TAPS = [
-  { scene: 'play', name: '테마', z: 2.5 }, { scene: 'play', name: '첫 딱지', z: 2.5 }, { scene: 'play', name: '둘째 딱지', z: 2.4 }, { scene: 'play', name: '셋째 딱지', z: 2.4 },
-  { scene: 'q', at: 33.35, x: 180, y: 560, z: 2.6 },
+  { scene: 'play', name: '첫 딱지', z: 2.5 }, { scene: 'play', name: '둘째 딱지', z: 2.5 }, { scene: 'play', name: '셋째 딱지', z: 2.4 },
+  { scene: 'next', name: '다르게', z: 2.1 }, { scene: 'next', name: '다시 고른 딱지', z: 2.5 },
 ]
 export const LINES = [
-  { scene: 'play', at: .1, to: 2.3, html: 'AI들은<br><b>뭐라고 답했을까?</b>' },
-  { scene: 'play', at: 2.4, to: 4.5, html: '좋아하는<br><b>이야기</b>를 고르고' },
-  { scene: 'play', at: 4.6, to: 6.5, html: 'AI가 말했을<br><b>이름</b>을 골라요' },
-  { scene: 'play', at: 6.6, to: 7.9, html: '로봇 다섯도<br><b>「오징어 게임」</b>' },
-  { scene: 'play', at: 7.95, to: 10, html: '몰리면<br>나눠서 <b>1점</b>', punch: true },
-  { scene: 'play', at: 10.1, to: 11.95, html: '아무도 안 고른<br><b>「우영우」</b>는?' },
-  { scene: 'play', at: 12, to: 14, html: '혼자서<br><b>2배, 6점!</b>', punch: true },
-  { scene: 'play', at: 14.1, to: 16.1, html: '한 장 더?<br><b>꽝이면 0점</b>' },
-  { scene: 'play', at: 16.2, to: 18, html: '끝까지 성공!<br><b>보너스 +3</b>', punch: true },
-  { scene: 'play', at: 18.3, to: 22.5, html: 'AI의<br><b>진짜 대답</b>이에요<small>GenRank.com이 매주 AI에게 물은 답</small>' },
-  { scene: 'friend', at: 22.3, to: 24.6, html: '링크 하나로<br><b>도전장</b>' },
-  { scene: 'friend', at: 24.7, to: 28.5, html: '서로 고른 걸<br><b>나란히</b> 봐요' },
-  { scene: 'weekly', at: 28.3, to: 32.5, html: '<span class="big">31%</span><small>일주일 만에 AI의 첫 대답이<br>이만큼 달라졌어요</small>', count: true },
-  { scene: 'q', at: 32.3, to: 36.5, html: '이름마다<br><b>GenRank 원문</b>' },
+  { scene: 'play', at: 4.1, to: 5.7, html: 'AI가 말했을<br><b>이름</b>을 골라요' },
+  { scene: 'play', at: 5.8, to: 7.6, html: '나도 로봇도<br><b>「오징어 게임」</b>' },
+  { scene: 'play', at: 7.7, to: 9.8, html: '몰리면<br>나눠서 <b>1점</b>', punch: true },
+  { scene: 'play', at: 9.9, to: 11.7, html: '아무도 안 고른<br><b>「우영우」</b>는?' },
+  { scene: 'play', at: 11.8, to: 13.9, html: '혼자면<br><b>2배, 6점!</b>', punch: true },
+  { scene: 'play', at: 14, to: 15.9, html: '한 장 더?<br><b>꽝이면 0점</b>' },
+  { scene: 'play', at: 16, to: 17.1, html: '끝까지 성공!<br><b>보너스 +3</b>', punch: true },
+  { scene: 'play', at: 17.2, to: 19.9, html: 'AI의<br><b>진짜 대답</b>이에요<small>GenRank.com이 매주 AI에게 물은 답</small>' },
+  { scene: 'next', at: 19.7, to: 22.3, html: '아깝다,<br><b>2등!</b><small>목표를 이루면 스티커도 받아요</small>', punch: true },
+  { scene: 'next', at: 22.4, to: 24.7, html: '아까운 판만<br><b>다르게</b> 골라 보기' },
+  { scene: 'next', at: 24.8, to: 26.5, html: '이번엔<br>아무도 없는 곳' },
+  { scene: 'next', at: 26.6, to: 28, html: '2점이<br><b>12점!</b>', punch: true },
+  { scene: 'next', at: 28.1, to: 31.4, html: '2등이 아니라<br><b>1등!</b><small>한 판만 달랐다면</small>', punch: true },
+  { scene: 'friend', at: 31.2, to: 33.2, html: '링크 하나로<br><b>도전장</b>' },
+  { scene: 'friend', at: 33.3, to: 35.4, html: '서로 고른 걸<br><b>나란히</b> 봐요' },
+  { scene: 'weekly', at: 35.2, to: 38.4, html: '<span class="big">31%</span><small>일주일 만에 AI의 첫 대답이<br>이만큼 달라졌어요</small>', count: true },
 ]

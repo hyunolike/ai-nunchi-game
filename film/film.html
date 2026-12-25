@@ -3,7 +3,7 @@
 @font-face{font-family:G;src:url(/assets/fonts/Galmuri11-Bold.ttf)}
 *{box-sizing:border-box;margin:0}html,body{width:1920px;height:1080px;overflow:hidden;background:#4a2c22;font-family:G;color:#fff4dc;word-break:keep-all}
 .scene{position:absolute;inset:0;overflow:hidden;background:#4a2c22 url(/public/art/shop.webp) center 12%/1920px auto;image-rendering:pixelated;will-change:transform}
-.scene:not(#end){background-image:linear-gradient(90deg,#3b211cd9 25%,#3b211c00 60%),url(/public/art/shop.webp);background-size:auto,1920px auto;background-position:0 0,center 12%}
+.scene:not(#end,#hook){background-image:linear-gradient(90deg,#3b211cd9 25%,#3b211c00 60%),url(/public/art/shop.webp);background-size:auto,1920px auto;background-position:0 0,center 12%}
 .cam{position:absolute;left:0;top:0;transform-origin:0 0;-webkit-mask-image:linear-gradient(90deg,#0000 0,#000 3%,#000 97%,#0000)}
 .cam img{display:block;width:390px;image-rendering:auto}
 .say{position:absolute;left:104px;width:760px;top:540px;font:96px/1.28 G;letter-spacing:0;text-shadow:0 8px 0 #2a1713,8px 0 0 #2a1713,-8px 0 0 #2a1713,0 -8px 0 #2a1713;transform-origin:0 50%;white-space:nowrap}
@@ -13,37 +13,42 @@
 .ring{position:absolute;width:70px;height:70px;margin:-35px;border:8px solid #fff4dc;background:#d2483c99;box-shadow:0 0 0 3px #2a2522,0 6px 14px #0007;opacity:0}
 .bubble{position:absolute;padding:10px 20px;border:24px solid;border-image:url(/public/art/btn.webp) 16 fill/24px stretch;color:#2a2522;font:46px/1.42 G;box-shadow:0 12px 28px #0006;white-space:nowrap}
 .bubble u{color:#1f5a50}
-.link{position:absolute;left:104px;top:690px;padding:20px 30px;background:#fbe9c3;color:#1f5a50;font:44px/1.3 G;box-shadow:0 8px 20px #0005;white-space:nowrap}
 .phone{position:absolute;overflow:hidden;box-shadow:0 0 0 12px #3b211c,0 16px 0 12px #2a1713}
 .phone img{display:block;width:100%;image-rendering:auto}
+#hook .ask{position:absolute;left:190px;right:190px;top:84px;height:300px;padding-top:14px;border:32px solid;border-image:url(/public/art/board.webp) 16 fill/32px stretch;text-align:center}#hook .ask small{display:block;color:#a9d6c4;font:40px/1.3 G}#hook .ask p{margin-top:16px;font:72px/1.4 G;white-space:nowrap}#hook .ask b{color:#ffd05a}
+#hook ul{position:absolute;left:60px;right:60px;top:420px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;padding:0;list-style:none;text-align:center}#hook li{height:560px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}#hook li img{height:272px}#hook li span{margin-top:14px;font:36px/1.2 G;text-shadow:0 4px 0 #2a1713}
+#hook li em{margin-bottom:22px;padding:12px 6px;width:288px;border:16px solid;border-image:url(/public/art/paper.webp) 16 fill/16px stretch;color:#3b211c;font:normal 44px/1.2 G;white-space:nowrap}#hook li.same em{border-image-source:url(/public/art/btn.webp)}
 #end{text-align:center}#end .crew{position:absolute;left:0;right:0;top:118px;height:250px;display:flex;align-items:flex-end;justify-content:center;gap:26px}#end .crew img{height:204px;margin:0 -24px}#end .crew .cat{height:258px;margin:0 -20px}
 #end .sheet{position:absolute;left:330px;right:330px;top:366px;height:560px;border:32px solid;border-image:url(/public/art/paper.webp) 16 fill/32px stretch;color:#3b211c}
 #end h1{padding-top:44px;font:156px/1 G;color:#b8322c;letter-spacing:-.02em;text-shadow:12px 12px 0 #e3c792}
 #end p{margin-top:32px;font:56px/1.3 G}#end .url{display:inline-block;margin-top:36px;padding:16px 44px;background:#d2483c;color:#fff3cf;font:48px/1.3 G;box-shadow:0 0 0 8px #3b211c}
 </style>
 <div class="scene" id="end"><div class="crew"></div><div class="sheet"><h1>AI 눈치게임</h1><p>AI보다 눈치 빠른 사람?</p><span class="url">ai-nunchi-game.hyunolike.dev</span></div><p class="src" style="left:0;right:0;margin:0">AI 답변 측정 주 2026-12-20, 출처 GenRank.com</p></div>
-<div class="scene" id="friend"><div class="phone" id="mine"><img src="/film/work/v3/result.png"></div><div class="phone" id="yours"><img src="/film/work/v3/friend.png"></div><div class="bubble">AI 로봇 6명과 겨뤄 1등, 27점!<br>나는 「AI보다 눈치 빠른 사람」.<br>이길 수 있어?<br><u>도전장 열기</u></div></div>
-<div class="scene" id="q"><div class="cam"><img src="/film/work/v3/q.png"></div><div class="link">genrank.com/ko-kr/e/오징어-게임</div><p class="src">AI 답변 측정 주 2026-12-20, 출처 GenRank.com</p></div>
+<div class="scene" id="friend"><div class="phone" id="mine"><img src="/film/work/v3/result.png"></div><div class="phone" id="yours"><img src="/film/work/v3/friend.png"></div><div class="bubble">AI 로봇 6명과 겨뤄 2등, 15점!<br>나는 「눈치 백 단」.<br>이길 수 있어?<br><u>도전장 열기</u></div></div>
 <div class="scene" id="weekly"><div class="cam"><img src="/film/work/v3/weekly.png"></div><p class="src">답변 원문으로 확인한 379번 중 117번, 12/13 주와 12/20 주 비교<br>출처 GenRank.com, 자체 집계</p></div>
-<div class="scene" id="play"><div class="cam"><img id="clip"></div><p class="src">실제 게임 화면<br>AI 답변 측정 주 2026-12-20, 출처 GenRank.com</p></div>
+<div class="scene" id="next"><div class="cam"><img class="clip"></div><p class="src">실제 게임 화면<br>AI 답변 측정 주 2026-12-20, 출처 GenRank.com</p></div>
+<div class="scene" id="play"><div class="cam"><img class="clip"></div><p class="src">실제 게임 화면<br>AI 답변 측정 주 2026-12-20, 출처 GenRank.com</p></div>
+<div class="scene" id="hook"><div class="ask"><small></small><p></p></div><ul></ul><p class="src">AI 답변 측정 주 2026-12-20, 출처 GenRank.com</p></div>
 <div id="tips"></div>
 <script type="module">
-import { SHIFT, LENGTH, CAMS, LINES, TAPS, SCENES, at } from '/film/edit.js'
+import { LENGTH, CAMS, LINES, TAPS, SCENES, CLIPS, at, clipAt, filmAt } from '/film/edit.js'
 const $ = s => document.querySelector(s), clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x))
 const out = x => 1 - (1 - x) ** 4, io = x => x < .5 ? 8 * x ** 4 : 1 - (-2 * x + 2) ** 4 / 2
 const back = x => { const c = 1.9; return 1 + (c + 1) * (x - 1) ** 3 + c * (x - 1) ** 2 }
 const span = (t, a, d) => clamp((t - a) / d)
 $('.crew').innerHTML = [0, 1, 2].map(i => `<img src="/public/art/robot-${i}.webp">`).join('') + '<img class="cat" src="/public/art/cat-happy.webp">' + [3, 4, 5].map(i => `<img src="/public/art/robot-${i}.webp">`).join('')
-for (const x of SCENES.slice(0, -1)) $(`#${x.id}`).insertAdjacentHTML('beforeend', '<p class="name">AI 눈치게임</p>')
+// 도입: 실제로 그 AI들이 가장 먼저 말한 이름
+$('#hook ul').innerHTML = [['Claude', '오징어 게임'], ['Gemini', '오징어 게임'], ['GPT-6', '오징어 게임'], ['구글', '오징어 게임'], ['네이버', '오징어 게임'], ['브리핑', '무빙']].map(([n, a], i) => `<li><em>${a}</em><img src="/public/art/robot-${i}.webp"><span>${n}</span></li>`).join('')
+for (const x of SCENES.slice(1, -1)) $(`#${x.id}`).insertAdjacentHTML('beforeend', '<p class="name">AI 눈치게임</p>')
 for (const l of LINES) { l.el = document.createElement('div'); l.el.className = 'say'; l.el.innerHTML = l.html; $(`#${l.scene}`).append(l.el) }
-for (const p of TAPS) { const m = window.MARKS.find(m => m.name === p.name); if (m) Object.assign(p, { at: m.at + SHIFT, x: m.tap.x, y: m.tap.y }) }
+for (const p of TAPS) { const m = window.MARKS[p.scene].find(m => m.name === p.name); Object.assign(p, { at: filmAt(p.scene, m.at), x: m.tap.x, y: m.tap.y }) }
 for (const p of TAPS) { p.el = document.createElement('i'); p.el.className = 'ring'; $(`#${p.scene} .cam`).append(p.el) }
 // 뜯긴 종이처럼 들쭉날쭉한 가장자리
 let s = 5; const r = () => (s = (s * 16807) % 2147483647) / 2147483647
 const jag = [...Array.from({ length: 41 }, (_, i) => `${i * 2.5}% ${r() * 1.6}%`), ...Array.from({ length: 24 }, (_, i) => `${100 - r() * .9}% ${i * 100 / 24}%`), ...Array.from({ length: 41 }, (_, i) => `${100 - i * 2.5}% ${100 - r() * 1.6}%`), ...Array.from({ length: 24 }, (_, i) => `${r() * .9}% ${100 - i * 100 / 24}%`)].join(',')
 const cam = (key, t) => { const list = CAMS[key]; let c = list[0]; for (const n of list) if (t >= n[0]) { const p = io(span(t, n[0], n[1])); c = [0, 0, ...[2, 3, 4].map(i => c[i] + (n[i] - c[i]) * p)] } return c }
-const urls = n => `/film/work/v3/play/${String(n).padStart(5, '0')}.jpg`
-let last = -1
+const urls = (id, n) => `/film/work/v3/${id}/${String(n).padStart(5, '0')}.jpg`
+const last = {}, set = (el, html) => { if (el.innerHTML !== html) el.innerHTML = html }
 window.render = async t => {
   const now = SCENES.findLastIndex(x => t >= x.at)
   SCENES.forEach((x, i) => {
@@ -65,19 +70,32 @@ window.render = async t => {
     if (l.count) l.el.querySelector('.big').textContent = Math.round(31 * out(span(t, l.at, .95))) + '%'
   }
   for (const p of TAPS) { const d = t - p.at, o = d < -.35 || d > .4 ? 0 : d < 0 ? span(d, -.35, .2) : 1 - d / .4; p.el.style.opacity = o; p.el.style.left = p.x + 'px'; p.el.style.top = p.y + 'px'; p.el.style.transform = `scale(${(d < 0 ? 1 - .25 * span(d, -.15, .15) : .75 + d * 2.6) / p.z})` }
-  const k = $('#q .link'), kp = back(span(t, at('q') + 1.6, .36)); k.style.opacity = span(t, at('q') + 1.6, .1); k.style.transform = `translateY(${(1 - kp) * 60}px)`
+  // 도입: 로봇이 차례로 대답하고, 같은 답끼리 노랗게 바뀐다.
+  if (t < 4.5) {
+    const turn = t >= 2.75
+    set($('#hook .ask small'), turn ? '다섯이 똑같이 「오징어 게임」' : 'AI 6곳에 똑같이 물었어요'); set($('#hook .ask p'), turn ? '정답? <b>여기선 손해예요!</b>' : '글로벌하게 가장 인기 있는 K-드라마는?')
+    $('#hook .ask').style.transform = `scale(${.9 + .1 * back(span(t, turn ? 2.75 : 0, .34))})`
+    document.querySelectorAll('#hook li').forEach((li, i) => {
+      const [em, img] = li.children, p = t - .75 - i * .25, hop = Math.sin(clamp(p / .3) * Math.PI) * 34, all = turn && i < 5 ? Math.sin(clamp((t - 2.75 - i * .05) / .32) * Math.PI) * 44 : 0
+      li.classList.toggle('same', turn && i < 5); em.style.opacity = p < 0 ? 0 : 1; em.style.transform = `translateY(${-all * .4}px) scale(${back(clamp(p / .28))})`
+      const c = p > 0 && p < .5 || all > 4 ? '-up' : ''; if (img.dataset.c !== c) { img.dataset.c = c; img.src = `/public/art/robot-${i}${c}.webp` } img.style.transform = `translateY(${-hop - all}px)`
+    })
+  }
   // 도전장: 내 결과에서 말풍선이 날아가 친구의 화면을 연다.
   const f = t - at('friend'), mine = $('#mine'), yours = $('#yours'), bub = $('#friend .bubble')
-  const go = io(span(f, 1.75, .6)), land = back(span(f, 2.15, .5))
+  const go = io(span(f, 1.35, .5)), land = back(span(f, 1.7, .45))
   mine.style.cssText = `left:${1140 - go * 330}px;top:${90 + (1 - out(span(f, 0, .5))) * 90}px;width:440px;height:900px;transform:rotate(${-2 - go * 3}deg) scale(${1 - go * .1})`
-  yours.style.cssText = `left:1390px;top:90px;width:440px;height:900px;transform:translateX(${(1 - land) * 640}px) rotate(${2.5 * land}deg);opacity:${f > 2.1 ? 1 : 0}`
-  const pop = back(span(f, 1.0, .34)), fly = io(span(f, 1.75, .75)); bub.style.opacity = f < 1 ? 0 : 1 - span(f, 2.38, .14)
+  yours.style.cssText = `left:1390px;top:90px;width:440px;height:900px;transform:translateX(${(1 - land) * 640}px) rotate(${2.5 * land}deg);opacity:${f > 1.65 ? 1 : 0}`
+  const pop = back(span(f, .6, .34)), fly = io(span(f, 1.35, .6)); bub.style.opacity = f < .6 ? 0 : 1 - span(f, 1.85, .12)
   bub.style.left = 960 + fly * 420 + 'px'; bub.style.top = 640 - Math.sin(fly * Math.PI) * 260 - fly * 120 + 'px'; bub.style.transform = `scale(${pop * (1 - fly * .55)}) rotate(${-4 + fly * 12}deg)`
   // 끝 화면
   const e = t - SCENES.at(-1).at
   document.querySelectorAll('#end .crew img').forEach((im, i) => { const p = span(e, .12 + i * .06, .42), y = Math.sin(p * Math.PI) * 90; im.style.transform = `translateY(${(1 - p) * 330 - y}px)` })
-  const n = Math.min(+window.FRAMES - 1, Math.max(0, Math.round((t - SHIFT) * 60)))
-  if ($('#play').style.display !== 'none' && n !== last) { last = n; const im = $('#clip'); im.src = urls(n); await im.decode() }
+  for (const id of Object.keys(CLIPS)) {
+    const n = Math.min(window.FRAMES[id] - 1, Math.round(clipAt(id, t) * 60))
+    if ($(`#${id}`).style.display !== 'none' && n !== last[id]) { last[id] = n; const im = $(`#${id} .clip`); im.src = urls(id, n); await im.decode() }
+  }
+  await Promise.all([...document.querySelectorAll('#hook img')].map(i => i.decode().catch(() => {})))
 }
 await document.fonts.load('100px G', '가1%'); await document.fonts.load('40px G', '가1%')
 await Promise.all([...document.images].filter(i => i.src).map(i => i.decode()))
