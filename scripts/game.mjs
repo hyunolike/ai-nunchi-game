@@ -1,5 +1,4 @@
 // 한 주의 기록에서 게임 문제를 고른다. 같은 기록이면 언제나 같은 문제가 나온다.
-import { MODELS } from './snapshot.mjs'
 import { overlaps } from './names.mjs'
 
 const HITS = 6, DUDS = 2, MAX_NAME = 11
@@ -10,7 +9,8 @@ export const themed = pool => pool.filter(q => q.theme)
 /** 문제가 모자란 테마 */
 export const thin = questions => Object.entries(Object.groupBy(questions, q => q.theme)).filter(([, l]) => l.length < NEED).map(([t]) => t)
 
-export function makeGame(snap, pool) {
+export function makeGame(snap, pool, { long = MAX_NAME } = {}) {
+  const MODELS = snap.models.map(m => m.id)
   const questions = [], dropped = {}
   const drop = why => { dropped[why] = (dropped[why] ?? 0) + 1 }
   for (const { slug, category, theme } of pool) {
@@ -19,7 +19,7 @@ export function makeGame(snap, pool) {
     const lists = MODELS.map(id => q.answers[id]?.map(e => e.n) ?? null)
     const count = new Map(), first = new Map()
     for (const l of lists) l?.forEach((n, i) => { count.set(n, (count.get(n) ?? 0) + 1); first.set(n, Math.min(first.get(n) ?? 99, i)) })
-    const sorted = [...count].filter(([n]) => n.length >= 2 && n.length <= MAX_NAME).sort((a, b) => b[1] - a[1] || first.get(a[0]) - first.get(b[0]))
+    const sorted = [...count].filter(([n]) => n.length >= 2 && n.length <= long).sort((a, b) => b[1] - a[1] || first.get(a[0]) - first.get(b[0]))
     // 서로 품는 이름은 많이 나온 쪽만 남긴다.
     const top = sorted.filter(([n], i) => !sorted.slice(0, i).some(([m]) => overlaps(m, n)))
     // 별이 많은 것 셋, 적당한 것 둘, 한 곳만 말한 것 하나를 섞어 고를 거리를 만든다.

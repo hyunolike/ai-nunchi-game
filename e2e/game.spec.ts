@@ -467,3 +467,59 @@ for (const n of [3, 8, 13, 18]) test(`스티커 ${n}장의 고양이로도 작�
   await round(page)
   expect(errors).toEqual([])
 })
+
+test.describe('영어판', () => {
+  test.use({ locale: 'en-US' })
+  /** 언어를 바꾸는 링크 말고는 한글이 없어야 한다. */
+  const korean = (page: Page) => page.evaluate(() => { const c = document.body.cloneNode(true) as HTMLElement; c.querySelectorAll('[lang=ko], script').forEach(e => e.remove()); return (c.innerHTML.match(/[^<>"]*[가-힣][^<>"]*/g) ?? []) })
+  const turn = async (page: Page) => {
+    await page.locator('.cards button:enabled').first().tap()
+    await expect(act(page)).toHaveText(/Stop|Next|results/, { timeout: 15_000 })
+    await expect(act(page)).toBeEnabled({ timeout: 15_000 })
+    if (/Stop/.test((await act(page).textContent())!)) { await act(page).tap(); await expect(act(page)).toHaveText(/Next|results/, { timeout: 15_000 }) }
+  }
+  for (const [w, h, country] of [[360, 640, 'latin'], [390, 844, 'korea'], [360, 640, 'usa']] as const) test(`${w}×${h}에서 ${country}를 골라 끝까지 한글 없이 한다`, async ({ page }) => {
+    const errors = problems(page)
+    await page.setViewportSize({ width: w, height: h })
+    await page.goto('/en/')
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+    await expect(page.locator('.themes button')).toHaveCount(4)
+    for (const b of await page.locator('.themes button').all()) await expect(b).toBeInViewport({ ratio: 1 })
+    expect(await korean(page)).toEqual([])
+    expect(await wide(page)).toBeLessThanOrEqual(0)
+    await page.locator(`.themes [data-t=${country}]`).tap()
+    expect(await korean(page)).toEqual([])
+    await page.locator('#guide #go').tap()
+    for (let n = 0; n < 3; n++) {
+      await expect(act(page)).toBeInViewport({ ratio: 0.9 })
+      await turn(page)
+      await expect(page.locator('.recap a[href^="https://www.genrank.com/en-us/q/"]')).toHaveCount(1)
+      expect(await korean(page)).toEqual([])
+      expect(await wide(page)).toBeLessThanOrEqual(0)
+      await act(page).tap()
+    }
+    await expect(page.locator('.result')).toBeVisible()
+    expect(await korean(page)).toEqual([])
+    expect(await small(page)).toEqual([])
+    expect(await wide(page)).toBeLessThanOrEqual(0)
+    expect(errors).toEqual([])
+  })
+  test('도전장은 영어판으로 열리고, 한국어판의 기록과 섞이지 않는다', async ({ page }) => {
+    await page.addInitScript(() => { Object.defineProperty(navigator, 'share', { value: async (d: { url: string }) => { (window as never as { link: string }).link = d.url } }) })
+    await page.goto('/en/')
+    await page.locator('.themes [data-t=korea]').tap()
+    await page.locator('#guide #go').tap()
+    for (let n = 0; n < 3; n++) { await turn(page); await act(page).tap() }
+    await page.locator('#share').tap()
+    const link = await page.evaluate(() => (window as never as { link: string }).link)
+    expect(link).toContain('/en/?d=')
+    await page.goto(link)
+    await expect(page.locator('#start')).toHaveText('Accept the challenge')
+    await expect(page.locator('.rival')).toContainText('in Korea')
+    await page.locator('.lang').tap()
+    await expect(page.locator('html')).toHaveAttribute('lang', 'ko')
+    await expect(page.locator('.album')).toHaveCount(0)
+    await page.locator('.lang').tap()
+    await expect(page.locator('.album summary')).toContainText('My stickers')
+  })
+})

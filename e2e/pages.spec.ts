@@ -21,7 +21,7 @@ test('모든 페이지가 스크립트 없이 본문, 고유한 제목과 설명
     expect(pick(s, /rel="canonical" href="(.*?)"/)).toBe(SITE + u)
     const og = pick(s, /property="og:image" content="(.*?)"/).replace(SITE, '')
     expect(existsSync(`dist${og}`), og).toBe(true)
-    if (u !== '/') { const png = readFileSync(`dist${og}`); expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]) }
+    if (u !== '/' && u !== '/en/') { const png = readFileSync(`dist${og}`); expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]) }
     for (const [, json] of s.matchAll(/application\/ld\+json">(.*?)<\/script>/g)) expect(() => JSON.parse(json)).not.toThrow()
   }
   expect(titles.size).toBe(urls.length)
@@ -33,7 +33,7 @@ test('안쪽 링크는 모두 살아 있고, 데이터가 있는 페이지에는
     for (const [, to] of s.matchAll(/href="(\/[^"?#]*)/g)) expect(existsSync(`dist${to}${to.endsWith('/') ? 'index.html' : ''}`), `${u} → ${to}`).toBe(true)
     if (u.startsWith('/q/')) { expect(s).toContain(`https://www.genrank.com/ko-kr${u.slice(0, -1)}`); expect(s, u).toMatch(/ko-kr\/e\/[^"]+/); expect(s).toContain('측정 주:') }
     if (u.startsWith('/c/')) { expect(s).toContain(`https://www.genrank.com/ko-kr${u.slice(0, -1)}`); expect(s).toContain('측정 주:') }
-    for (const [, to] of s.matchAll(/href="(https:\/\/www\.genrank\.com[^"]*)/g)) expect(to).toMatch(/^https:\/\/www\.genrank\.com\/ko-kr(\/(q|c|e)\/[^/ ]+)?$/)
+    for (const [, to] of s.matchAll(/href="(https:\/\/www\.genrank\.com[^"]*)/g)) expect(to).toMatch(u === '/en/' ? /^https:\/\/www\.genrank\.com\/en-us(\/q\/[^/ ]+)?$/ : /^https:\/\/www\.genrank\.com\/ko-kr(\/(q|c|e)\/[^/ ]+)?$/)
   }
 })
 test('robots.txt와 sitemap이 이어지고, 배포 파일에 키나 원문 저장소가 없다', () => {

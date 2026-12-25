@@ -2,7 +2,7 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { focus, pairs, profiles, splits } from '../src/insight.ts'
-import { GUIDE } from '../src/guide.ts'
+import { GUIDE, GUIDE_EN } from '../src/guide.ts'
 import { pickSpot, spotBox } from '../src/spot.ts'
 import { josa } from '../src/words.ts'
 import { changed, pool, rowsOf, spots, weekly, weeks } from './facts.mjs'
@@ -220,15 +220,27 @@ page({
 const spot = pickSpot(spots(LATEST), playable)
 const home = readFileSync('dist/index.html', 'utf8'), slot = '<main id="app"></main>'
 if (!home.includes(slot)) throw new Error('dist/index.html에 게임 자리가 없습니다.')
-out('index.html', home.replace(slot, `<main id="app"><section class="home"><div class="sheet"><h1>AI 눈치게임</h1><p class="lead">AI들이 <b>뭐라고 답했을지</b> 맞히는 게임.<br>로봇과 안 겹치면 <b>점수 두 배!</b></p><p class="lead">${Object.values(pool.themes).map(esc).join(', ')} 가운데 하나를 골라 시작해요.</p></div>${spot ? spotBox(spot, LATEST) : ''}<div class="sheet"><div class="guide">${GUIDE}</div></div></section><footer>AI 답변 측정 주 ${LATEST} · 출처: ${ext(GENRANK, 'GenRank.com')}<nav aria-label="더 보기"><a href="/weekly/">이번 주 AI 분석</a><a href="/questions/">질문 모아 보기</a><a href="/about-data/">데이터와 계산식</a>${cats.map(c => `<a href="/c/${c.k}/">${esc(c.name)}</a>`).join('')}</nav></footer></main>`))
+// 쓰는 언어의 문제 묶음을 미리 받게 해서, 언어를 나누어도 첫 화면이 늦어지지 않게 한다.
+const packs = readdirSync('dist/assets').filter(f => /^data.*\.js$/.test(f)), packOf = en => { const f = packs.filter(f => /korea:/.test(readFileSync(`dist/assets/${f}`, 'utf8').slice(0, 400)) === en); if (f.length !== 1) throw new Error(`문제 묶음을 찾지 못했습니다: ${packs}`); return `<link rel="modulepreload" crossorigin href="/assets/${f[0]}">\n</head>` }
+const WORLD = JSON.parse(readFileSync('src/data.en.json', 'utf8')), worldSpot = pickSpot(WORLD.spots, new Set(WORLD.questions.map(x => x.slug)), new Set()), EN_US = 'https://www.genrank.com/en-us'
+const EN_TITLE = 'AI Nunchi Game: do you know K-pop better than AI?', EN_DESC = 'Six AIs were asked about K-pop, anime, Hollywood and reggaeton. Guess what they said, dodge the robots and score double. A free 2-minute browser game from Korea.'
+const swap = (html, pairs) => pairs.reduce((h, [a, b]) => { if (!h.match(a)) throw new Error(`영어판에서 바꿀 곳이 없습니다: ${a}`); return h.replace(a, () => b) }, html)
+out('en/index.html', swap(home, [
+  ['<html lang="ko">', '<html lang="en">'], [/<title>.*?<\/title>/, `<title>${EN_TITLE}</title>`], [/(?<=<meta name="description" content=").*?(?=">)/, EN_DESC],
+  [/(?<=<link rel="canonical" href=").*?(?=">)/, `${SITE}/en/`], ['ko_KR', 'en_US'], [/(?<=og:site_name" content=").*?(?=">)/, 'AI Nunchi Game'], [/(?<=og:title" content=").*?(?=">)/, EN_TITLE], [/(?<=og:description" content=").*?(?=">)/, EN_DESC],
+  [`${SITE}/og.jpg`, `${SITE}/og-en.jpg`], [/(?<=og:image:alt" content=").*?(?=">)/, 'Five robots crowd onto BTS for 1 point while a cat has TWICE all to itself for 10'], ['</head>', packOf(true)],
+  [slot, `<main id="app"><section class="home"><div class="sheet"><h1>AI Nunchi Game</h1><p class="lead">Guess <b>what AIs said</b><br>about K-pop, anime and more.<br>Dodge robots, <b>score double!</b></p><p class="lead">Pick a country to start: ${Object.values(WORLD.themes).map(esc).join(', ')}.</p></div>${worldSpot ? spotBox(worldSpot, WORLD.week, true) : ''}<div class="sheet"><div class="guide">${GUIDE_EN}</div></div><div class="sheet"><h2>Questions in the game</h2>${Object.entries(WORLD.themes).map(([k, name]) => `<h3>${esc(name)}</h3><ul>${WORLD.questions.filter(x => x.theme === k).map(x => `<li>${ext(`${EN_US}/q/${x.slug}`, esc(x.text))}</li>`).join('')}</ul>`).join('')}</div></section><footer>AI answers measured the week of ${WORLD.week} · Source: ${ext(EN_US, 'GenRank.com')}<nav aria-label="More"><a href="/" lang="ko" hreflang="ko">한국어</a></nav></footer></main>`],
+]))
+out('index.html', home.replace('</head>', () => packOf(false)).replace(slot, `<main id="app"><section class="home"><div class="sheet"><h1>AI 눈치게임</h1><p class="lead">AI들이 <b>뭐라고 답했을지</b> 맞히는 게임.<br>로봇과 안 겹치면 <b>점수 두 배!</b></p><p class="lead">${Object.values(pool.themes).map(esc).join(', ')} 가운데 하나를 골라 시작해요.</p></div>${spot ? spotBox(spot, LATEST) : ''}<div class="sheet"><div class="guide">${GUIDE}</div></div></section><footer>AI 답변 측정 주 ${LATEST} · 출처: ${ext(GENRANK, 'GenRank.com')}<nav aria-label="더 보기"><a href="/weekly/">이번 주 AI 분석</a><a href="/questions/">질문 모아 보기</a><a href="/about-data/">데이터와 계산식</a>${cats.map(c => `<a href="/c/${c.k}/">${esc(c.name)}</a>`).join('')}</nav></footer></main>`))
 
 // ── 나머지 파일 ──
 for (const f of readdirSync('data/games').filter(f => /^\d.*json$/.test(f))) { mkdirSync('dist/data', { recursive: true }); copyFileSync(`data/games/${f}`, `dist/data/${f}`) }
 for (const f of readdirSync('data/themes').filter(f => /^\d.*json$/.test(f))) copyFileSync(`data/themes/${f}`, `dist/data/t-${f}`)
+for (const w of WORLD.weeks) out(`data/en-${w}.json`, readFileSync('src/data.en.json', 'utf8'))
 out('data/version.json', JSON.stringify({ week: LATEST }) + '\n')
-out('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['/', ...pages].map(p => `<url><loc>${SITE}${p}</loc><lastmod>${/^\/weekly\/\d/.test(p) ? p.slice(8, 18) : LATEST}</lastmod></url>`).join('\n')}\n</urlset>\n`)
+out('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['/', '/en/', ...pages].map(p => `<url><loc>${SITE}${p}</loc><lastmod>${/^\/weekly\/\d/.test(p) ? p.slice(8, 18) : p === '/en/' ? WORLD.week : LATEST}</lastmod></url>`).join('\n')}\n</urlset>\n`)
 out('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`)
 mkdirSync('dist/og', { recursive: true })
 for (const c of cards) writeFileSync(`dist/og/${c.id}.png`, drawCard(c))
-for (const need of ['pages.css', 'art/robot-0.webp']) if (!existsSync(`dist/${need}`)) throw new Error(`dist/${need}이 없습니다.`)
+for (const need of ['pages.css', 'art/robot-0.webp', 'og-en.jpg']) if (!existsSync(`dist/${need}`)) throw new Error(`dist/${need}이 없습니다.`)
 console.log(`페이지 ${pages.length}개, 공유 그림 ${cards.length}장, 주 ${weeks.length}개`)

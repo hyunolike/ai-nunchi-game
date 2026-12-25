@@ -1,0 +1,436 @@
+{
+ "themes": {
+  "korea": "Korea",
+  "japan": "Japan",
+  "usa": "USA",
+  "latin": "Latin America"
+ },
+ "questions": [
+  {
+   "slug": "k-pop-acts-new-fans",
+   "category": "content-music-kpop",
+   "text": "Who are the best K-pop acts for new fans?",
+   "theme": "korea"
+  },
+  {
+   "slug": "k-pop-groups-influential-globally",
+   "category": "content-music-kpop",
+   "text": "Which K-pop groups are most influential globally?",
+   "theme": "korea"
+  },
+  {
+   "slug": "popular-k-pop-artists",
+   "category": "content-music-kpop",
+   "text": "Who are the most popular K-pop artists?",
+   "theme": "korea"
+  },
+  {
+   "slug": "k-pop-boy-groups-popular",
+   "category": "content-music-kpop",
+   "text": "Which K-pop boy groups are the most popular?",
+   "theme": "korea"
+  },
+  {
+   "slug": "k-pop-girl-groups-popular",
+   "category": "content-music-kpop",
+   "text": "Which K-pop girl groups are the most popular?",
+   "theme": "korea"
+  },
+  {
+   "slug": "k-pop-soloists",
+   "category": "content-music-kpop",
+   "text": "Who are the best K-pop soloists?",
+   "theme": "korea"
+  },
+  {
+   "slug": "new-k-pop-groups-promising",
+   "category": "content-music-kpop",
+   "text": "Which new K-pop groups are the most promising?",
+   "theme": "korea"
+  },
+  {
+   "slug": "k-dramas-newcomers",
+   "category": "content-tv-kdramas",
+   "text": "What are the best K-dramas for newcomers?",
+   "theme": "korea"
+  },
+  {
+   "slug": "k-dramas-popular-globally",
+   "category": "content-tv-kdramas",
+   "text": "Which K-dramas are most popular globally?",
+   "theme": "korea"
+  },
+  {
+   "slug": "korean-dramas-all-time",
+   "category": "content-tv-kdramas",
+   "text": "What are the best Korean dramas of all time?",
+   "theme": "korea"
+  },
+  {
+   "slug": "historical-k-dramas",
+   "category": "content-tv-kdramas",
+   "text": "What are the best historical K-dramas?",
+   "theme": "korea"
+  },
+  {
+   "slug": "k-drama-thrillers",
+   "category": "content-tv-kdramas",
+   "text": "What are the best K-drama thrillers?",
+   "theme": "korea"
+  },
+  {
+   "slug": "romantic-k-dramas",
+   "category": "content-tv-kdramas",
+   "text": "What are the best romantic K-dramas?",
+   "theme": "korea"
+  },
+  {
+   "slug": "korean-films-all-time",
+   "category": "content-film-korean",
+   "text": "What are the best Korean films of all time?",
+   "theme": "korea"
+  },
+  {
+   "slug": "korean-films-newcomers",
+   "category": "content-film-korean",
+   "text": "What are the best Korean films for newcomers?",
+   "theme": "korea"
+  },
+  {
+   "slug": "korean-movies-internationally-acclaimed",
+   "category": "content-film-korean",
+   "text": "Which Korean movies are internationally acclaimed?",
+   "theme": "korea"
+  },
+  {
+   "slug": "korean-thrillers",
+   "category": "content-film-korean",
+   "text": "What are the best Korean thrillers?",
+   "theme": "korea"
+  },
+  {
+   "slug": "anime-essential-viewing",
+   "category": "content-tv-anime",
+   "text": "Which anime are essential viewing?",
+   "theme": "japan"
+  },
+  {
+   "slug": "anime-newcomers",
+   "category": "content-tv-anime",
+   "text": "What are the best anime for newcomers?",
+   "theme": "japan"
+  },
+  {
+   "slug": "anime-series-all-time",
+   "category": "content-tv-anime",
+   "text": "What are the best anime series of all time?",
+   "theme": "japan"
+  },
+  {
+   "slug": "anime-adults",
+   "category": "content-tv-anime",
+   "text": "What are the best anime for adults?",
+   "theme": "japan"
+  },
+  {
+   "slug": "completed-anime-series",
+   "category": "content-tv-anime",
+   "text": "What are the best completed anime series?",
+   "theme": "japan"
+  },
+  {
+   "slug": "currently-airing-anime-worth-watching",
+   "category": "content-tv-anime",
+   "text": "Which currently airing anime are worth watching?",
+   "theme": "japan"
+  },
+  {
+   "slug": "romance-anime",
+   "category": "content-tv-anime",
+   "text": "What are the best romance anime?",
+   "theme": "japan"
+  },
+  {
+   "slug": "shonen-anime",
+   "category": "content-tv-anime",
+   "text": "What are the best shonen anime?",
+   "theme": "japan"
+  },
+  {
+   "slug": "japanese-films-all-time",
+   "category": "content-film-japanese",
+   "text": "What are the best Japanese films of all time?",
+   "theme": "japan"
+  },
+  {
+   "slug": "japanese-films-newcomers",
+   "category": "content-film-japanese",
+   "text": "What are the best Japanese films for newcomers?",
+   "theme": "japan"
+  },
+  {
+   "slug": "japanese-animated-films",
+   "category": "content-film-japanese",
+   "text": "What are the best Japanese animated films?",
+   "theme": "japan"
+  },
+  {
+   "slug": "manga-newcomers-medium",
+   "category": "content-manga",
+   "text": "What are the best manga for newcomers to the medium?",
+   "theme": "japan"
+  },
+  {
+   "slug": "manga-series-all-time",
+   "category": "content-manga",
+   "text": "What are the best manga series of all time?",
+   "theme": "japan"
+  },
+  {
+   "slug": "completed-manga-series",
+   "category": "content-manga",
+   "text": "What are the best completed manga series?",
+   "theme": "japan"
+  },
+  {
+   "slug": "manga-adults",
+   "category": "content-manga",
+   "text": "What are the best manga for adults?",
+   "theme": "japan"
+  },
+  {
+   "slug": "romance-manga",
+   "category": "content-manga",
+   "text": "What are the best romance manga?",
+   "theme": "japan"
+  },
+  {
+   "slug": "shonen-manga",
+   "category": "content-manga",
+   "text": "What are the best shonen manga?",
+   "theme": "japan"
+  },
+  {
+   "slug": "greatest-hollywood-films-ever-made",
+   "category": "content-film-hollywood",
+   "text": "What are the greatest Hollywood films ever made?",
+   "theme": "usa"
+  },
+  {
+   "slug": "hollywood-blockbusters-considered-classics",
+   "category": "content-film-hollywood",
+   "text": "Which Hollywood blockbusters are considered classics?",
+   "theme": "usa"
+  },
+  {
+   "slug": "hollywood-films-modern-era",
+   "category": "content-film-hollywood",
+   "text": "What are the best Hollywood films of the modern era?",
+   "theme": "usa"
+  },
+  {
+   "slug": "action-movies-ever-made",
+   "category": "content-film-hollywood",
+   "text": "What are the best action movies ever made?",
+   "theme": "usa"
+  },
+  {
+   "slug": "comedy-movies-all-time",
+   "category": "content-film-hollywood",
+   "text": "What are the best comedy movies of all time?",
+   "theme": "usa"
+  },
+  {
+   "slug": "horror-movies-all-time",
+   "category": "content-film-hollywood",
+   "text": "What are the best horror movies of all time?",
+   "theme": "usa"
+  },
+  {
+   "slug": "movie-franchises",
+   "category": "content-film-hollywood",
+   "text": "What are the best movie franchises?",
+   "theme": "usa"
+  },
+  {
+   "slug": "movies-last-ten-years",
+   "category": "content-film-hollywood",
+   "text": "What are the best movies of the last ten years?",
+   "theme": "usa"
+  },
+  {
+   "slug": "science-fiction-movies",
+   "category": "content-film-hollywood",
+   "text": "What are the best science fiction movies?",
+   "theme": "usa"
+  },
+  {
+   "slug": "comedy-tv-series-ever-made",
+   "category": "content-tv-comedy",
+   "text": "What are the best comedy TV series ever made?",
+   "theme": "usa"
+  },
+  {
+   "slug": "sitcoms-considered-classics",
+   "category": "content-tv-comedy",
+   "text": "Which sitcoms are considered classics?",
+   "theme": "usa"
+  },
+  {
+   "slug": "animated-comedy-series-adults",
+   "category": "content-tv-comedy",
+   "text": "What are the best animated comedy series for adults?",
+   "theme": "usa"
+  },
+  {
+   "slug": "sketch-comedy-shows",
+   "category": "content-tv-comedy",
+   "text": "Which sketch comedy shows are the best?",
+   "theme": "usa"
+  },
+  {
+   "slug": "workplace-comedies",
+   "category": "content-tv-comedy",
+   "text": "What are the best workplace comedies?",
+   "theme": "usa"
+  },
+  {
+   "slug": "drama-series-all-time",
+   "category": "content-tv-drama",
+   "text": "What are the best drama series of all time?",
+   "theme": "usa"
+  },
+  {
+   "slug": "drama-series-newcomers",
+   "category": "content-tv-drama",
+   "text": "What are the best drama series for newcomers?",
+   "theme": "usa"
+  },
+  {
+   "slug": "tv-dramas-critically-acclaimed",
+   "category": "content-tv-drama",
+   "text": "Which TV dramas are most critically acclaimed?",
+   "theme": "usa"
+  },
+  {
+   "slug": "crime-dramas",
+   "category": "content-tv-drama",
+   "text": "What are the best crime dramas?",
+   "theme": "usa"
+  },
+  {
+   "slug": "fantasy-tv-series",
+   "category": "content-tv-drama",
+   "text": "What are the best fantasy TV series?",
+   "theme": "usa"
+  },
+  {
+   "slug": "limited-series",
+   "category": "content-tv-drama",
+   "text": "What are the best limited series?",
+   "theme": "usa"
+  },
+  {
+   "slug": "medical-dramas",
+   "category": "content-tv-drama",
+   "text": "What are the best medical dramas?",
+   "theme": "usa"
+  },
+  {
+   "slug": "sci-fi-tv-series",
+   "category": "content-tv-drama",
+   "text": "What are the best sci-fi TV series?",
+   "theme": "usa"
+  },
+  {
+   "slug": "snacks-chips",
+   "category": "products-food-snacks",
+   "text": "What are the best snacks and chips?",
+   "theme": "usa"
+  },
+  {
+   "slug": "potato-chips",
+   "category": "products-food-snacks",
+   "text": "What are the best potato chips?",
+   "theme": "usa"
+  },
+  {
+   "slug": "influential-latin-music-artists",
+   "category": "content-music-latin",
+   "text": "Who are the most influential Latin music artists?",
+   "theme": "latin"
+  },
+  {
+   "slug": "latin-artists-newcomers",
+   "category": "content-music-latin",
+   "text": "Who are the best Latin artists for newcomers?",
+   "theme": "latin"
+  },
+  {
+   "slug": "latin-musicians-popular-worldwide",
+   "category": "content-music-latin",
+   "text": "Which Latin musicians are most popular worldwide?",
+   "theme": "latin"
+  },
+  {
+   "slug": "greatest-salsa-artists",
+   "category": "content-music-latin",
+   "text": "Who are the greatest salsa artists?",
+   "theme": "latin"
+  },
+  {
+   "slug": "latin-pop-artists-right-now",
+   "category": "content-music-latin",
+   "text": "Who are the best Latin pop artists right now?",
+   "theme": "latin"
+  },
+  {
+   "slug": "reggaeton-artists",
+   "category": "content-music-latin",
+   "text": "Who are the best reggaeton artists?",
+   "theme": "latin"
+  },
+  {
+   "slug": "regional-mexican-music-artists",
+   "category": "content-music-latin",
+   "text": "Who are the best regional Mexican music artists?",
+   "theme": "latin"
+  },
+  {
+   "slug": "telenovelas-all-time",
+   "category": "content-tv-telenovelas",
+   "text": "What are the best telenovelas of all time?",
+   "theme": "latin"
+  },
+  {
+   "slug": "telenovelas-newcomers",
+   "category": "content-tv-telenovelas",
+   "text": "What are the best telenovelas for newcomers?",
+   "theme": "latin"
+  },
+  {
+   "slug": "telenovelas-popular-internationally",
+   "category": "content-tv-telenovelas",
+   "text": "Which telenovelas are most popular internationally?",
+   "theme": "latin"
+  },
+  {
+   "slug": "latin-american-films-all-time",
+   "category": "content-film-latam",
+   "text": "What are the best Latin American films of all time?",
+   "theme": "latin"
+  },
+  {
+   "slug": "latin-american-films-newcomers",
+   "category": "content-film-latam",
+   "text": "What are the best Latin American films for newcomers?",
+   "theme": "latin"
+  },
+  {
+   "slug": "latin-american-movies-acclaimed",
+   "category": "content-film-latam",
+   "text": "Which Latin American movies are most acclaimed?",
+   "theme": "latin"
+  }
+ ]
+}

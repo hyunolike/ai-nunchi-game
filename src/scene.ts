@@ -1,6 +1,7 @@
 import Phaser from 'phaser'
 import { Cat, Robot, type Face } from './actor'
 import { headFile } from './evolve'
+import { t } from './lang'
 import { AIS, colorOf } from './rules'
 
 export type Box = { x: number; y: number; w: number; h: number }
@@ -170,10 +171,14 @@ export class Board extends Phaser.Scene {
     const shrink = (from: number) => { let now = from; t.setFontSize(now); while (t.width > wide && now > 12) t.setFontSize(now -= 12); return now }
     const name = (t.getData('name') as string | undefined) ?? t.text
     t.setData('name', name).setText(name)
-    if (shrink(full) >= 14 * dpr || !fold || !name.includes(' ')) return
+    const size = shrink(full)
+    // 뒤집힌 딱지의 이름은 한 줄로 읽을 수 없을 만큼 길 때만 두 줄로 나눈다.
+    const tiny = !fold && size < 10 * dpr
+    if (size >= 14 * dpr || !(fold || tiny) || !name.includes(' ')) return
     const words = name.split(' '), cuts = words.slice(1).map((_, i) => [words.slice(0, i + 1).join(' '), words.slice(i + 1).join(' ')])
     t.setText(cuts.sort((a, b) => Math.max(...a.map(x => x.length)) - Math.max(...b.map(x => x.length)))[0]).setAlign('center')
-    shrink(Math.floor((16 * dpr) / 12) * 12)
+    shrink(Math.max(12, Math.floor(((tiny ? 12 : 16) * dpr) / 12) * 12))
+    if (tiny) t.setLineSpacing(-4 * dpr)
   }
 
   async deal(names: string[], boxes: Box[]) {
@@ -351,7 +356,7 @@ export class Board extends Phaser.Scene {
 
   private blank(v: View, size: number) {
     v.label.y = -v.size.h * 0.13
-    const word = this.text('꽝', size, BLUE).setY(v.size.h * 0.23).setAngle(-6)
+    const word = this.text(t('꽝', 'DUD'), size, BLUE).setY(v.size.h * 0.23).setAngle(-6)
     v.under.add(word)
     return word
   }

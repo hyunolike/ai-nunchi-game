@@ -4,6 +4,15 @@ const pic = (n: string) => `<img src="/art/${n}.webp" alt="">`
 export const SAMPLE = { stars: 4, crowd: 3, shared: 1, alone: 8 }
 const stars = pic('star').repeat(SAMPLE.stars)
 
+/** 영어판의 같은 안내 */
+export const GUIDE_EN = `<h2>How to play</h2>
+<ol>
+  <li><div class="see bots">${[0, 1, 2, 3, 4, 5].map(k => pic(`robot-${k}`)).join('')}</div><p><b>What did the AIs say?</b>Each robot picks what a real AI actually answered. Pick a name you think AIs said.</p></li>
+  <li><div class="see aims"><span><i class="c2">●</i>${pic('robot-1')}</span><span><i class="c2">●</i>${pic('robot-3')}</span><u>→</u><span class="mine"><i class="c1">▲</i>${pic('me')}</span></div><p><b>Dodge the robots</b>The color above a robot is the card color it will pick. Go where fewer are going.</p></li>
+  <li><div class="see pay"><div><span>${pic('robot-1')}${pic('me')}${pic('robot-3')}</span><em>${stars}</em><b>${SAMPLE.shared} pt</b></div><div class="won"><span>${pic('me')}</span><em>${stars}</em><b>${SAMPLE.alone} pts!</b></div></div><p><b>Share and split. Alone, double!</b>Stars show how many AIs said that name.</p></li>
+</ol>
+<p class="dud"><b>Watch out for duds!</b> Two names were said by no AI. Hit one and the round is worth 0. Pick up to three cards, or stop any time to keep your points.</p>`
+
 export const GUIDE = `<h2>이렇게 해요</h2>
 <ol>
   <li><div class="see bots">${[0, 1, 2, 3, 4, 5].map(k => pic(`robot-${k}`)).join('')}</div><p><b>AI가 뭐라고 답했을까?</b>로봇 여섯은 진짜 AI가 한 답대로 골라요. 나도 AI가 말했을 이름을 하나 골라요.</p></li>
@@ -16,13 +25,13 @@ const KEY = 'ai-nunchi.guide.v1'
 export const seen = (store?: Storage) => { try { return !!store?.getItem(KEY) } catch { return true } }
 
 /** 안내를 띄운다. start가 있으면 다 본 뒤 바로 게임을 시작한다. */
-export function showGuide(store: Storage | undefined, start?: () => void) {
+export function showGuide(store: Storage | undefined, start?: () => void, en = false) {
   document.querySelector('#guide')?.remove()
   const box = document.createElement('dialog')
   box.id = 'guide'
   box.className = 'guide'
-  box.setAttribute('aria-label', '게임 방법')
-  box.innerHTML = `${GUIDE}<button id="go" class="main" autofocus>${start ? '알겠어요, 시작!' : '알겠어요'}</button>`
+  box.setAttribute('aria-label', en ? 'How to play' : '게임 방법')
+  box.innerHTML = `${en ? GUIDE_EN : GUIDE}<button id="go" class="main" autofocus>${en ? (start ? "Got it, let's play!" : 'Got it') : start ? '알겠어요, 시작!' : '알겠어요'}</button>`
   document.body.append(box)
   box.onclose = () => box.remove()
   box.onclick = e => { if (e.target === box) box.close() }

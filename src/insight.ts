@@ -1,4 +1,5 @@
 import { AIS, TURNS, isDud, opened, play, points, type Round } from './rules.ts'
+import { t as L } from './lang.ts'
 
 /** AI마다 말한 이름을 말한 순서대로. 답이 없으면 null이다. */
 export type Said = (string[] | null)[]
@@ -67,9 +68,9 @@ export function profiles(rows: Row[]) {
 /** 여섯 곳 가운데 가장 두드러진 점 하나로 붙이는 별명 */
 export function trait(all: ReturnType<typeof profiles>, k: number) {
   const marks = [
-    { of: (p: typeof all[number]) => p.length, more: '수다쟁이', less: '할 말만 하는 로봇' },
-    { of: (p: typeof all[number]) => p.follow / Math.max(1, p.judged), more: '대세를 따르는 로봇', less: '첫마디가 남다른 로봇' },
-    { of: (p: typeof all[number]) => p.lone / Math.max(1, p.names), more: '혼자만 아는 이름이 많은 로봇', less: '다들 아는 이름을 대는 로봇' },
+    { of: (p: typeof all[number]) => p.length, more: L('수다쟁이', 'The chatterbox'), less: L('할 말만 하는 로봇', 'Straight to the point') },
+    { of: (p: typeof all[number]) => p.follow / Math.max(1, p.judged), more: L('대세를 따르는 로봇', 'Goes with the crowd'), less: L('첫마디가 남다른 로봇', 'Always a surprising opener') },
+    { of: (p: typeof all[number]) => p.lone / Math.max(1, p.names), more: L('혼자만 아는 이름이 많은 로봇', 'Knows names no one else does'), less: L('다들 아는 이름을 대는 로봇', 'Sticks to the famous names') },
   ].map(m => {
     const xs = all.map(m.of), mid = mean(xs), wide = Math.sqrt(mean(xs.map(x => (x - mid) ** 2))) || 1, z = (xs[k] - mid) / wide
     return { z: Math.abs(z), text: z > 0 ? m.more : m.less }

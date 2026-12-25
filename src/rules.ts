@@ -1,3 +1,5 @@
+import { t as L } from './lang.ts'
+
 export type Card = { name: string; ais: number[] }
 /** answers[k]는 AI k가 말한 브랜드 이름을 말한 순서대로 담는다. */
 /** said는 답변에 나온 전체 이름, links는 이름마다 GenRank 브랜드 페이지 주소다. */
@@ -143,10 +145,10 @@ export function twin(rounds: Round[]) {
 
 export function nickname(rounds: Round[]) {
   const place = rank(rounds), busts = rounds.filter(busted).length
-  if (busts === rounds.length) return '꽝 수집가'
-  if (place === 1) return 'AI보다 눈치 빠른 사람'
-  if (busts * 2 > rounds.length) return '한 장만 더 중독자'
-  return place <= 3 ? '눈치 백 단' : place <= 5 ? '눈치 수련생' : '로봇에게 당한 사람'
+  if (busts === rounds.length) return L('꽝 수집가', 'Dud Collector')
+  if (place === 1) return L('AI보다 눈치 빠른 사람', 'Sharper Than AI')
+  if (busts * 2 > rounds.length) return L('한 장만 더 중독자', 'One-More-Card Addict')
+  return place <= 3 ? L('눈치 백 단', 'Nunchi Master') : place <= 5 ? L('눈치 수련생', 'Nunchi Trainee') : L('로봇에게 당한 사람', 'Outplayed by Robots')
 }
 
 /**

@@ -4,10 +4,11 @@
   "type": "module",
   "scripts": {
     "dev": "vite --port 5180",
-    "build": "tsc --noEmit && node scripts/build-data.mjs --check && vite build && node scripts/build-pages.mjs",
+    "build": "tsc --noEmit && node scripts/build-data.mjs --check && node scripts/world.mjs --check && vite build && node scripts/build-pages.mjs",
     "preview": "vite preview --port 5180",
     "test": "vitest run",
     "data": "node scripts/build-data.mjs",
+    "world": "node --env-file-if-exists=.env scripts/world.mjs",
     "collect": "node --env-file-if-exists=.env scripts/collect.mjs",
     "e2e": "playwright test"
   },

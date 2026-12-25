@@ -20,7 +20,7 @@ if (mode === 'still') {
   await b.close()
 } else if (mode === 'thumb') {
   const b = await chromium.launch({ channel: 'chrome' })
-  for (const [path, query, h, scale] of [['film/poster.jpg', '', 1080, 1], ['public/og.jpg', '?og', 1008, .625]]) {
+  for (const [path, query, h, scale] of [['film/poster.jpg', '', 1080, 1], ['public/og.jpg', '?og', 1008, .625], ['public/og-en.jpg', '?og&en', 1008, .625]]) {
     const p = await b.newPage({ viewport: { width: 1920, height: h }, deviceScaleFactor: scale }); await p.goto(url.replace('film.html', 'thumb.html') + query); await p.waitForFunction(() => window.ready); await p.screenshot({ path, type: 'jpeg', quality: 92 })
   }
   await b.close()
