@@ -256,7 +256,7 @@ python3 -m venv film/work/venv && film/work/venv/bin/pip install numpy scipy
 pnpm build && pnpm vite preview --port 5183   # 다른 터미널에서 켜 두기
 node film/capture.mjs stills                  # 결과, 분석 화면 찍기
 node film/capture.mjs play 60                 # 첫 판을 한 장면씩 멈춰 가며 찍기
-node film/capture.mjs next 60                 # 2등 결과와 「다르게 골라 보기」로 뒤집는 장면 찍기
+node film/capture.mjs next 60                 # 2등 결과, 고양이 진화, 「다르게 골라 보기」로 뒤집는 장면 찍기
 node film/render.mjs thumb                    # 썸네일 film/poster.jpg와 링크 미리보기 public/og.jpg
 node film/render.mjs gif                      # docs/images/play.gif 만들기
 node film/render.mjs all                      # 음악을 만들고 합쳐 film/work/v3/film.mp4 저장

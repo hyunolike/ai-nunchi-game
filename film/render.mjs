@@ -32,9 +32,9 @@ if (mode === 'still') {
   const game = Object.keys(CLIPS).flatMap(id => metas[id].sound.map(e => ({ ...e, at: filmAt(id, e.at) })).filter(e => e.at !== null))
   const taps = TAPS.map(t => ({ kind: 'tap', at: filmAt(t.scene, metas[t.scene].marks.find(m => m.name === t.name).at) }))
   const pops = (from, gap, notes, gain = 1) => notes.map((m, i) => ({ kind: 'pop', at: from + i * gap, m, gain, pan: -.5 + i * .17 }))
-  const fx = [...game, ...taps, ...SCENES.slice(1).map(s => ({ kind: 'rip', at: s.at, length: .36, gain: 1.1, pan: 0 })), ...pops(.75, .25, [69, 71, 73, 76, 78, 66]), ...pops(2.75, .05, [81, 81, 81, 81, 81], .7),
+  const fx = [...game, ...taps, ...SCENES.slice(1).map(s => ({ kind: 'rip', at: s.at, length: .36, gain: 1.1, pan: 0 })), ...pops(.75, .25, [69, 71, 73, 76, 78, 66]), ...pops(23.15, .32, [69, 73, 76, 81, 85], .7), ...pops(2.75, .05, [81, 81, 81, 81, 81], .7),
     { kind: 'pop', at: F + .6, m: 78 }, { kind: 'swish', at: F + 1.35, length: .6, gain: 1.4 }, { kind: 'pop', at: F + 1.95, m: 85 }, ...pops(E + .45, .06, [69, 71, 73, 76, 78, 81, 85], .6)]
-  writeFileSync(`${W}/plan.json`, JSON.stringify({ length: LENGTH, ending: ENDING, levels: [[0, 1], [4, 2], [9.5, 1], [11.5, 3], [14, 1], [16, 3], [17.5, 2], [22, 1], [26.5, 3], [35, 2], [38, 3]], rests: [[2.5, 3], [7.2, 7.7], [11.3, 11.8], [26, 26.5]], fx }))
+  writeFileSync(`${W}/plan.json`, JSON.stringify({ length: LENGTH, ending: ENDING, levels: [[0, 1], [4, 2], [9.5, 1], [11.5, 3], [14, 1], [16, 3], [17.5, 2], [22, 1], [22.5, 3], [26, 1], [30, 3], [39, 2], [42, 3]], rests: [[2.5, 3], [7.2, 7.7], [11.3, 11.8], [22, 22.5], [29.5, 30]], fx }))
   execFileSync('film/work/venv/bin/python', ['film/music.py', `${W}/plan.json`, `${W}/film.wav`], { stdio: 'inherit' })
   if (mode === 'all') {
     const JOBS = 4, total = LENGTH * FPS, from = Date.now()

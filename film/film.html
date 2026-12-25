@@ -8,6 +8,7 @@
 .cam img{display:block;width:390px;image-rendering:auto}
 .say{position:absolute;left:104px;width:760px;top:540px;font:96px/1.28 G;letter-spacing:0;text-shadow:0 8px 0 #2a1713,8px 0 0 #2a1713,-8px 0 0 #2a1713,0 -8px 0 #2a1713;transform-origin:0 50%;white-space:nowrap}
 .say b{color:#ffd05a;font-weight:400}.say small{display:block;margin-top:24px;font:42px/1.45 G;letter-spacing:0;color:#f3e6cd}
+.cats{display:flex;align-items:flex-end;gap:2px;margin:34px 0 0 -14px}.cats img{height:138px;transform-origin:50% 100%}
 .big{font:330px/.95 G;color:#ffd05a;letter-spacing:-.03em}
 .name{position:absolute;left:104px;top:52px;font:46px/1 G;color:#ffd05a}.src{position:absolute;left:106px;bottom:44px;font:27px/1.45 G;color:#e8cfae}#end .src{margin:0;font:27px/1.4 G}
 .ring{position:absolute;width:70px;height:70px;margin:-35px;border:8px solid #fff4dc;background:#d2483c99;box-shadow:0 0 0 3px #2a2522,0 6px 14px #0007;opacity:0}
@@ -18,7 +19,7 @@
 #hook .ask{position:absolute;left:190px;right:190px;top:84px;height:300px;padding-top:14px;border:32px solid;border-image:url(/public/art/board.webp) 16 fill/32px stretch;text-align:center}#hook .ask small{display:block;color:#a9d6c4;font:40px/1.3 G}#hook .ask p{margin-top:16px;font:72px/1.4 G;white-space:nowrap}#hook .ask b{color:#ffd05a}
 #hook ul{position:absolute;left:60px;right:60px;top:420px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;padding:0;list-style:none;text-align:center}#hook li{height:560px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}#hook li img{height:272px}#hook li span{margin-top:14px;font:36px/1.2 G;text-shadow:0 4px 0 #2a1713}
 #hook li em{margin-bottom:22px;padding:12px 6px;width:288px;border:16px solid;border-image:url(/public/art/paper.webp) 16 fill/16px stretch;color:#3b211c;font:normal 44px/1.2 G;white-space:nowrap}#hook li.same em{border-image-source:url(/public/art/btn.webp)}
-#end{text-align:center}#end .crew{position:absolute;left:0;right:0;top:118px;height:250px;display:flex;align-items:flex-end;justify-content:center;gap:26px}#end .crew img{height:204px;margin:0 -24px}#end .crew .cat{height:258px;margin:0 -20px}
+#end{text-align:center}#end .crew{position:absolute;left:0;right:0;top:118px;height:250px;display:flex;align-items:flex-end;justify-content:center;gap:26px}#end .crew img{height:204px;margin:0 -24px}#end .crew .cat{height:284px;margin:0 -20px}
 #end .sheet{position:absolute;left:330px;right:330px;top:366px;height:560px;border:32px solid;border-image:url(/public/art/paper.webp) 16 fill/32px stretch;color:#3b211c}
 #end h1{padding-top:44px;font:156px/1 G;color:#b8322c;letter-spacing:-.02em;text-shadow:12px 12px 0 #e3c792}
 #end p{margin-top:32px;font:56px/1.3 G}#end .url{display:inline-block;margin-top:36px;padding:16px 44px;background:#d2483c;color:#fff3cf;font:48px/1.3 G;box-shadow:0 0 0 8px #3b211c}
@@ -36,11 +37,11 @@ const $ = s => document.querySelector(s), clamp = (x, a = 0, b = 1) => Math.min(
 const out = x => 1 - (1 - x) ** 4, io = x => x < .5 ? 8 * x ** 4 : 1 - (-2 * x + 2) ** 4 / 2
 const back = x => { const c = 1.9; return 1 + (c + 1) * (x - 1) ** 3 + c * (x - 1) ** 2 }
 const span = (t, a, d) => clamp((t - a) / d)
-$('.crew').innerHTML = [0, 1, 2].map(i => `<img src="/public/art/robot-${i}.webp">`).join('') + '<img class="cat" src="/public/art/cat-happy.webp">' + [3, 4, 5].map(i => `<img src="/public/art/robot-${i}.webp">`).join('')
+$('.crew').innerHTML = [0, 1, 2].map(i => `<img src="/public/art/robot-${i}.webp">`).join('') + '<img class="cat" src="/public/art/cat-4-happy.webp">' + [3, 4, 5].map(i => `<img src="/public/art/robot-${i}.webp">`).join('')
 // 도입: 실제로 그 AI들이 가장 먼저 말한 이름
 $('#hook ul').innerHTML = [['Claude', '오징어 게임'], ['Gemini', '오징어 게임'], ['GPT-6', '오징어 게임'], ['구글', '오징어 게임'], ['네이버', '오징어 게임'], ['브리핑', '무빙']].map(([n, a], i) => `<li><em>${a}</em><img src="/public/art/robot-${i}.webp"><span>${n}</span></li>`).join('')
 for (const x of SCENES.slice(1, -1)) $(`#${x.id}`).insertAdjacentHTML('beforeend', '<p class="name">AI 눈치게임</p>')
-for (const l of LINES) { l.el = document.createElement('div'); l.el.className = 'say'; l.el.innerHTML = l.html; $(`#${l.scene}`).append(l.el) }
+for (const l of LINES) { l.el = document.createElement('div'); l.el.className = 'say'; l.el.innerHTML = l.html + (l.cats ? `<div class="cats">${[0, 1, 2, 3, 4].map(k => `<img src="/public/art/cat-${k ? `${k}-` : ''}happy.webp">`).join('')}</div>` : ''); $(`#${l.scene}`).append(l.el) }
 for (const p of TAPS) { const m = window.MARKS[p.scene].find(m => m.name === p.name); Object.assign(p, { at: filmAt(p.scene, m.at), x: m.tap.x, y: m.tap.y }) }
 for (const p of TAPS) { p.el = document.createElement('i'); p.el.className = 'ring'; $(`#${p.scene} .cam`).append(p.el) }
 // 뜯긴 종이처럼 들쭉날쭉한 가장자리
@@ -67,6 +68,8 @@ window.render = async t => {
     const a = out(span(t, l.at, .32)), b = span(t, l.to - .16, .16)
     l.el.style.opacity = t < l.at || t >= l.to ? 0 : Math.min(1, span(t, l.at, .12)) * (1 - b)
     l.el.style.transform = `translate(${(1 - a) * -46}px,-50%) scale(${l.punch ? .8 + .2 * back(span(t, l.at, .34)) : 1})`
+    // 다섯 단계가 차례로 튀어나온다.
+    if (l.cats) l.el.querySelectorAll('.cats img').forEach((im, i) => { const p = span(t, l.at + .5 + i * .32, .34); im.style.opacity = p ? 1 : 0; im.style.transform = `translateY(${-Math.sin(p * Math.PI) * 40}px) scale(${back(p)})` })
     if (l.count) l.el.querySelector('.big').textContent = Math.round(31 * out(span(t, l.at, .95))) + '%'
   }
   for (const p of TAPS) { const d = t - p.at, o = d < -.35 || d > .4 ? 0 : d < 0 ? span(d, -.35, .2) : 1 - d / .4; p.el.style.opacity = o; p.el.style.left = p.x + 'px'; p.el.style.top = p.y + 'px'; p.el.style.transform = `scale(${(d < 0 ? 1 - .25 * span(d, -.15, .15) : .75 + d * 2.6) / p.z})` }

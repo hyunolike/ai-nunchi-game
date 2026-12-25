@@ -96,7 +96,10 @@ if (clip === 'play' || clip === 'next') {
   mark('복기'); await frames(5.6)
   } else {
   // 결과가 뜨는 순간부터, 아까운 판을 다르게 골라 비교를 보는 데까지
-  await page.evaluate(() => document.querySelector('#act').click()); mark('결과'); await frames(4.4)
+  await page.evaluate(() => document.querySelector('#act').click()); mark('결과')
+  // 새 스티커가 붙고 고양이가 자란 모습까지 찍는다.
+  for (let i = 0; i < 80 && !(await page.evaluate(() => !!document.querySelector('.evolve.done'))); i++) await frames(1 / 20)
+  mark('진화'); await frames(3.8)
   await tap('다르게', '#redo'); await page.waitForTimeout(400); await frames(2)
   await tap('다시 고른 딱지', { name: '인사이드 아웃' }); await frames(1); await idle(); mark('다시 고른 결과'); await frames(.7)
   await tap('멈추기', '#act'); await frames(.3)

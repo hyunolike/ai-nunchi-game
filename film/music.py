@@ -54,7 +54,7 @@ rests = plan.get('rests', [])
 quiet = lambda at: any(a - 1e-6 <= at < b - 1e-6 for a, b in rests)
 bars = int(np.ceil(plan['ending'] / 2))
 for b in range(bars):
-    c = b % 4
+    c = (b - bars) % 4  # 마지막 마디가 늘 제자리 화음으로 이어지게 뒤에서부터 센다.
     for beat, m in RIFF[c]:
         at = b*2 + beat*BEAT
         if at < plan['ending'] and not quiet(at) and level(at) >= 1: put('music', at, marimba(m, 0.9 if beat % 1 == 0 else 0.7), 0.15, -0.28)
