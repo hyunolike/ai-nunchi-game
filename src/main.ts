@@ -3,6 +3,7 @@ import { keep, keepTheme, load, shift, streak, themes, type Result } from './sav
 import { AI_NAMES, HOME, LATEST, OLD_WEEKS, SPOTS, THEMES, WEEKS, loadWeek, pageOf, type GameSet } from './data'
 import { bestLine, lesson, profiles, trait } from './insight'
 import { COLOR, MARK, esc, face, lessonText, link, recap, side, weekText } from './recap'
+import { pickSpot, spotBox } from './spot'
 import { josa } from './words'
 import { album, confetti, fresh, goal, podium, wireAlbum } from './album'
 import { sfx, wake } from './sfx'
@@ -45,6 +46,9 @@ let hurry = false, choosing = false, skip = false, settled = false
 let muted = false
 /** 답을 이미 본 문제를 다시 하는 중이면 스티커를 주지 않는다. */
 let again = false
+/** 가장 아까운 판만 다르게 골라 보는 중. was는 원래 게임이고, 기록은 바꾸지 않는다. */
+type Redo = { i: number; was: Round[]; them: Round[] | null; again: boolean; label: string }
+let redo: Redo | null = null
 let stage: Awaited<ReturnType<typeof mount>> | undefined
 
 // 첫 화면의 글꼴과 그림이 먼저 오도록 게임 엔진은 그다음에 받는다. 그 전에 시작을 누르면 바로 받는다.
@@ -132,7 +136,7 @@ function home() {
   const from = wanted(), dare = !!friend && invited.rival !== null, any = Object.keys(load(store)).length > 0
   const stuck = book(store), mine = Object.keys(stuck.got).length > 0
   // 오늘 풀 문제의 답을 미리 알려 주지 않는다.
-  const soon = new Set(IDS.flatMap(t => dailyRounds(pool(t), today, now.week, THEME_ROUNDS)).map(r => r.question.url)), spot = now === LATEST && any ? SPOTS.find(x => !soon.has(x.slug)) : undefined
+  const soon = new Set(IDS.flatMap(t => dailyRounds(pool(t), today, now.week, THEME_ROUNDS)).map(r => r.question.url ?? '')), spot = now === LATEST ? pickSpot(SPOTS, new Set(now.questions.map(q => q.url ?? '')), soon) : undefined
   app.innerHTML = `<section class="home">
     <div class="crew">${[0, 1, 2].map(face).join('')}${cat('bored')}${[3, 4, 5].map(face).join('')}</div>
     <div class="sheet">
@@ -146,7 +150,7 @@ function home() {
       ${any ? attendance() : ''}
       ${mine ? album(stuck) : ''}
     </div>
-    ${spot ? `<a class="spot" href="/q/${spot.slug}/"><small>이번 주에 발견했어요</small>${esc(spot.text)}</a>` : ''}
+    ${spot ? spotBox(spot, now.week) : ''}
     ${any ? '<p id="left"></p>' : ''}
   </section>${foot()}`
   wire()
@@ -156,17 +160,18 @@ function home() {
   if ($('#start')) $('#start').onclick = () => (dare ? duel() : practice(from!.theme!, from!.url))
 }
 
-async function begin(list: Round[], them: Round[] | null = null, repeat = false) {
+async function begin(list: Round[], them: Round[] | null = null, repeat = false, what: Redo | null = null) {
   wake()
   again = repeat
+  redo = what
   rounds = list
   theirs = them
-  at = 0
+  at = what?.i ?? 0
   peeked = null
   choosing = skip = settled = false
   stage?.game.destroy(true)
   stage = undefined
-  app.innerHTML = `<section class="play${newcomer() ? ' first' : ''}">
+  app.innerHTML = `<section class="play${newcomer() ? ' first' : ''}${redo ? ' redo' : ''}">
     <header><span id="step"></span><span id="place"></span><button id="peek">엿보기 1번</button><button id="mute" aria-pressed="false">소리 끄기</button></header>
     <p id="say" role="status"></p>
     <ol class="seats">${[-1, 0, 1, 2, 3, 4, 5].map(k => `<li${k < 0 ? ' class="me"' : ` title="${esc(set.names[k])}"`}><em class="aim"></em><b>0</b><span>${k < 0 ? '나' : esc(AI_NAMES[k])}</span><i>${k < 0 ? cat('bored') : face(k)}</i>${k < 0 ? '' : `<button class="peer" data-k="${k}" aria-label="${esc(set.names[k])} 살펴보기"></button>`}</li>`).join('')}</ol>
@@ -233,7 +238,7 @@ function cards() {
   app.querySelectorAll<HTMLElement>('.cards button').forEach((b, i) => feel(b, i))
   mood('bored')
   say(hintText())
-  banner(r.boost > 1 ? '마지막 판! 점수 2배' : `${at + 1}판`)
+  banner(redo ? '이번엔 다르게!' : r.boost > 1 ? '마지막 판! 점수 2배' : `${at + 1}판`)
   status()
   $('#question').focus({ preventScroll: true })
 }
@@ -251,7 +256,12 @@ function guide() {
   return newcomer() ? `AI가 말했을 이름을 골라 봐! 로봇 ${n}명은 ${['빨간', '노란', '파란', '초록'][most]}색을 고를 거래. 겹치면 나눠 가져.` : '로봇 머리 위에 노리는 색이 보이지? 덜 몰린 걸 골라 봐.'
 }
 
-const hintText = () => (rounds[at].turns.length ? more() : at === 0 ? guide() : rounds[at].boost > 1 ? '마지막 판! 점수가 모두 2배야.' : at === 1 && newcomer() ? '이제 위의 엿보기로 로봇 하나의 답을 한 번 훔쳐볼 수 있어!' : '새 판이야. 이번엔 어디로 몰릴까?')
+const hintText = () => (rounds[at].turns.length ? more() : redo ? before() : at === 0 ? guide() : rounds[at].boost > 1 ? '마지막 판! 점수가 모두 2배야.' : at === 1 && newcomer() ? '이제 위의 엿보기로 로봇 하나의 답을 한 번 훔쳐볼 수 있어!' : '새 판이야. 이번엔 어디로 몰릴까?')
+/** 처음에 골랐던 아까운 딱지를 짚어 준다. */
+function before() {
+  const r = redo!.was[redo!.i], me = r.question.cards[lesson(r, colorOf)!.me].name
+  return `아까는 「${me}」${josa(me, '을', '를')} 골랐어. 이번엔 다르게 골라 봐!`
+}
 /** 멈출지 고민할 때 필요한 정보: 남은 딱지와 그 안의 꽝 */
 function more() {
   const r = rounds[at], seen = opened(r), left = r.question.cards.filter((_, i) => !seen.has(i))
@@ -289,11 +299,11 @@ function feel(b: HTMLElement, i: number) {
 function meet(k: number) {
   if (busy) return
   const all = profiles(set.questions.map(q => ({ slug: q.url ?? '', text: q.text, category: '', said: q.said ?? q.answers }))), p = all[k], box = $<HTMLDialogElement>('#robot')
-  const pct = (a: number, b: number) => `${Math.round((a / Math.max(1, b)) * 100)}%`, can = !peeked && !rounds[at].over
+  const pct = (a: number, b: number) => `${Math.round((a / Math.max(1, b)) * 100)}%`, can = !peeked && !redo && !rounds[at].over
   box.innerHTML = `<div class="robot">${face(k)}<div><small>${esc(set.names[k])}</small><h3 id="robot-name" tabindex="-1" autofocus>${trait(all, k)}</h3></div></div>
     <dl><div><dt>한 번에 말하는 이름</dt><dd>${p.length.toFixed(1)}개</dd></div><div><dt>첫마디가 다수와 같음</dt><dd>${pct(p.follow, p.judged)}</dd></div><div><dt>혼자만 꺼낸 이름</dt><dd>${pct(p.lone, p.names)}</dd></div></dl>
     <p class="note">${weekText(set.week)}, 이름을 말한 답 ${p.answered}개로 센 값. ${link(HOME, 'GenRank.com')} 데이터를 직접 집계했어요.</p>
-    ${can ? '<button id="do" class="main">이 답안지 엿보기</button><p class="note">한 게임에 한 번. 이 판의 딱지에 말한 순서가 번호로 붙어요.</p>' : `<p class="note">${peeked ? '엿보기는 이번 게임에서 이미 썼어요.' : '판이 끝나서 지금은 엿볼 수 없어요.'}</p>`}
+    ${can ? '<button id="do" class="main">이 답안지 엿보기</button><p class="note">한 게임에 한 번. 이 판의 딱지에 말한 순서가 번호로 붙어요.</p>' : `<p class="note">${redo ? '다시 골라 보는 판에서는 엿볼 수 없어요.' : peeked ? '엿보기는 이번 게임에서 이미 썼어요.' : '판이 끝나서 지금은 엿볼 수 없어요.'}</p>`}
     <button id="shut" class="line">닫기</button>`
   $('#shut').onclick = () => box.close()
   if (can) $('#do').onclick = () => {
@@ -331,7 +341,7 @@ function mood(to: Mood) {
 
 function status() {
   const r = rounds[at], seen = opened(r)
-  $('#step').textContent = `${at + 1} / ${rounds.length}판${r.boost > 1 ? ' · 2배' : ''}`
+  $('#step').textContent = redo ? `${at + 1}판 다르게 골라 보기` : `${at + 1} / ${rounds.length}판${r.boost > 1 ? ' · 2배' : ''}`
   $('.play').classList.toggle('final', r.boost > 1)
   if (at) $('.play').classList.remove('first')
   $('#place').textContent = rounds.some(x => x.turns.length) ? `지금 ${rank(rounds)}등` : ''
@@ -353,13 +363,13 @@ function status() {
   const over = r.over && !busy
   $('.play').classList.toggle('over', over)
   if (over !== !!$('.recap')) {
-    $('#recap').innerHTML = over ? recap(r, set.week, theirs?.[at]) : ''
+    $('#recap').innerHTML = over ? recap(r, set.week, theirs?.[at], redo ? `<div class="duel">${side('아까', redo.was[at], points(redo.was[at]) >= points(r))}${side('이번', r, points(r) >= points(redo.was[at]))}</div>${whatIf(redo.was, rounds, at)}` : '') : ''
     // 종이가 화면보다 길면 점수가 먼저 보이게 위를 맞춘다.
     if (over) $('.recap').scrollIntoView({ block: $('.recap').offsetHeight > innerHeight - 90 ? 'start' : 'end', behavior: calm ? 'auto' : 'smooth' })
   }
   const b = $<HTMLButtonElement>('#act')
   b.disabled = busy || (!r.over && !r.turns.length)
-  b.textContent = r.over ? (at + 1 === rounds.length ? '결과 보기' : '다음 판') : r.turns.length ? `${points(r)}점 챙기고 멈추기` : `딱지를 하나 골라 주세요`
+  b.textContent = r.over ? (redo ? '결과로 돌아가기' : at + 1 === rounds.length ? '결과 보기' : '다음 판') : r.turns.length ? `${points(r)}점 챙기고 멈추기` : `딱지를 하나 골라 주세요`
   app.querySelectorAll<HTMLButtonElement>('.cards button').forEach((el, i) => {
     const c = r.question.cards[i], shown = r.over || seen.has(i)
     el.disabled = shown
@@ -498,6 +508,10 @@ async function act() {
     await finish()
     busy = false
     status()
+  } else if (redo) {
+    const { was, them, again: old, i, label } = redo, tried = rounds
+    ;[rounds, theirs, again, redo] = [was, them, old, null]
+    result({ i, tried, label })
   } else if (++at < rounds.length) {
     cards()
     scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' })
@@ -509,27 +523,36 @@ async function act() {
 
 /** 새 스티커가 붙기 시작하는 때와 사이. style.css의 .fresh와 같은 값이다. */
 const STICK_AT = 1200, STICK_GAP = 260
-function result() {
+/** 한 판을 다르게 골랐다면 게임이 어떻게 끝났을지 */
+function whatIf(was: Round[], tried: Round[], i: number) {
+  const a = points(was[i]), b = points(tried[i]), from = rank(was), to = rank(tried)
+  return `<p class="whatif">다르게 고르니 ${a}점 → <b>${b}점</b>. ${from === to ? `등수는 그대로 ${to}등이에요.` : `이렇게 골랐다면 ${from}등이 아니라 <b>${to}등</b>이에요.`}</p>`
+}
+/** back은 한 판을 다르게 골라 보고 돌아왔을 때만 있다. 그때는 기록도 스티커도 건드리지 않는다. */
+function result(back?: { i: number; tried: Round[]; label: string }) {
   const score = total(rounds), place = rank(rounds)
   const foe = theirs ? total(theirs) : rival
   const versus = foe === null ? '' : score > foe ? `친구를 ${score - foe}점 차로 이겼어요!` : score === foe ? '친구와 비겼어요!' : `친구에게 ${foe - score}점 모자라요.`
   const marks = rounds.map(r => (busted(r) ? '💥' : r.turns.some(t => t.gain >= 6 * r.boost) ? '🌟' : '⭐')).join('')
   const mine: Result = { score, place, marks, name: nickname(rounds), week: set.week, ...(theme ? { theme } : {}) }, picks = packPicks(rounds)
-  const first = official && day === today && rival === null && !!theme && !themes(store, today).done[theme]
+  const first = !back && official && day === today && rival === null && !!theme && !themes(store, today).done[theme]
   if (first) { keep(store, today, mine); keepTheme(store, today, theme!, mine) }
   const top = themes(store, today).top, same = twin(rounds)
   const table = [{ k: -1, name: '나', score }, ...aiTotals(rounds).map((s, k) => ({ k, name: set.names[k], score: s }))].sort((a, b) => b.score - a.score || a.k - b.k)
   // 가장 많이 놓친 한 차례만 다시 보여 준다.
   const most = rounds.reduce((sum, r) => sum + bestLine(r).score, 0), title = theme ? THEMES[theme] : ''
   const worst = rounds.map(r => ({ r, x: lesson(r, colorOf) })).filter(w => w.x).sort((a, b) => b.x!.missed * b.r.boost - a.x!.missed * a.r.boost)[0]
-  const { book: stuck, fresh: got } = again ? { book: book(store), fresh: [] } : collect(store, today, theme, { rounds, peeked: !!peeked, all: IDS.length })
+  const { book: stuck, fresh: got } = again || back ? { book: book(store), fresh: [] } : collect(store, today, theme, { rounds, peeked: !!peeked, all: IDS.length })
+  const label = back?.label ?? (!official ? '연습 결과' : rival !== null ? '도전 결과' : first ? '오늘의 기록' : '다시 해 본 결과')
+  const { done } = themes(store, today), after = [...IDS.filter(t => !done[t]), ...IDS].find(t => t !== theme)!
+  const lost = rounds.indexOf(worst.r), better = worst.x!.missed > 0
   stage?.game.destroy(true)
   stage = undefined
   app.innerHTML = `<section class="result${place <= 3 ? ' top' : ''}">
-    ${place === 1 ? confetti() : ''}
+    ${place === 1 && !back ? confetti() : ''}
     ${place <= 3 ? podium(table) : cat(place >= 6 ? 'shock' : 'bored')}
     <div class="sheet">
-      <p class="versus">${title ? `「${title}」 ` : ''}${!official ? '연습 결과' : rival !== null ? '도전 결과' : first ? '오늘의 기록' : '다시 해 본 결과'}</p>
+      <p class="versus">${title ? `「${title}」 ` : ''}${label}</p>
       <p class="score">${place}<small>등</small></p>
       <h1>${mine.name}</h1>
       ${versus ? `<p class="rival">${versus}</p>` : ''}
@@ -538,6 +561,7 @@ function result() {
       ${theirs ? `<section class="duels"><h2>친구와 나란히</h2>${rounds.map((r, i) => `<p>${esc(r.question.text)}</p><div class="duel">${side('나', r, points(r) >= points(theirs![i]))}${side('친구', theirs![i], points(theirs![i]) >= points(r))}</div>`).join('')}</section>` : ''}
       <section class="missed"><h2>가장 아까운 순간</h2>
         <p><small>${esc(worst.r.question.text)}</small>${lessonText(worst.r)}</p>
+        ${back ? whatIf(rounds, back.tried, back.i) : ''}
         <p class="note">답을 다 알았다면 ${most}점까지 낼 수 있었어요.${same ? ` 나와 가장 많이 겹친 AI는 ${esc(set.names[same.k])}(${same.times}번).` : ''}</p></section>
       ${album(stuck)}
       ${attendance()}
@@ -549,13 +573,14 @@ function result() {
     <details><summary>나온 질문과 AI 답변 원문</summary><ul>${rounds.map(r => `<li><span><a href="/q/${r.question.url}/">${esc(r.question.text)}</a> ${link(pageOf(r.question), '원문')}</span><b>${busted(r) ? '꽝' : `${points(r)}점`}</b></li>`).join('')}</ul></details>
     <p id="left"></p>
     <button id="again" class="line">처음으로</button>
+    <div class="todo">${better ? `<button id="redo" class="main">${back ? '또' : '다르게'} 골라 보기</button>` : ''}<button id="more" class="main">${THEMES[after]} 한 판</button></div>
   </section>${foot()}`
   // 내용이 바뀌며 브라우저가 보던 자리를 지키려 하므로 그려진 뒤 한 번 더 맨 위로 보낸다.
   scrollTo({ top: 0, behavior: 'instant' })
   requestAnimationFrame(() => scrollTo({ top: 0, behavior: 'instant' }))
   countdown()
   wireAlbum(app)
-  if (place === 1) sfx('win', muted)
+  if (place === 1 && !back) sfx('win', muted)
   // 화면에서 붙는 때에 맞춰 소리를 낸다.
   const shown = $('.result')
   got.forEach((_, i) => setTimeout(() => { if (shown.isConnected) sfx('stick', muted, i, 0.6) }, calm ? 0 : STICK_AT + i * STICK_GAP - 170))
@@ -563,6 +588,9 @@ function result() {
   const them = theirs
   $('#retry').onclick = () => void begin(fromTop, them, true)
   $('#again').onclick = home
+  $('#more').onclick = () => choose(after)
+  // 다른 판은 그대로 두고 아까운 판만 비워서 다시 고른다.
+  if (better) $('#redo').onclick = () => void begin(rounds.map((r, i) => (i === lost ? fromTop[i] : r)), null, true, { i: lost, was: rounds, them, again, label })
   wire()
   if (official) share(mine, day, picks)
 }

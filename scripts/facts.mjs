@@ -26,8 +26,8 @@ export function spots(week) {
   for (const m of changed(week).moves ?? []) {
     if (m.of < 5) continue
     const was = m.from ? `${m.from}곳이 말했는데` : '아무도 말하지 않았는데', is = m.to ? `${m.to}곳` : '한 곳도 없음'
-    out.push({ slug: m.slug, text: `${quote(text.get(m.slug))} ${quote(m.name)}${josa(m.name, '을', '를')} 지난주엔 ${was} 이번 주엔 ${is}` })
+    out.push({ slug: m.slug, of: m.of, text: `${quote(text.get(m.slug))} ${quote(m.name)}${josa(m.name, '을', '를')} 지난주엔 ${was} 이번 주엔 ${is}` })
   }
-  for (const s of splits(now).filter(s => s.n <= 2)) out.push({ slug: s.row.slug, text: `${quote(s.row.text)}에 AI ${s.of}곳이 가장 먼저 말한 이름이 ${s.groups.length}가지로 갈렸어요` })
+  for (const s of splits(now).filter(s => s.n <= 2)) out.push({ slug: s.row.slug, of: s.of, text: `${quote(s.row.text)}에 AI ${s.of}곳이 가장 먼저 말한 이름이 ${s.groups.length}가지로 갈렸어요` })
   return out.slice(0, 12)
 }

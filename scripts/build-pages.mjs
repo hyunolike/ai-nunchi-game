@@ -2,8 +2,9 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { focus, pairs, profiles, splits } from '../src/insight.ts'
+import { pickSpot, spotBox } from '../src/spot.ts'
 import { josa } from '../src/words.ts'
-import { changed, pool, rowsOf, weekly, weeks } from './facts.mjs'
+import { changed, pool, rowsOf, spots, weekly, weeks } from './facts.mjs'
 import { drawCard } from './og.mjs'
 
 const SITE = 'https://ai-nunchi-game.hyunolike.dev', GENRANK = 'https://www.genrank.com/ko-kr'
@@ -169,8 +170,8 @@ weeklyPage(LATEST, '/weekly/', `/weekly/${LATEST}/`)
 page({
   path: '/questions/', title: `AI에게 물은 질문 ${now.length}개와 AI 6곳의 답`, h1: `AI에게 물은 질문 ${now.length}개`, desc: `라면, 항공사, 웹툰, 모바일 게임까지 ${cats.length}개 분야 질문 ${now.length}개에 AI 6곳이 무엇을 먼저 말했는지 비교합니다. 출처 GenRank.com.`,
   lead: '궁금한 질문을 고르면 AI 6곳이 말한 순서와 최근 몇 주의 변화를 볼 수 있어요.', card: { id: 'questions', small: 'AI 6곳의 답 비교', text: `AI에게 물은 질문 ${now.length}개`, note: `${cats.length}개 분야` },
-  body: cats.map(c => `<section><h2><a href="/c/${c.k}/">${esc(c.name)}</a></h2><ul class="list">${c.rows.map(r => `<li>${ask(r)}</li>`).join('')}</ul></section>`).join('\n'),
-  source: source({ week: LATEST, what: `질문 ${now.length}개를 AI 6곳에 한 번씩`, links: ext(GENRANK, 'GenRank.com') }),
+  body: cats.map(c => `<section><h2><a href="/c/${c.k}/">${esc(c.name)}</a></h2><ul class="list">${c.rows.map(r => `<li>${ask(r)} <small>${ext(`${GENRANK}/q/${r.slug}`, '원문')}</small></li>`).join('')}</ul></section>`).join('\n'),
+  source: source({ week: LATEST, what: `질문 ${now.length}개를 AI 6곳에 한 번씩`, links: `질문마다 붙은 「원문」을 누르면 ${ext(GENRANK, 'GenRank.com')}의 그 질문으로 갑니다.` }),
 })
 page({
   path: '/about-data/', title: '데이터와 계산식: AI 눈치게임', h1: '데이터를 어디서 받아 어떻게 세나요', desc: 'AI 눈치게임이 GenRank.com API에서 받는 데이터, 점수와 집중도 계산식, 고른 기준과 한계를 설명합니다.',
@@ -185,9 +186,10 @@ page({
 })
 
 // ── 첫 화면에도 스크립트 없이 읽을 내용을 넣는다. 게임이 켜지면 바뀐다. ──
+const spot = pickSpot(spots(LATEST), playable)
 const home = readFileSync('dist/index.html', 'utf8'), slot = '<main id="app"></main>'
 if (!home.includes(slot)) throw new Error('dist/index.html에 게임 자리가 없습니다.')
-out('index.html', home.replace(slot, `<main id="app"><section class="home"><div class="sheet"><h1>AI 눈치게임</h1><p class="lead">AI들이 <b>뭐라고 답했을지</b> 맞히는 게임.<br>로봇과 안 겹치면 <b>점수 두 배!</b></p><p class="lead">${Object.values(pool.themes).map(esc).join(', ')} 가운데 하나를 골라 시작해요.</p></div></section><footer>AI 답변 측정 주 ${LATEST} · 출처: ${ext(GENRANK, 'GenRank.com')}<nav aria-label="더 보기"><a href="/weekly/">이번 주 AI 분석</a><a href="/questions/">질문 모아 보기</a><a href="/about-data/">데이터와 계산식</a>${cats.map(c => `<a href="/c/${c.k}/">${esc(c.name)}</a>`).join('')}</nav></footer></main>`))
+out('index.html', home.replace(slot, `<main id="app"><section class="home"><div class="sheet"><h1>AI 눈치게임</h1><p class="lead">AI들이 <b>뭐라고 답했을지</b> 맞히는 게임.<br>로봇과 안 겹치면 <b>점수 두 배!</b></p><p class="lead">${Object.values(pool.themes).map(esc).join(', ')} 가운데 하나를 골라 시작해요.</p></div>${spot ? spotBox(spot, LATEST) : ''}</section><footer>AI 답변 측정 주 ${LATEST} · 출처: ${ext(GENRANK, 'GenRank.com')}<nav aria-label="더 보기"><a href="/weekly/">이번 주 AI 분석</a><a href="/questions/">질문 모아 보기</a><a href="/about-data/">데이터와 계산식</a>${cats.map(c => `<a href="/c/${c.k}/">${esc(c.name)}</a>`).join('')}</nav></footer></main>`))
 
 // ── 나머지 파일 ──
 for (const f of readdirSync('data/games').filter(f => /^\d.*json$/.test(f))) { mkdirSync('dist/data', { recursive: true }); copyFileSync(`data/games/${f}`, `dist/data/${f}`) }

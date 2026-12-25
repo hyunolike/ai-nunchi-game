@@ -32,7 +32,7 @@ const brand = (r: Round, n: string) => { const url = brandOf(r.question, n); ret
 export const side = (who: string, r: Round, won: boolean) => `<div class="${won ? 'won' : ''}"><small>${who}</small><b>${busted(r) ? '꽝!' : `${points(r)}점`}</b><p>${r.turns.map(t => esc(r.question.cards[t.me].name)).join('<br>')}</p></div>`
 
 /** 판이 끝난 뒤 보여 주는 복기. 점수와 까닭, 로봇의 첫 대답만 먼저 보이고 셈은 접어 둔다. */
-export function recap(r: Round, week: string, friend?: Round) {
+export function recap(r: Round, week: string, friend?: Round, extra = '') {
   const q = r.question, said = q.said ?? q.answers, f = focus(said), best = bestLine(r), mine = points(r), top = f.groups[0]
   const ticket = new Set(q.cards.map(c => c.name))
   const talk = said.map((l, k) => `<li class="${f.n > 1 && top.ais.includes(k) ? 'same' : ''}${l?.length ? '' : ' mute'}">${face(k)}<p><small>${AI_NAMES[k]}</small>${l?.length ? esc(l[0]) : '이름은 말 안 함'}</p></li>`).join('')
@@ -43,6 +43,7 @@ export function recap(r: Round, week: string, friend?: Round) {
     ${reward(r) ? `<p class="extra">끝까지 성공해서 <b>보너스 ${reward(r)}점</b>을 더 받았어요</p>` : ''}
     <p class="lesson">${lessonText(r)}</p>
     ${friend ? `<div class="duel">${side('나', r, points(r) >= points(friend))}${side('친구', friend, points(friend) >= points(r))}</div>` : ''}
+    ${extra}
     <h4>AI들은 이렇게 대답했어요</h4>
     <ul class="talk">${talk}</ul>
     <p class="most">${f.n > 1 ? `<b>${f.n}명</b>이 「${esc(top.name)}」부터 말했어요` : '첫 대답이 모두 달랐어요'}</p>
