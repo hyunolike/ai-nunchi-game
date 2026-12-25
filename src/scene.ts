@@ -1,5 +1,6 @@
 import Phaser from 'phaser'
 import { Cat, Robot, type Face } from './actor'
+import { headFile } from './evolve'
 import { AIS, colorOf } from './rules'
 
 export type Box = { x: number; y: number; w: number; h: number }
@@ -32,15 +33,16 @@ export class Board extends Phaser.Scene {
   private ready!: () => void
   readonly started = new Promise<void>(done => { this.ready = done })
 
-  constructor() { super('board') }
+  /** level은 고양이가 자란 단계 */
+  constructor(private readonly level: number) { super('board') }
 
   preload() {
     this.load.setPath(`${import.meta.env.BASE_URL}art/`)
     for (const c of COVERS) this.load.image(c, `ticket-${c}.webp`)
     this.load.image('burst', 'burst.webp').image('smoke', 'smoke.webp')
-    this.load.image('open', 'ticket-open.webp').image('star', 'star.webp').image('me', 'me.webp')
+    this.load.image('open', 'ticket-open.webp').image('star', 'star.webp').image('me', headFile(this.level))
     Robot.preload(this)
-    Cat.preload(this)
+    Cat.preload(this, this.level)
   }
 
   create() {
@@ -410,8 +412,8 @@ export class Board extends Phaser.Scene {
   }
 }
 
-export async function mount(parent: HTMLElement) {
-  const board = new Board()
+export async function mount(parent: HTMLElement, level = 0) {
+  const board = new Board(level)
   const size = () => ({ width: Math.round(parent.clientWidth * dpr), height: Math.round(parent.clientHeight * dpr) })
   const game = new Phaser.Game({ type: Phaser.AUTO, parent, transparent: true, pixelArt: true, banner: false, ...size(), scale: { mode: Phaser.Scale.NONE, zoom: 1 / dpr }, input: { mouse: false, touch: false, keyboard: false }, scene: board })
   await board.started

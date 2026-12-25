@@ -1,5 +1,5 @@
 /** scripts/sounds.py로 만든 효과음. 게임판이 없어진 결과 화면에서도 들리도록 따로 연다. */
-const NAMES = ['solo', 'dud', 'stick', 'win'] as const
+const NAMES = ['solo', 'dud', 'stick', 'win', 'grow'] as const
 type Name = (typeof NAMES)[number]
 let ctx: AudioContext | undefined
 const clips = new Map<Name, AudioBuffer>()

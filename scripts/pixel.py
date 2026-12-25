@@ -112,10 +112,48 @@ for group in (['cat-bored', 'cat-happy', 'cat-shock'], [n for n in got if n.star
     H, W = max(got[n].height for n in group), max(got[n].width for n in group)
     for n in group:
         foot = np.where(np.asarray(got[n])[-2, :, 3] > 0)[0]; o = Image.new('RGBA', (W + 8, H)); o.paste(got[n], (round((W + 8) / 2 - (foot.min() + foot.max()) / 2), H - got[n].height)); save(o, n)
+# 스티커를 모으면 자라는 고양이. 시트의 줄은 단계, 칸은 표정이고 첫 줄은 쓰지 않는다. 원래 고양이와 가장 잘 겹치는 자리에 맞춰, 바뀌어도 몸이 움직이지 않는다.
+MOODS = ['bored', 'happy', 'shock']
+def cells(im): return np.asarray(im.resize((im.width // 4, im.height // 4), Image.NEAREST)).astype(int)
+base = {m: cells(Image.open(OUT / f'cat-{m}.webp').convert('RGBA')) for m in MOODS}
+sheet = Image.open(SRC / 'cats.png').convert('RGB'); a = np.asarray(sheet).astype(int); solid = ~(np.minimum(a[..., 0], a[..., 2]) - a[..., 1] > 70)
+lab, _ = nd.label(nd.binary_dilation(solid, iterations=3)); boxes = sorted((b for i, b in enumerate(nd.find_objects(lab)) if (lab[b] == i + 1).sum() > 4000), key=lambda b: b[0].start + b[0].stop)
+assert len(boxes) == 12, f'고양이가 열둘이 아니다: {len(boxes)}'
+for level in range(2, 5):
+    tall, step = 49, 5.4 if level == 4 else 5.05; made = {}
+    for m, b in zip(MOODS, sorted(boxes[level * 3 - 3:level * 3], key=lambda b: b[1].start)):
+        cut = sheet.crop((b[1].start, b[0].start, b[1].stop, b[0].stop)); ys = np.where(solid[b])[0]
+        x = np.asarray(snap(cut, round((ys.max() - ys.min() + 1) / step))).astype(int); h, w = x.shape[:2]; ref = base[m]; best = None
+        for dy in range(0, 4):  # 돋보기 손잡이처럼 발보다 아래로 나온 칸 수
+            for dx in range(-4, 54 - w + 5):
+                o = np.zeros((h + 60, 54, 4), int); l, r = max(0, dx), min(54, dx + w); o[60:, l:r] = x[:, l - dx:r - dx]; o = o[:len(o) - dy] if dy else o
+                q, z = o[-26:], ref[-26:]; both = (q[..., 3] > 0) & (z[..., 3] > 0); lost = int((x[..., 3] > 0).sum() - (o[..., 3] > 0).sum())
+                score = both.sum() * 60 - np.abs(q - z)[both][:, :3].sum() / 3 - lost * 40
+                if best is None or score > best[0]: best = (score, o)
+        made[m] = best[1][-tall:].astype('uint8')
+    for m in MOODS: got[f'cat-{level}-{m}'] = Image.fromarray(made[m], 'RGBA'); save(got[f'cat-{level}-{m}'], f'cat-{level}-{m}')
+def bookish(m):
+    """첫 진화. 원래 고양이에게 동그란 안경과 하늘색 목도리를 씌운다. 눈이 흐려지지 않게 칸마다 그린다."""
+    im = Image.fromarray(base[m].astype('uint8'), 'RGBA'); d = ImageDraw.Draw(im); left, right, top, size, tall = {'bored': (13, 28, 13, 10, 9), 'happy': (17, 29, 10, 9, 8), 'shock': (16, 29, 12, 11, 10)}[m]
+    for x in (left, right):
+        r = x + size; b = top + tall
+        for line in ((x + 2, top, r - 2, top), (x + 2, b, r - 2, b), (x, top + 2, x, b - 2), (r, top + 2, r, b - 2)): d.line(line, fill=INK)
+        d.point([(x + 1, top + 1), (r - 1, top + 1), (x + 1, b - 1), (r - 1, b - 1)], fill=INK)
+    d.line((left + size, top + 3, right, top + 3), fill=INK)
+    blue, light, dark = '#5fbfd8', '#94dcec', '#3686a3'
+    d.rectangle((17, 27, 38, 32), fill=INK); d.rectangle((18, 28, 37, 31), fill=blue); d.line((18, 28, 37, 28), fill=light); d.line((18, 31, 37, 31), fill=dark)
+    d.rectangle((31, 28, 38, 39), fill=INK); d.rectangle((32, 29, 37, 38), fill=blue); d.line((32, 29, 32, 36), fill=light); d.line((32, 35, 37, 35), fill=dark); d.point([(33, 38), (35, 38), (37, 38)], fill=INK)
+    d.rectangle((25, 29, 29, 34), fill=INK); d.rectangle((26, 30, 28, 33), fill='#f0b23a'); d.point((26, 30), fill='#ffe99a'); d.point((27, 33), fill=INK)
+    return im
+for m in MOODS: got[f'cat-1-{m}'] = bookish(m); save(got[f'cat-1-{m}'], f'cat-1-{m}')
 c = np.asarray(got['cat-bored'].crop((0, 0, got['cat-bored'].width, round(got['cat-bored'].height * .62)))).copy()
 # 꼬리 끝이 함께 잘려 나오므로 가장 큰 덩어리만 남긴다.
 parts, _ = nd.label(c[..., 3] > 0); c[parts != np.argmax(np.bincount(parts.ravel())[1:]) + 1] = 0
 me = Image.fromarray(c, 'RGBA'); me = me.crop(me.getbbox()); save(me, 'me')
+for level in range(1, 5):
+    im = got[f'cat-{level}-bored']; c = np.asarray(im.crop((0, 0, im.width, im.height - 17))).copy()
+    parts, _ = nd.label(c[..., 3] > 0); c[parts != np.argmax(np.bincount(parts.ravel())[1:]) + 1] = 0
+    head = Image.fromarray(c, 'RGBA'); save(head.crop(head.getbbox()), f'me-{level}')
 bg = Image.open(SRC / 'shop.png').convert('RGB'); bg = bg.resize((230, round(bg.height * 230 / bg.width)), Image.NEAREST); save(bg, 'shop')
 
 

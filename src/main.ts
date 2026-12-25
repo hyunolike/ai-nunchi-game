@@ -3,10 +3,11 @@ import { keep, keepTheme, load, shift, streak, themes, type Result } from './sav
 import { AI_NAMES, HOME, LATEST, OLD_WEEKS, SPOTS, THEMES, WEEKS, loadWeek, pageOf, type GameSet } from './data'
 import { bestLine, lesson, profiles, trait } from './insight'
 import { COLOR, MARK, esc, face, lessonText, link, recap, side, weekText } from './recap'
+import { STAGES, catFile, headFile, levelOf, type Mood } from './evolve'
 import { seen, showGuide } from './guide'
 import { pickSpot, spotBox } from './spot'
 import { josa } from './words'
-import { album, confetti, fresh, goal, podium, wireAlbum } from './album'
+import { album, confetti, count, fresh, goal, podium, wireAlbum } from './album'
 import { sfx, wake } from './sfx'
 import { book, collect, hot } from './stickers'
 import type { mount } from './scene'
@@ -32,8 +33,9 @@ const foot = () => `<footer>${isLate(today, set.week) ? `<p class="late" role="s
   <nav aria-label="더 보기"><a href="/weekly/">이번 주 AI 분석</a><a href="/questions/">질문 모아 보기</a><a href="/about-data/">데이터와 계산식</a></nav></footer>`
 
 const art = `${import.meta.env.BASE_URL}art/`
-type Mood = 'bored' | 'happy' | 'shock'
-const cat = (mood: Mood) => `<img class="cat" src="${art}cat-${mood}.webp" alt="">`
+/** 지금 고양이가 자란 단계 */
+const level = () => levelOf(count(book(store)))
+const cat = (mood: Mood, at = level()) => `<img class="cat" src="${art}${catFile(at, mood)}" alt="">`
 const star = `<img src="${art}star.webp" alt="">`
 
 let rounds: Round[] = []
@@ -214,7 +216,7 @@ async function draw() {
   plain = false
   const box = $('.canvas')
   try {
-    const made = await (await Promise.all([engine(), fonts()]))[0].mount(box)
+    const made = await (await Promise.all([engine(), fonts()]))[0].mount(box, level())
     if (plain || !box.isConnected) return made.game.destroy(true)
     stage = made
     stage.board.muted = muted
@@ -339,7 +341,7 @@ const say = (text: string) => { $('#say').textContent = text }
 function mood(to: Mood) {
   stage?.board.face(to)
   const img = $<HTMLImageElement>('.cat')
-  img.src = `${art}cat-${to}.webp`
+  img.src = `${art}${catFile(level(), to)}`
   img.classList.remove('jump')
   void img.offsetWidth
   if (to !== 'bored') img.classList.add('jump')
@@ -529,6 +531,8 @@ async function act() {
 
 /** 새 스티커가 붙기 시작하는 때와 사이. style.css의 .fresh와 같은 값이다. */
 const STICK_AT = 1200, STICK_GAP = 260
+/** 스티커가 다 붙고 고양이가 자라는 때 */
+const GROW_AT = (n: number) => STICK_AT + n * STICK_GAP + 900
 /** 한 판을 다르게 골랐다면 게임이 어떻게 끝났을지 */
 function whatIf(was: Round[], tried: Round[], i: number) {
   const a = points(was[i]), b = points(tried[i]), from = rank(was), to = rank(tried)
@@ -548,22 +552,26 @@ function result(back?: { i: number; tried: Round[]; label: string }) {
   // 가장 많이 놓친 한 차례만 다시 보여 준다.
   const most = rounds.reduce((sum, r) => sum + bestLine(r).score, 0), title = theme ? THEMES[theme] : ''
   const worst = rounds.map(r => ({ r, x: lesson(r, colorOf) })).filter(w => w.x).sort((a, b) => b.x!.missed * b.r.boost - a.x!.missed * a.r.boost)[0]
+  const before = level()
   const { book: stuck, fresh: got } = again || back ? { book: book(store), fresh: [] } : collect(store, today, theme, { rounds, peeked: !!peeked, all: IDS.length })
+  const grown = levelOf(count(stuck)), grew = grown > before
   const label = back?.label ?? (!official ? '연습 결과' : rival !== null ? '도전 결과' : first ? '오늘의 기록' : '다시 해 본 결과')
+  const look: Mood = place <= 3 ? 'happy' : place >= 6 ? 'shock' : 'bored'
   const { done } = themes(store, today), after = [...IDS.filter(t => !done[t]), ...IDS].find(t => t !== theme)!
   const lost = rounds.indexOf(worst.r), better = worst.x!.missed > 0
   stage?.game.destroy(true)
   stage = undefined
   app.innerHTML = `<section class="result${place <= 3 ? ' top' : ''}">
     ${place === 1 && !back ? confetti() : ''}
-    ${place <= 3 ? podium(table) : cat(place >= 6 ? 'shock' : 'bored')}
+    ${place <= 3 ? podium(table, before) : cat(look, before)}
+    ${grew ? '<p class="evolve" role="status">어? 고양이가 달라지려고 해요…</p>' : ''}
     <div class="sheet">
       <p class="versus">${title ? `「${title}」 ` : ''}${label}</p>
       <p class="score">${place}<small>등</small></p>
       <h1>${mine.name}</h1>
       ${versus ? `<p class="rival">${versus}</p>` : ''}
       ${fresh(got)}
-      <ol class="table">${table.map((t, n) => `<li style="--p:${n + 1}"${t.k < 0 ? ' class="me"' : ''}>${face(t.k)}<span>${esc(t.name)}</span><b>${t.score}점</b></li>`).join('')}</ol>
+      <ol class="table">${table.map((t, n) => `<li style="--p:${n + 1}"${t.k < 0 ? ' class="me"' : ''}>${t.k < 0 ? `<img class="head" src="${art}${headFile(before)}" alt="나">` : face(t.k)}<span>${esc(t.name)}</span><b>${t.score}점</b></li>`).join('')}</ol>
       ${theirs ? `<section class="duels"><h2>친구와 나란히</h2>${rounds.map((r, i) => `<p>${esc(r.question.text)}</p><div class="duel">${side('나', r, points(r) >= points(theirs![i]))}${side('친구', theirs![i], points(theirs![i]) >= points(r))}</div>`).join('')}</section>` : ''}
       <section class="missed"><h2>가장 아까운 순간</h2>
         <p><small>${esc(worst.r.question.text)}</small>${lessonText(worst.r)}</p>
@@ -590,6 +598,23 @@ function result(back?: { i: number; tried: Round[]; label: string }) {
   // 화면에서 붙는 때에 맞춰 소리를 낸다.
   const shown = $('.result')
   got.forEach((_, i) => setTimeout(() => { if (shown.isConnected) sfx('stick', muted, i, 0.6) }, calm ? 0 : STICK_AT + i * STICK_GAP - 170))
+  // 스티커가 다 붙은 뒤 맨 위에 서 있던 고양이가 그 자리에서 자란다.
+  if (grew) {
+    const me = $<HTMLImageElement>('.result .cat'), next = new Image()
+    next.src = `${art}${catFile(grown, look)}`
+    const turn = () => {
+      if (!shown.isConnected) return
+      me.src = next.src
+      $<HTMLImageElement>('.table .head').src = `${art}${headFile(grown)}`
+      me.classList.add('grown')
+      const line = $('.evolve')
+      line.innerHTML = `<b>${STAGES[grown].name}</b>${josa(STAGES[grown].name, '으로', '로')} 진화했어요!`
+      line.classList.add('done')
+      sfx('grow', muted)
+    }
+    if (calm) turn()
+    else { setTimeout(() => me.classList.add('growing'), GROW_AT(got.length) - 900); setTimeout(turn, GROW_AT(got.length)) }
+  }
   const fromTop = rounds.map(r => ({ ...r, turns: [], rest: [], over: false }))
   const them = theirs
   $('#retry').onclick = () => void begin(fromTop, them, true)

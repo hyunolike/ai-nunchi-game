@@ -1,4 +1,5 @@
 import Phaser from 'phaser'
+import { catFile, type Mood as Look } from './evolve'
 import { AIS } from './rules'
 
 export type Mood = 'idle' | 'happy' | 'sad' | 'fight' | 'alert'
@@ -89,12 +90,12 @@ export class Robot extends Actor {
   }
 }
 
-export type Face = 'bored' | 'happy' | 'shock'
+export type Face = Look
 /** 고양이는 표정마다 그림이 있어 통째로 숨 쉬고 구부러진다. */
 export class Cat extends Actor {
   private readonly body2: Phaser.GameObjects.Image
 
-  static preload(scene: Phaser.Scene) { for (const f of ['bored', 'happy', 'shock']) scene.load.image(`cat-${f}`, `cat-${f}.webp`) }
+  static preload(scene: Phaser.Scene, level: number) { for (const f of ['bored', 'happy', 'shock'] as const) scene.load.image(`cat-${f}`, catFile(level, f)) }
 
   constructor(scene: Phaser.Scene) {
     const { width, height } = scene.textures.get('cat-bored').getSourceImage()

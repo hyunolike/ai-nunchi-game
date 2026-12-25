@@ -1,4 +1,5 @@
 import { AI_NAMES } from './data'
+import { STAGES, ahead, catFile, levelOf } from './evolve'
 import { GOALS, IDS, next, robotId, type book } from './stickers'
 
 const art = `${import.meta.env.BASE_URL}art/`
@@ -11,11 +12,18 @@ const sticker = (id: string) => `<img class="stk" src="${picture(id)}" alt="" wi
 /** 이번에 새로 받은 스티커. 하나씩 붙는다. */
 export const fresh = (ids: string[]) => (ids.length ? `<section class="fresh"><h2>새 스티커 ${ids.length}장!</h2><ul>${ids.map((id, i) => `<li style="--n:${i}">${sticker(id)}<span>${label(id)}</span></li>`).join('')}</ul></section>` : '')
 
+/** 모은 스티커 수 */
+export const count = (b: Book) => IDS.filter(id => b.got[id]).length
+/** 다음 진화까지 남은 수 */
+export const growth = (b: Book) => { const n = ahead(count(b)); return n ? `${n.name}까지 스티커 ${n.left}장` : '눈치왕까지 다 자랐어요!' }
+
 /** 모은 스티커와 아직 빈 자리. 빈 자리를 누르면 받는 방법이 나온다. */
 export function album(b: Book, open = false) {
-  const have = IDS.filter(id => b.got[id]).length
+  const have = count(b), level = levelOf(have)
   const order = [...GOALS.map(g => g.id), ...IDS.filter(id => id.startsWith(robotId(0).slice(0, 6)))]
   return `<details class="album"${open ? ' open' : ''}><summary>내 스티커판 <b>${have} / ${IDS.length}</b></summary>
+    <ol class="stages">${STAGES.map((s, i) => `<li class="${i <= level ? 'has' : ''}${i === level ? ' now' : ''}"${i === level ? ' aria-current="true"' : ''}><img src="${art}${catFile(i, 'bored')}" alt=""><span>${s.name}</span><small>${i ? `${s.at}장` : '시작'}</small></li>`).join('')}</ol>
+    <p class="grow">${growth(b)}</p>
     <ul>${order.map(id => `<li><button data-id="${id}" class="${b.got[id] ? 'has' : ''}" aria-label="${label(id)}, ${b.got[id] ? '받음' : '아직 없음'}">${sticker(id)}</button></li>`).join('')}</ul>
     <p class="how" role="status">스티커를 누르면 받는 방법이 나와요.</p></details>`
 }
@@ -30,9 +38,9 @@ export function wireAlbum(root: HTMLElement) {
 }
 export function goal(b: Book) {
   const n = next(b)
-  return n ? `<div class="goal">${sticker(n.id)}<p><small>다음에 노릴 스티커</small><b>${n.name}</b>${n.how}</p></div>` : '<p class="goal all">스티커 18장을 모두 모았어요!</p>'
+  return n ? `<div class="goal">${sticker(n.id)}<p><small>다음에 노릴 스티커</small><b>${n.name}</b>${n.how}<em>${growth(b)}</em></p></div>` : '<p class="goal all">스티커 18장을 모두 모았어요!</p>'
 }
 /** 1등부터 3등까지 서는 시상대 */
-export const podium = (top: { k: number }[]) => `<div class="podium" aria-hidden="true"><img class="steps" src="${art}podium.webp" alt="">${top.slice(0, 3).map((x, n) => `<img class="p${n + 1}" src="${art}${x.k < 0 ? 'cat-happy' : `robot-${x.k}${n ? "" : "-up"}`}.webp" alt="">`).join('')}</div>`
+export const podium = (top: { k: number }[], level = 0) => `<div class="podium" aria-hidden="true"><img class="steps" src="${art}podium.webp" alt="">${top.slice(0, 3).map((x, n) => `<img class="p${n + 1}${x.k < 0 ? ' cat' : ''}" src="${art}${x.k < 0 ? catFile(level, 'happy') : `robot-${x.k}${n ? '' : '-up'}.webp`}" alt="">`).join('')}</div>`
 /** 종이 조각이 떨어진다. 자리와 빠르기는 순서로 정한다. */
 export const confetti = () => `<div class="confetti" aria-hidden="true">${Array.from({ length: 44 }, (_, i) => `<i style="--x:${(i * 37) % 100}%;--d:${((i * 13) % 17) * 70}ms;--s:${1500 + ((i * 29) % 11) * 110}ms;--r:${(i * 83) % 360}deg" class="k${i % 5}"></i>`).join('')}</div>`

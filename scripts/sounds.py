@@ -48,6 +48,9 @@ SOUNDS = {
     # 1등 팡파르
     'win': put(2.1, *[(i * .13, bell(note(n), .7), .4) for i, n in enumerate([0, 4, 7, 12])],
                *[(.62, bell(note(n), 1.4), .3) for n in [0, 7, 12, 16, 19]], (.62, thud(), .6)),
+    # 진화: 음이 빠르게 올라가다 환하게 펼쳐진다
+    'grow': put(1.7, *[(i * .06, bell(note(n), .3, .5), .3) for i, n in enumerate([-5, -3, 0, 2, 4, 7, 9])],
+                *[(.5, bell(note(n), 1.1), .32) for n in [0, 7, 12, 16, 24]], (.5, thud(), .5)),
 }
 OUT.mkdir(parents=True, exist_ok=True)
 for name, x in SOUNDS.items():

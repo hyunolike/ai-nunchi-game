@@ -283,7 +283,7 @@ test('게임을 끝내면 스티커를 받고, 다시 열어도 남으며, 같�
   await expect(page.locator('.album summary')).toContainText(`${n} / 18`)
   await expect(page.locator('.goal')).toContainText('받아요')
   await page.locator('.album summary').tap()
-  await expect(page.locator('.album li')).toHaveCount(18)
+  await expect(page.locator('.album ul li')).toHaveCount(18)
   await page.locator('.album button').first().tap()
   await expect(page.locator('.album .how')).toContainText('첫 발도장')
   // 그림이 하나도 깨지지 않았다.
@@ -399,5 +399,71 @@ test('처음 온 사람에게만 게임 방법이 먼저 나오고, 언제든 �
   await page.locator('.themes [data-t=drama]').tap()
   await expect(page.locator('#step')).toContainText('1 / 3판')
   await expect(guide).toHaveCount(0)
+  expect(errors).toEqual([])
+})
+
+/** 스티커를 n장 모은 사람으로 연다. 이미 저장된 것이 있으면 그대로 둔다. */
+const STICKERS = ['robot-0', 'robot-1', 'robot-2', 'robot-3', 'robot-4', 'robot-5', 'trophy', 'suitcase', 'blindfold', 'rocket', 'star', 'umbrella', 'flame', 'coins', 'clover', 'hug', 'ticket', 'paw']
+const holding = (page: Page, n: number) => page.addInitScript(ids => { if (!localStorage.getItem('ai-nunchi.stickers.v1')) localStorage.setItem('ai-nunchi.stickers.v1', JSON.stringify({ got: Object.fromEntries(ids.map(id => [id, '2026-12-01'])), themes: [] })) }, STICKERS.slice(0, n))
+
+test('스티커가 모이면 결과 맨 위의 고양이가 그 자리에서 자라고, 다음부터 어디서나 그 모습이다', async ({ page }) => {
+  const errors = problems(page)
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.setViewportSize({ width: 360, height: 640 })
+  await played(page)
+  // 첫 발도장은 세 판을 끝내면 반드시 받으므로 여덟 장이 된다.
+  await holding(page, 7)
+  await page.goto('/')
+  await expect(page.locator('.crew .cat')).toHaveAttribute('src', /cat-1-bored/)
+  await begin(page)
+  await expect(page.locator('.seats .cat')).toHaveAttribute('src', /cat-1-/)
+  for (let n = 0; n < 3; n++) { await round(page); await act(page).tap() }
+  const me = page.locator('.result .cat').first()
+  await expect(me).toHaveAttribute('src', /cat-1-/)
+  await expect(page.locator('.evolve')).toContainText('달라지려고')
+  const top = await page.locator('.result .sheet').evaluate(e => (e as HTMLElement).offsetTop)
+  await expect(page.locator('.evolve')).toHaveText('탐정냥으로 진화했어요!', { timeout: 8000 })
+  await expect(me).toHaveAttribute('src', /cat-2-/)
+  await expect(page.locator('.table .head')).toHaveAttribute('src', /me-2/)
+  // 아래 종이가 밀리지 않는다.
+  expect(await page.locator('.result .sheet').evaluate(e => (e as HTMLElement).offsetTop)).toBe(top)
+  // 스크롤하지 않아도 보인다.
+  await expect(me).toBeInViewport({ ratio: 0.9 })
+  await expect(page.locator('.evolve')).toBeInViewport({ ratio: 1 })
+  await expect(page.locator('.goal em')).toHaveText(/^도사냥까지 스티커 [1-5]장$/)
+  expect(await wide(page)).toBeLessThanOrEqual(0)
+  await page.locator('.album summary').tap()
+  await expect(page.locator('.stages .has')).toHaveCount(3)
+  await expect(page.locator('.stages .now')).toContainText('탐정냥')
+  expect(await wide(page)).toBeLessThanOrEqual(0)
+  await page.locator('#again').tap()
+  await expect(page.locator('.crew .cat')).toHaveAttribute('src', /cat-2-bored/)
+  expect(errors).toEqual([])
+})
+
+test('움직임 줄이기에서는 바로 자란 모습을 보여 준다', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await played(page)
+  await holding(page, 17)
+  await page.goto('/')
+  await begin(page)
+  for (let n = 0; n < 3; n++) { await round(page); await act(page).tap() }
+  await expect(page.locator('.evolve')).toHaveText('눈치왕으로 진화했어요!', { timeout: 500 })
+  await expect(page.locator('.result .cat').first()).toHaveAttribute('src', /cat-4-/)
+  await expect(page.locator('.grow')).toHaveText('눈치왕까지 다 자랐어요!')
+})
+
+for (const n of [3, 8, 13, 18]) test(`스티커 ${n}장의 고양이로도 작은 화면에서 첫 화면과 게임이 그대로 들어온다`, async ({ page }) => {
+  const errors = problems(page)
+  await page.setViewportSize({ width: 360, height: 640 })
+  await played(page)
+  await holding(page, n)
+  await page.goto('/')
+  for (const t of THEMES) await expect(page.locator(`.themes [data-t=${t}]`)).toBeInViewport({ ratio: 1 })
+  expect(await wide(page)).toBeLessThanOrEqual(0)
+  await begin(page)
+  await expect(page.locator('.play.drawn')).toBeVisible({ timeout: 15_000 })
+  await expect(act(page)).toBeInViewport({ ratio: 0.9 })
+  await round(page)
   expect(errors).toEqual([])
 })
