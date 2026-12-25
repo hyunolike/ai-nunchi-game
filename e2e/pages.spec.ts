@@ -55,7 +55,7 @@ for (const [w, h] of [[360, 640], [390, 844], [1280, 900]]) test(`분석 페이�
     expect(box!.x + box!.width, u).toBeLessThanOrEqual(w)
   }
 })
-test('소개 영상 페이지는 누르기 전에는 멈춰 있고, 그 자리에서 재생된다', async ({ page }) => {
+test('움직임 줄이기를 켜면 소개 영상은 누르기 전에는 멈춰 있고, 그 자리에서 재생된다', async ({ page }) => {
   expect(readFileSync('dist/video/intro.mp4').equals(readFileSync('docs/images/intro.mp4'))).toBe(true)
   expect(html('/video/')).toContain('측정 주:')
   let downloads = 0
@@ -70,4 +70,22 @@ test('소개 영상 페이지는 누르기 전에는 멈춰 있고, 그 자리�
   await expect.poll(() => film.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(0.1)
   expect(new URL(page.url()).pathname).toBe('/video/')
   expect(downloads).toBe(0)
+})
+test('소개 영상은 소리 없이 저절로 시작하고, 버튼을 누르면 처음부터 소리와 함께 나온다', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/video/')
+  const film = page.locator('video.film'), sound = page.getByRole('button', { name: '소리 켜고 처음부터 보기' })
+  await expect.poll(() => film.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(1)
+  expect(await film.evaluate((v: HTMLVideoElement) => v.muted)).toBe(true)
+  await sound.click()
+  await expect(sound).toBeHidden()
+  const now = await film.evaluate((v: HTMLVideoElement) => ({ muted: v.muted, paused: v.paused, early: v.currentTime < 1 }))
+  expect(now).toEqual({ muted: false, paused: false, early: true })
+})
+test('자동 재생이 막히면 소개 영상은 멈춘 채 소리가 켜져 있다', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.addInitScript(() => { HTMLMediaElement.prototype.play = () => Promise.reject(new DOMException('막힘', 'NotAllowedError')) })
+  await page.goto('/video/')
+  await expect.poll(() => page.locator('video.film').evaluate((v: HTMLVideoElement) => [v.paused, v.muted])).toEqual([true, false])
+  await expect(page.locator('.sound')).toBeHidden()
 })

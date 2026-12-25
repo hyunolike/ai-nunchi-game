@@ -1,4 +1,4 @@
-/* 분석 페이지. 게임과 같은 종이, 잉크, 글꼴을 쓰고 스크립트는 없다. */
+/* 분석 페이지. 게임과 같은 종이, 잉크, 글꼴을 쓰고 스크립트는 소개 영상 페이지에만 있다. */
 :root{--ink:#3b211c;--red:#b8322c;--blue:#1f5a50;--soft:#6b4f40;--sign:Galmuri11,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;--pop:Galmuri11,"Apple SD Gothic Neo",sans-serif}
 *{box-sizing:border-box}html{background:#4a2c22 url(/art/shop.webp) top center/max(100%,900px) auto no-repeat fixed;color:var(--ink);font:17px/1.65 "Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;word-break:keep-all;overflow-wrap:anywhere;-webkit-text-size-adjust:100%}body{max-width:760px;margin:auto;padding:0 14px 40px}
 a{color:var(--blue);text-underline-offset:3px}a:focus-visible{outline:3px solid #f0b23a;outline-offset:2px}h1,h2,h3,.lead,.logo,.top a,.bars b,.moves b{font-weight:700!important}h1,h2,h3{text-wrap:balance}ul,ol{margin:0;padding:0;list-style:none}small{color:var(--soft);font-size:13.5px}
@@ -15,6 +15,6 @@ h1{margin:0 0 12px;color:var(--red);font:clamp(24px,6.4vw,36px)/1.22 var(--pop);
 .traits td small{display:block}.pairs{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}.pairs li{padding:14px;background:#fff8e2;border:1px solid #8a5a3c4d}.pairs p{margin:8px 0 0}.pairs small{display:block}.hint{color:var(--soft);font-size:14.5px}
 .weeknav{display:flex;gap:6px;flex-wrap:wrap}.weeknav>*{min-width:58px;padding:9px;border:1.5px solid var(--blue);font:16px var(--sign);text-align:center;text-decoration:none}.weeknav b{background:var(--blue);color:#fff4dc}
 .source{margin-top:34px;padding:4px 16px 14px;background:#f3dcae;font-size:14.5px}.source h2{margin-top:14px;font-size:18px}article section>ul:not([class]) li{margin:6px 0 6px 18px;list-style:square}code{background:#f3dcae;padding:1px 5px;font-size:.92em}
-.film{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#2a1713}
+.film{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#2a1713}.sound{width:100%;margin-top:12px;background:none;cursor:pointer}.sound[hidden]{display:none}.sound:focus-visible{outline:3px solid #f0b23a;outline-offset:2px}
 footer{padding-top:22px;color:#e8cfae;font-size:14px;text-align:center}footer p a{color:inherit}
 @media(max-width:420px){article{padding:12px 4px}.order th:first-child{width:92px}.order .ai,.traits .ai{flex-direction:column;align-items:flex-start;gap:2px;font-size:13px}}

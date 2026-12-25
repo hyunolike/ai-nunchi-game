@@ -199,7 +199,19 @@ page({
 <meta property="og:video:height" content="720">
 `,
   body: `<video class="film" src="/video/intro.mp4" poster="/video/intro.jpg" width="1280" height="720" controls playsinline preload="metadata" aria-label="AI 눈치게임 소개 영상">이 브라우저에서는 영상을 재생할 수 없습니다.</video>
-<p class="hint">재생하면 소리가 나옵니다. 소리를 꺼도 자막으로 볼 수 있어요.</p>
+<button class="play sound" type="button" hidden>소리 켜고 처음부터 보기</button>
+<p class="hint">소리를 꺼도 자막으로 볼 수 있어요.</p>
+<script>
+// 브라우저는 소리 없는 영상만 저절로 재생하게 둔다. 움직임 줄이기를 켰거나 재생이 막히면 멈춘 채 둔다.
+(() => {
+  const film = document.querySelector('.film'), sound = document.querySelector('.sound')
+  sound.onclick = () => { film.muted = false; film.currentTime = 0; film.play() }
+  film.onvolumechange = () => { sound.hidden = !film.muted }
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  film.muted = true
+  film.play().catch(() => { if (film.paused) film.muted = false })
+})()
+</script>
 <section><h2>영상에 나오는 장면</h2><ul><li>로봇 다섯과 함께 「오징어 게임」에 몰리면 1점</li><li>아무도 안 고른 「이상한 변호사 우영우」를 독차지하면 6점</li><li>스티커를 모으면 다섯 단계로 자라는 내 고양이</li><li>아까운 판만 「다르게 골라 보기」로 다시 해서 1등</li><li>친구에게 도전장을 보내고 서로 고른 것을 나란히 보기</li><li>AI의 첫 대답이 한 주 만에 얼마나 달라졌는지 보는 주간 분석</li></ul></section>`,
   source: `<section class="source"><h2>출처</h2><ul><li>실제 게임 화면을 찍었고, 음악과 효과음은 직접 만들었습니다.</li><li>영상 속 AI 답변의 측정 주: ${day(FILM_WEEK)}. 출처: ${ext(GENRANK, 'GenRank.com')}</li></ul></section>`,
 })
