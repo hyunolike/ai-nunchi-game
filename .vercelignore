@@ -9,6 +9,10 @@
 !data/**
 !assets
 !assets/**
+!docs
+!docs/images
+!docs/images/intro.mp4
+!docs/images/intro.jpg
 !index.html
 !package.json
 !pnpm-lock.yaml

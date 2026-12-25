@@ -31,7 +31,7 @@ const count = said => { const m = new Map(); for (const l of said) l?.forEach(n 
 
 const pages = [], cards = []
 /** 페이지 하나. 데이터가 있는 페이지는 source로 측정 주와 원문을 꼭 밝힌다. */
-function page({ path, title, desc, h1, lead = '', body, crumbs = [], source = '', canonical = path, card, index = true }) {
+function page({ path, title, desc, h1, lead = '', body, crumbs = [], source = '', canonical = path, card, index = true, head = '' }) {
   const url = SITE + canonical, og = `/og/${card.id}.png`
   if (!cards.some(c => c.id === card.id)) cards.push(card)
   const trail = [['첫 화면', '/'], ...crumbs, [h1, path]]
@@ -58,7 +58,7 @@ function page({ path, title, desc, h1, lead = '', body, crumbs = [], source = ''
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="${esc(card.text)}">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#4a2c22">
+${head}<meta name="theme-color" content="#4a2c22">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css">
@@ -184,6 +184,24 @@ page({
 <section><h2>한계</h2><ul><li>AI마다 한 질문에 한 주 한 번 물은 답입니다. 다시 물으면 달라질 수 있어 작은 차이에 뜻을 두지 않습니다.</li><li>별과 분석은 GenRank.com이 답변에서 뽑은 이름을 셉니다. "아마존 앱"처럼 더 자세한 이름으로 뽑히면 "아마존"에 세지 않으므로, 원문에서 글자를 직접 찾은 수와 다를 수 있습니다.</li><li>같은 브랜드의 여러 표기를 손으로 묶었습니다. 묶지 못한 이름이 있을 수 있습니다.</li><li>이름이 나왔다는 것은 추천이나 품질을 뜻하지 않습니다.</li></ul></section>
 <section><h2>새 데이터가 오지 않으면</h2><p>매일 새 측정을 확인하고, 응답이 없거나 비었거나 답이 모자라면 저장하지 않습니다. 게임은 마지막으로 확인된 주의 데이터로 이어지고, 늦어지면 화면 아래에 알립니다.</p></section>`,
   source: `<section class="source"><p>출처: ${ext(GENRANK, 'GenRank.com')} · 만든 방법과 코드: ${ext('https://github.com/hyunolike/ai-nunchi-game', 'GitHub')}</p></section>`,
+})
+
+// ── 소개 영상. README와 같은 파일을 복사해 쓴다. 영상을 새로 찍으면 측정 주와 장면 시각도 맞춘다. ──
+const FILM_WEEK = '2026-12-20'
+mkdirSync('dist/video', { recursive: true })
+for (const f of ['intro.mp4', 'intro.jpg']) copyFileSync(`docs/images/${f}`, `dist/video/${f}`)
+page({
+  path: '/video/', title: '소개 영상: AI 눈치게임', h1: 'AI 눈치게임 소개 영상', desc: 'AI 6곳이 뭐라고 답했을지 맞히는 AI 눈치게임을 46초 영상으로 소개합니다. 몰리면 나눠 갖고 혼자 고르면 두 배를 얻습니다.',
+  lead: '몰리면 나눠 갖고, 혼자 고르면 2배. 46초면 다 볼 수 있어요.', card: { id: 'video', small: '46초 소개 영상', text: '몰리면 나눠 갖고, 혼자 고르면 2배', note: '실제 게임 화면' },
+  head: `<meta property="og:video" content="${SITE}/video/intro.mp4">
+<meta property="og:video:type" content="video/mp4">
+<meta property="og:video:width" content="1280">
+<meta property="og:video:height" content="720">
+`,
+  body: `<video class="film" src="/video/intro.mp4" poster="/video/intro.jpg" width="1280" height="720" controls playsinline preload="metadata" aria-label="AI 눈치게임 소개 영상">이 브라우저에서는 영상을 재생할 수 없습니다.</video>
+<p class="hint">재생하면 소리가 나옵니다. 소리를 꺼도 자막으로 볼 수 있어요.</p>
+<section><h2>영상에 나오는 장면</h2><ul><li>로봇 다섯과 함께 「오징어 게임」에 몰리면 1점</li><li>아무도 안 고른 「이상한 변호사 우영우」를 독차지하면 6점</li><li>스티커를 모으면 다섯 단계로 자라는 내 고양이</li><li>아까운 판만 「다르게 골라 보기」로 다시 해서 1등</li><li>친구에게 도전장을 보내고 서로 고른 것을 나란히 보기</li><li>AI의 첫 대답이 한 주 만에 얼마나 달라졌는지 보는 주간 분석</li></ul></section>`,
+  source: `<section class="source"><h2>출처</h2><ul><li>실제 게임 화면을 찍었고, 음악과 효과음은 직접 만들었습니다.</li><li>영상 속 AI 답변의 측정 주: ${day(FILM_WEEK)}. 출처: ${ext(GENRANK, 'GenRank.com')}</li></ul></section>`,
 })
 
 // ── 첫 화면에도 스크립트 없이 읽을 내용을 넣는다. 게임이 켜지면 바뀐다. ──

@@ -48,10 +48,26 @@ test('robots.txt와 sitemap이 이어지고, 배포 파일에 키나 원문 저�
 })
 for (const [w, h] of [[360, 640], [390, 844], [1280, 900]]) test(`분석 페이지가 ${w}×${h}에서 넘치지 않고 스크립트가 꺼져도 읽힌다`, async ({ browser }) => {
   const page = await (await browser.newContext({ viewport: { width: w, height: h }, javaScriptEnabled: false, baseURL: 'http://localhost:5182' })).newPage()
-  for (const u of ['/', '/weekly/', '/questions/', '/about-data/', urls.find(x => x.startsWith('/q/'))!, urls.find(x => x.startsWith('/c/'))!]) {
+  for (const u of ['/', '/weekly/', '/questions/', '/about-data/', '/video/', urls.find(x => x.startsWith('/q/'))!, urls.find(x => x.startsWith('/c/'))!]) {
     await page.goto(u)
     await expect(page.locator('h1')).toBeVisible()
     const box = await page.locator('article, .home').first().boundingBox()
     expect(box!.x + box!.width, u).toBeLessThanOrEqual(w)
   }
+})
+test('소개 영상 페이지는 누르기 전에는 멈춰 있고, 그 자리에서 재생된다', async ({ page }) => {
+  expect(readFileSync('dist/video/intro.mp4').equals(readFileSync('docs/images/intro.mp4'))).toBe(true)
+  expect(html('/video/')).toContain('측정 주:')
+  let downloads = 0
+  page.on('download', () => downloads++)
+  await page.goto('/video/')
+  const film = page.locator('video.film')
+  await expect(film).toBeInViewport()
+  await expect.poll(() => film.evaluate((v: HTMLVideoElement) => v.readyState)).toBeGreaterThan(0)
+  expect(await film.evaluate((v: HTMLVideoElement) => [v.paused, v.muted, v.controls, v.playsInline, Math.round(v.duration)])).toEqual([true, false, true, true, 46])
+  await film.focus()
+  await film.press('Space')
+  await expect.poll(() => film.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(0.1)
+  expect(new URL(page.url()).pathname).toBe('/video/')
+  expect(downloads).toBe(0)
 })
