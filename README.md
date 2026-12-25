@@ -1,5 +1,7 @@
 <div align="center">
 
+**한국어** | [English](README.en.md) | [日本語](README.ja.md)
+
 [![소개 영상 보기: 로봇 다섯은 오징어 게임에 몰려 1점, 고양이는 우영우를 독차지해 6점](docs/images/intro.jpg)](https://ai-nunchi-game.hyunolike.dev/video/)
 
 _그림을 누르면 46초 소개 영상이 소리 없이 바로 재생됩니다. 자막이 있습니다._
