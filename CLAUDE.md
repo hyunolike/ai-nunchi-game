@@ -14,10 +14,11 @@ GenRank.com 공모전 개발 트랙 출품작. 사용자와는 한국어로 대�
 - 로봇의 선택을 지어내지 않는다. 답변에 없는 것을 말한 것처럼 만들지 않는다.
 
 ## 기술과 디자인
-- Phaser + TypeScript + Vite. 웹으로 배포한다. 규칙은 `src/rules.ts`, 화면 순서는 `src/main.ts`, 딱지와 소리는 `src/scene.ts`, 관절 캐릭터는 `src/actor.ts`와 `src/rig.json`.
+- Phaser + TypeScript + Vite. 웹으로 배포한다. 규칙은 `src/rules.ts`, 화면 순서는 `src/main.ts`, 딱지와 소리는 `src/scene.ts`, 캐릭터는 `src/actor.ts`, 스티커 규칙은 `src/stickers.ts`, 스티커판 화면은 `src/album.ts`.
 - 딱지는 HTML 버튼이고 Phaser는 그림만 그린다.
-- 옛날 문방구 뽑기판. 인쇄 잉크 몇 색과 종이 질감만 쓴다. 원색 바탕, 굵은 검은 테두리, 둥근 카드는 사용자가 AI 같다고 했다.
-- 글꼴: 제목, 점수, "꽝"은 Bagel Fat One, 질문과 딱지와 버튼은 Jua. 작은 글씨에 Bagel을 쓰면 받침이 뭉개진다.
+- 밤의 문방구를 그린 픽셀 화풍(2026-12-25 사용자가 세 시안 가운데 골랐다). 이전 인쇄 화풍은 커밋 6a6bbca에 있다. 원색 바탕, 굵은 검은 테두리, 둥근 카드는 사용자가 AI 같다고 했다.
+- 그림은 `scripts/pixel.py`가 모두 만든다. 원본은 `assets/pixel`. 캐릭터는 돌리거나 늘이지 말고 그림을 바꿔 낀다.
+- 글꼴: 갈무리11. 게임판 글자는 12의 배수(기기 픽셀), CSS는 4의 배수 크기로만 쓴다. 분석 페이지의 본문과 작은 설명은 Pretendard.
 - 초록 판 위 버튼은 노랑, 종이 위 버튼은 빨강. 딱지 색은 다홍 ♥, 노랑 ▲, 하늘 ●, 청록 ■.
 - 정적 페이지는 `scripts/build-pages.mjs`, 모양은 `public/pages.css`
 - 확인: `pnpm test`, `pnpm build`, `pnpm e2e`

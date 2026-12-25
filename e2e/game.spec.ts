@@ -261,3 +261,49 @@ test('글꼴이 늦게 와도 새 판에서 바로 고를 수 있다', async ({ 
   await expect(page.locator('.recap')).toBeVisible()
   expect(errors).toEqual([])
 })
+
+test('게임을 끝내면 스티커를 받고, 다시 열어도 남으며, 같은 문제 다시로는 더 받지 못한다', async ({ page }) => {
+  const errors = problems(page)
+  const got = () => page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('ai-nunchi.stickers.v1') ?? '{}').got ?? {}).length)
+  await page.setViewportSize({ width: 360, height: 640 })
+  await page.goto('/')
+  // 처음 온 사람의 첫 화면에는 스티커판이 없다.
+  await expect(page.locator('.album')).toHaveCount(0)
+  await begin(page)
+  for (let n = 0; n < 3; n++) { await round(page); await act(page).tap() }
+  const n = await page.locator('.fresh li').count()
+  expect(n).toBeGreaterThan(0)
+  expect(await got()).toBe(n)
+  await expect(page.locator('.album summary')).toContainText(`${n} / 18`)
+  await expect(page.locator('.goal')).toContainText('받아요')
+  await page.locator('.album summary').tap()
+  await expect(page.locator('.album li')).toHaveCount(18)
+  await page.locator('.album button').first().tap()
+  await expect(page.locator('.album .how')).toContainText('첫 발도장')
+  // 그림이 하나도 깨지지 않았다.
+  await expect.poll(() => page.evaluate(() => [...document.querySelectorAll<HTMLImageElement>('.result img')].filter(i => !i.complete || !i.naturalWidth).map(i => i.src))).toEqual([])
+  expect(await wide(page)).toBeLessThanOrEqual(0)
+  expect(await small(page)).toEqual([])
+  await page.locator('#retry').tap()
+  for (let k = 0; k < 3; k++) { await round(page); await act(page).tap() }
+  await expect(page.locator('.result')).toBeVisible()
+  await expect(page.locator('.fresh')).toHaveCount(0)
+  expect(await got()).toBe(n)
+  await page.reload()
+  await expect(page.locator('.album summary')).toContainText(`${n} / 18`)
+  expect(errors).toEqual([])
+})
+
+test.describe('움직임을 켠 화면', () => {
+  test.use({ reducedMotion: 'no-preference' } as never)
+  test('독차지, 시상대, 스티커가 나오는 동안에도 옆으로 넘치지 않는다', async ({ page }) => {
+    const errors = problems(page)
+    await page.setViewportSize({ width: 360, height: 640 })
+    await page.goto('/')
+    await begin(page, 'drama')
+    for (let n = 0; n < 3; n++) { await round(page); await act(page).tap() }
+    for (let n = 0; n < 12; n++) { expect(await wide(page)).toBeLessThanOrEqual(0); await page.waitForTimeout(200) }
+    await expect(page.locator('.fresh li').first()).toBeVisible()
+    expect(errors).toEqual([])
+  })
+})

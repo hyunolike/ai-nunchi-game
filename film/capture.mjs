@@ -38,8 +38,12 @@ function clock() {
   const osc = P.createOscillator, buf = P.createBufferSource, gain = P.createGain
   let last
   P.createGain = function () { const g = gain.call(this), set = g.gain.setValueAtTime.bind(g.gain); g.gain.setValueAtTime = (v, t) => { if (last) last.volume = v; return set(v, t) }; return g }
+  // 미리 만든 효과음은 받은 순서대로 이름을 붙인다.
+  const got = window.fetch, names = new WeakMap(), decode = P.decodeAudioData
+  window.fetch = async (...a) => { const r = await got(...a), m = /sfx\/(\w+)\.mp3/.exec(String(a[0])); if (m) { const read = r.arrayBuffer.bind(r); r.arrayBuffer = async () => { const x = await read(); names.set(x, m[1]); return x } } return r }
+  P.decodeAudioData = async function (x, ...a) { const n = names.get(x), clip = await decode.call(this, x, ...a); if (n) clip.__name = n; return clip }
   P.createOscillator = function () { const o = osc.call(this), e = last = { kind: 'tone' }, stop = o.stop.bind(o); o.start = t => { e.at = t; e.hz = o.frequency.value; e.type = o.type; log.push(e) }; o.stop = t => { e.length = t - e.at }; void stop; return o }
-  P.createBufferSource = function () { const b = buf.call(this); b.start = () => { if (b.buffer?.duration > 0.05) log.push({ kind: 'rip', at: now / 1000, length: b.buffer.duration }) }; return b }
+  P.createBufferSource = function () { const b = buf.call(this); b.start = () => { const d = b.buffer?.duration ?? 0, name = b.buffer?.__name; if (name) log.push({ kind: 'sfx', name, rate: b.playbackRate.value, at: now / 1000 }); else if (d > 0.05) log.push({ kind: 'rip', at: now / 1000, length: d }) }; return b }
 }
 
 const browser = await chromium.launch({ channel: 'chrome', args: ['--mute-audio', '--autoplay-policy=no-user-gesture-required'] })
@@ -93,7 +97,7 @@ if (clip === 'play') {
     }
   }
   await run(page, [['오징어 게임', '이상한 변호사 우영우', '지금 우리 학교는'], ['너의 이름은.', '스즈메의 문단속'], ['늑대아이', '가구야 공주 이야기']])
-  await page.waitForTimeout(2200); await page.evaluate(() => scroll(0, 0)); await still('result', { fullPage: true })
+  await page.waitForTimeout(5000); await page.evaluate(() => scroll(0, 0)); await still('result', { fullPage: true })
   // 실제로 보내는 도전장 주소를 받아, 친구가 다르게 고른 결과를 찍는다.
   await page.evaluate(() => { navigator.share = async d => { window.__link = d.url } }); await page.evaluate(() => document.querySelector('#share').click()); await page.waitForTimeout(200)
   const link = await page.evaluate(() => window.__link); console.log(link, await page.evaluate(() => document.querySelector('.score').textContent + ' ' + document.querySelector('.result li.me b').textContent + ' ' + document.querySelector('.result h1').textContent))

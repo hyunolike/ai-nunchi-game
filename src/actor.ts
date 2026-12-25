@@ -1,8 +1,7 @@
 import Phaser from 'phaser'
-import rig from './rig.json'
+import { AIS } from './rules'
 
 export type Mood = 'idle' | 'happy' | 'sad' | 'fight' | 'alert'
-type PartName = 'key' | 'legL' | 'legR' | 'body' | 'armL' | 'armR' | 'head'
 const RAD = Math.PI / 180
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -68,42 +67,25 @@ abstract class Actor extends Phaser.GameObjects.Container {
   protected abstract pose(t: number): void
 }
 
+/** 로봇. 관절을 돌리면 칸이 어긋나므로 서 있는 그림과 만세 그림을 바꿔 낀다. */
 export class Robot extends Actor {
-  private readonly parts = {} as Record<PartName, Phaser.GameObjects.Image>
-  private readonly rest = {} as Record<PartName, number>
+  private readonly body2: Phaser.GameObjects.Image
+  static preload(scene: Phaser.Scene) { for (let k = 0; k < AIS; k++) scene.load.image(`rig${k}`, `robot-${k}.webp`).image(`up${k}`, `robot-${k}-up.webp`) }
 
-  static preload(scene: Phaser.Scene) { rig.forEach((_, k) => scene.load.image(`rig${k}`, `rig-${k}.webp`)) }
-
-  constructor(scene: Phaser.Scene, k: number) {
-    const { w, h, parts } = rig[k]
-    super(scene, h, w)
-    const texture = scene.textures.get(`rig${k}`), middle = w * 0.44
-    // 고개나 다리가 들릴 때 틈이 비지 않게 어두운 속을 받친다.
-    const neck = parts.head[7], hip = parts.body[7]
-    this.inner.add([scene.add.rectangle(0, neck - h, w * 0.26, h * 0.09, 0x3a2a24), scene.add.rectangle(0, hip - h, w * 0.4, h * 0.05, 0x3a2a24)])
-    for (const name of ['key', 'legL', 'legR', 'body', 'armL', 'armR', 'head'] as PartName[]) {
-      const [sx, sy, ox, oy, pw, ph, px, py] = parts[name]
-      if (!texture.has(name)) texture.add(name, 0, sx, sy, pw, ph)
-      const image = scene.add.image(px - middle, py - h, `rig${k}`, name).setOrigin((px - ox) / pw, (py - oy) / ph)
-      this.parts[name] = image
-      this.rest[name] = image.y
-      this.inner.add(image)
-    }
+  constructor(scene: Phaser.Scene, readonly k: number) {
+    const texture = scene.textures.get(`rig${k}`), { width, height } = texture.getSourceImage()
+    super(scene, height, width)
+    if (!texture.has('head')) texture.add('head', 0, 0, 0, width, Math.round(height * 0.56))
+    this.body2 = scene.add.image(0, 0, `rig${k}`, '__BASE').setOrigin(0.5, 1)
+    this.inner.add(this.body2)
   }
 
   protected pose(t: number) {
-    const p = this.parts, swing = Math.sin(t / 420), alert = this.mood === 'alert' && !this.air, up = this.mood === 'happy' || alert || this.air > 0.15
-    const fight = this.mood === 'fight' && !this.air, sad = this.mood === 'sad'
-    // 태엽은 늘 돌고, 신나거나 뛸 때 더 빨리 돈다.
-    p.key.scaleY = Math.cos(t / (up || fight ? 55 : 210))
-    p.head.rotation = RAD * (fight ? Math.sin(t / 45) * 11 : sad ? 13 + swing * 2 : up ? Math.sin(t / 110) * 9 : swing * 4)
-    p.head.y = this.rest.head + (sad ? 7 : Math.max(0, Math.sin(t / 210)) * 3)
-    const wave = Math.sin(t / 70) * 14
-    p.armL.rotation = RAD * (up ? 140 + wave : fight ? 70 + Math.sin(t / 38) * 45 : sad ? -4 : 5 + swing * 8)
-    p.armR.rotation = RAD * (up ? -140 + wave : fight ? -70 + Math.cos(t / 38) * 45 : sad ? 4 : -5 + swing * 8)
-    const kick = this.air ? 34 * this.air : 0
-    p.legL.rotation = RAD * kick
-    p.legR.rotation = RAD * -kick
+    const alert = this.mood === 'alert' && !this.air, fight = this.mood === 'fight' && !this.air
+    const up = this.mood === 'happy' || alert || this.air > 0.15 || (fight && Math.sin(t / 90) > 0)
+    this.body2.setTexture(`${up ? 'up' : 'rig'}${this.k}`, '__BASE').setAlpha(1).setTint(this.mood === 'sad' ? 0xb9a59a : 0xffffff)
+    // 두 칸짜리 숨쉬기. 부드럽게 늘이지 않고 뚝뚝 끊어 움직인다.
+    this.body2.y = !this.air && this.mood !== 'sad' && Math.sin(t / 420) > 0 ? 4 : 0
   }
 }
 

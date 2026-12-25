@@ -15,7 +15,7 @@ const ext = (url, text) => `<a href="${esc(url)}" target="_blank" rel="noopener"
 const day = w => `${Number(w.slice(0, 4))}년 ${Number(w.slice(5, 7))}월 ${Number(w.slice(8))}일`
 const short = w => `${Number(w.slice(5, 7))}/${Number(w.slice(8))}`
 const q = s => `「${esc(s)}」`
-const bot = k => `<img src="/art/robot-${k}.webp" alt="" width="26" height="34" loading="lazy">`
+const bot = k => `<img src="/art/robot-${k}.webp" alt="" width="36" height="33" loading="lazy">`
 const ai = k => `<span class="ai">${bot(k)}${esc(NAMES[k])}</span>`
 const names = (n, a, b) => `${q(n)}${josa(n, a, b)}`
 const playable = new Set(JSON.parse(readFileSync('src/data.json', 'utf8')).questions.map(x => x.slug))
@@ -56,10 +56,10 @@ function page({ path, title, desc, h1, lead = '', body, crumbs = [], source = ''
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="${esc(card.text)}">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#14502f">
+<meta name="theme-color" content="#4a2c22">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Jua&display=swap">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css">
 <link rel="stylesheet" href="/pages.css">
 <script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>
 </head>

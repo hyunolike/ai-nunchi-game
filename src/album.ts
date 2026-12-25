@@ -1,0 +1,38 @@
+import { AI_NAMES } from './data'
+import { GOALS, IDS, next, robotId, type book } from './stickers'
+
+const art = `${import.meta.env.BASE_URL}art/`
+type Book = ReturnType<typeof book>
+const label = (id: string) => GOALS.find(g => g.id === id)?.name ?? `${AI_NAMES[IDS.indexOf(id)]} 로봇`
+export const how = (id: string) => GOALS.find(g => g.id === id)?.how ?? '이 로봇보다 높은 점수를 얻으면 받아요. 한 게임에 한 장'
+const picture = (id: string) => `${art}st-${id}.webp`
+const sticker = (id: string) => `<img class="stk" src="${picture(id)}" alt="" width="96" height="96">`
+
+/** 이번에 새로 받은 스티커. 하나씩 붙는다. */
+export const fresh = (ids: string[]) => (ids.length ? `<section class="fresh"><h2>새 스티커 ${ids.length}장!</h2><ul>${ids.map((id, i) => `<li style="--n:${i}">${sticker(id)}<span>${label(id)}</span></li>`).join('')}</ul></section>` : '')
+
+/** 모은 스티커와 아직 빈 자리. 빈 자리를 누르면 받는 방법이 나온다. */
+export function album(b: Book, open = false) {
+  const have = IDS.filter(id => b.got[id]).length
+  const order = [...GOALS.map(g => g.id), ...IDS.filter(id => id.startsWith(robotId(0).slice(0, 6)))]
+  return `<details class="album"${open ? ' open' : ''}><summary>내 스티커판 <b>${have} / ${IDS.length}</b></summary>
+    <ul>${order.map(id => `<li><button data-id="${id}" class="${b.got[id] ? 'has' : ''}" aria-label="${label(id)}, ${b.got[id] ? '받음' : '아직 없음'}">${sticker(id)}</button></li>`).join('')}</ul>
+    <p class="how" role="status">스티커를 누르면 받는 방법이 나와요.</p></details>`
+}
+export function wireAlbum(root: HTMLElement) {
+  root.querySelectorAll<HTMLElement>('.album button').forEach(b => {
+    b.onclick = () => {
+      root.querySelectorAll('.album .on').forEach(x => x.classList.remove('on'))
+      b.classList.add('on')
+      root.querySelector('.album .how')!.innerHTML = `<b>${label(b.dataset.id!)}</b> ${how(b.dataset.id!)}`
+    }
+  })
+}
+export function goal(b: Book) {
+  const n = next(b)
+  return n ? `<div class="goal">${sticker(n.id)}<p><small>다음에 노릴 스티커</small><b>${n.name}</b>${n.how}</p></div>` : '<p class="goal all">스티커 18장을 모두 모았어요!</p>'
+}
+/** 1등부터 3등까지 서는 시상대 */
+export const podium = (top: { k: number }[]) => `<div class="podium" aria-hidden="true"><img class="steps" src="${art}podium.webp" alt="">${top.slice(0, 3).map((x, n) => `<img class="p${n + 1}" src="${art}${x.k < 0 ? 'cat-happy' : `robot-${x.k}${n ? "" : "-up"}`}.webp" alt="">`).join('')}</div>`
+/** 종이 조각이 떨어진다. 자리와 빠르기는 순서로 정한다. */
+export const confetti = () => `<div class="confetti" aria-hidden="true">${Array.from({ length: 44 }, (_, i) => `<i style="--x:${(i * 37) % 100}%;--d:${((i * 13) % 17) * 70}ms;--s:${1500 + ((i * 29) % 11) * 110}ms;--r:${(i * 83) % 360}deg" class="k${i % 5}"></i>`).join('')}</div>`

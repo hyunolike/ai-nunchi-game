@@ -4,6 +4,9 @@ import { AI_NAMES, HOME, LATEST, OLD_WEEKS, SPOTS, THEMES, WEEKS, loadWeek, page
 import { bestLine, lesson, profiles, trait } from './insight'
 import { COLOR, MARK, esc, face, lessonText, link, recap, side, weekText } from './recap'
 import { josa } from './words'
+import { album, confetti, fresh, goal, podium, wireAlbum } from './album'
+import { sfx, wake } from './sfx'
+import { book, collect, hot } from './stickers'
 import type { mount } from './scene'
 
 const app = document.querySelector<HTMLElement>('#app')!
@@ -40,6 +43,8 @@ let busy = false
 let peeked: { at: number; k: number } | null = null
 let hurry = false, choosing = false, skip = false, settled = false
 let muted = false
+/** 답을 이미 본 문제를 다시 하는 중이면 스티커를 주지 않는다. */
+let again = false
 let stage: Awaited<ReturnType<typeof mount>> | undefined
 
 // 첫 화면의 글꼴과 그림이 먼저 오도록 게임 엔진은 그다음에 받는다. 그 전에 시작을 누르면 바로 받는다.
@@ -125,6 +130,7 @@ const dareScore = () => { const them = arena()[1]; return them ? total(them) : i
 function home() {
   set = now
   const from = wanted(), dare = !!friend && invited.rival !== null, any = Object.keys(load(store)).length > 0
+  const stuck = book(store), mine = Object.keys(stuck.got).length > 0
   // 오늘 풀 문제의 답을 미리 알려 주지 않는다.
   const soon = new Set(IDS.flatMap(t => dailyRounds(pool(t), today, now.week, THEME_ROUNDS)).map(r => r.question.url)), spot = now === LATEST && any ? SPOTS.find(x => !soon.has(x.slug)) : undefined
   app.innerHTML = `<section class="home">
@@ -138,17 +144,21 @@ function home() {
       <h2 class="ask">${dare || from ? '다른 이야기로 하기' : '어떤 이야기로 할까요?'}</h2>
       ${picker()}
       ${any ? attendance() : ''}
+      ${mine ? album(stuck) : ''}
     </div>
     ${spot ? `<a class="spot" href="/q/${spot.slug}/"><small>이번 주에 발견했어요</small>${esc(spot.text)}</a>` : ''}
     ${any ? '<p id="left"></p>' : ''}
   </section>${foot()}`
   wire()
+  wireAlbum(app)
   scrollTo({ top: 0, behavior: 'instant' })
   if (any) countdown()
   if ($('#start')) $('#start').onclick = () => (dare ? duel() : practice(from!.theme!, from!.url))
 }
 
-async function begin(list: Round[], them: Round[] | null = null) {
+async function begin(list: Round[], them: Round[] | null = null, repeat = false) {
+  wake()
+  again = repeat
   rounds = list
   theirs = them
   at = 0
@@ -392,10 +402,16 @@ async function pick(i: number) {
   const picks = [turn.me, ...turn.ais]
   await stage?.board.gather(picks)
   const good = found.filter(f => f.stars)
-  await Promise.all([stage?.board.open(good), isDud(card) ? wait(350).then(() => stage?.board.dud(i)) : undefined])
+  await Promise.all([stage?.board.open(good), isDud(card) ? wait(350).then(() => stage?.board.dud(i, () => sfx('dud', muted))) : undefined])
   await stage?.board.gain(good.map(f => ({ i: f.i, text: `+${f.each}${f.people === 1 ? '!' : ''}`, mine: f.mine })))
   stage?.board.react([turn.gain, ...turn.aiGains], picks)
   buzz(isDud(card) ? [60, 40, 120] : turn.gain >= 6 ? [20, 30, 20, 30, 40] : 20)
+  // 혼자 맞힌 순간은 별이 날아가는 동안 함께 터뜨려 기다리는 시간을 늘리지 않는다.
+  const heat = hot([...rounds.slice(0, at), r])
+  if (heat) {
+    sfx('solo', muted, Math.min(heat - 1, 4) * 2)
+    void stage?.board.hit(i, heat > 1 ? `${heat}연속!` : '독차지!')
+  }
   if (turn.gain) {
     const me = spots('.seats .me b')[0], b = $('.seats .me b'), was = Number(b.textContent)
     await stage?.board.collect(i, turn.gain, { x: me.x + me.w / 2, y: me.y + me.h / 2 }, share => { b.textContent = String(was + Math.round(turn.gain * share)) })
@@ -405,7 +421,7 @@ async function pick(i: number) {
   mood(busted(r) ? 'shock' : turn.gain >= 3 ? 'happy' : 'bored')
   if (busted(r)) say(`꽝! 「${card.name}」${josa(card.name, '은', '는')} 아무도 말하지 않았어. 이번 판은 0점.`)
   else {
-    const got = people === 1 ? `혼자 골랐네! ${turn.gain}점.` : `${people}명이 몰렸어. 나눠서 ${turn.gain}점.`
+    const got = people === 1 ? `${heat > 1 ? `${heat}번 이어서 독차지!` : '혼자 골랐네!'} ${turn.gain}점.` : `${people}명이 몰렸어. 나눠서 ${turn.gain}점.`
     const extra = reward(r)
     say(extra ? `끝까지 성공! 보너스 ${extra}점까지 챙겼어.` : `${got} ${r.over ? '' : more()}`)
     if (extra) { mood('happy'); banner(`끝까지 성공! +${extra}`); stage?.board.tone(784, 0.05); stage?.board.tone(1047, 0.15) }
@@ -491,8 +507,9 @@ async function act() {
   } else result()
 }
 
+/** 새 스티커가 붙기 시작하는 때와 사이. style.css의 .fresh와 같은 값이다. */
+const STICK_AT = 1200, STICK_GAP = 260
 function result() {
-  if (rank(rounds) === 1) stage?.board.win()
   const score = total(rounds), place = rank(rounds)
   const foe = theirs ? total(theirs) : rival
   const versus = foe === null ? '' : score > foe ? `친구를 ${score - foe}점 차로 이겼어요!` : score === foe ? '친구와 비겼어요!' : `친구에게 ${foe - score}점 모자라요.`
@@ -505,25 +522,29 @@ function result() {
   // 가장 많이 놓친 한 차례만 다시 보여 준다.
   const most = rounds.reduce((sum, r) => sum + bestLine(r).score, 0), title = theme ? THEMES[theme] : ''
   const worst = rounds.map(r => ({ r, x: lesson(r, colorOf) })).filter(w => w.x).sort((a, b) => b.x!.missed * b.r.boost - a.x!.missed * a.r.boost)[0]
+  const { book: stuck, fresh: got } = again ? { book: book(store), fresh: [] } : collect(store, today, theme, { rounds, peeked: !!peeked, all: IDS.length })
   stage?.game.destroy(true)
   stage = undefined
-  app.innerHTML = `<section class="result">
-    ${cat(place <= 3 ? 'happy' : place >= 6 ? 'shock' : 'bored')}
+  app.innerHTML = `<section class="result${place <= 3 ? ' top' : ''}">
+    ${place === 1 ? confetti() : ''}
+    ${place <= 3 ? podium(table) : cat(place >= 6 ? 'shock' : 'bored')}
     <div class="sheet">
       <p class="versus">${title ? `「${title}」 ` : ''}${!official ? '연습 결과' : rival !== null ? '도전 결과' : first ? '오늘의 기록' : '다시 해 본 결과'}</p>
       <p class="score">${place}<small>등</small></p>
       <h1>${mine.name}</h1>
       ${versus ? `<p class="rival">${versus}</p>` : ''}
+      ${fresh(got)}
       <ol class="table">${table.map((t, n) => `<li style="--p:${n + 1}"${t.k < 0 ? ' class="me"' : ''}>${face(t.k)}<span>${esc(t.name)}</span><b>${t.score}점</b></li>`).join('')}</ol>
       ${theirs ? `<section class="duels"><h2>친구와 나란히</h2>${rounds.map((r, i) => `<p>${esc(r.question.text)}</p><div class="duel">${side('나', r, points(r) >= points(theirs![i]))}${side('친구', theirs![i], points(theirs![i]) >= points(r))}</div>`).join('')}</section>` : ''}
       <section class="missed"><h2>가장 아까운 순간</h2>
         <p><small>${esc(worst.r.question.text)}</small>${lessonText(worst.r)}</p>
         <p class="note">답을 다 알았다면 ${most}점까지 낼 수 있었어요.${same ? ` 나와 가장 많이 겹친 AI는 ${esc(set.names[same.k])}(${same.times}번).` : ''}</p></section>
+      ${album(stuck)}
       ${attendance()}
       ${top ? `<p class="best">최고 기록 ${top}점</p>` : ''}
     </div>
     ${official ? '<button id="share" class="main">친구에게 도전장 보내기</button><p id="told" role="status"></p>' : ''}
-    <section class="again"><h2>한 판 더, 어떤 이야기로?</h2>${picker()}</section>
+    <section class="again">${goal(stuck)}<h2>한 판 더, 어떤 이야기로?</h2>${picker()}</section>
     <div class="next"><button id="retry" class="line">같은 문제 다시</button><a class="line" href="/weekly/">이번 주 AI 분석</a></div>
     <details><summary>나온 질문과 AI 답변 원문</summary><ul>${rounds.map(r => `<li><span><a href="/q/${r.question.url}/">${esc(r.question.text)}</a> ${link(pageOf(r.question), '원문')}</span><b>${busted(r) ? '꽝' : `${points(r)}점`}</b></li>`).join('')}</ul></details>
     <p id="left"></p>
@@ -533,9 +554,14 @@ function result() {
   scrollTo({ top: 0, behavior: 'instant' })
   requestAnimationFrame(() => scrollTo({ top: 0, behavior: 'instant' }))
   countdown()
-  const again = rounds.map(r => ({ ...r, turns: [], rest: [], over: false }))
+  wireAlbum(app)
+  if (place === 1) sfx('win', muted)
+  // 화면에서 붙는 때에 맞춰 소리를 낸다.
+  const shown = $('.result')
+  got.forEach((_, i) => setTimeout(() => { if (shown.isConnected) sfx('stick', muted, i, 0.6) }, calm ? 0 : STICK_AT + i * STICK_GAP - 170))
+  const fromTop = rounds.map(r => ({ ...r, turns: [], rest: [], over: false }))
   const them = theirs
-  $('#retry').onclick = () => void begin(again, them)
+  $('#retry').onclick = () => void begin(fromTop, them, true)
   $('#again').onclick = home
   wire()
   if (official) share(mine, day, picks)

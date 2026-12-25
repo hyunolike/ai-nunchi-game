@@ -1,6 +1,6 @@
 """영상 음악과 효과음을 직접 합성한다. 외부 음원을 쓰지 않는다.
 사용: python film/music.py plan.json out.wav"""
-import json, sys
+import json, subprocess, sys
 import numpy as np
 from scipy.signal import butter, sosfilt, fftconvolve
 from scipy.io import wavfile
@@ -90,9 +90,13 @@ def swish(s=0.28, v=0.1):
     t = t_(s); return filt(rng.standard_normal(len(t)), 'bandpass', [500, 3200]) * np.sin(np.pi*t/s)**2 * v
 def tap_(): t = t_(0.06); return (np.sin(2*np.pi*(1500*t - 6000*t*t)) * np.exp(-t*85)) * 0.2
 def pop(m): t = t_(0.14); return np.sin(2*np.pi*(hz(m)*t + 1.2*(1-np.exp(-t*40)))) * np.exp(-t*26) * 0.2
+def clip(e):
+    """scripts/sounds.py가 만든 게임 효과음. 게임처럼 음 높이만 바꾼다."""
+    raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', f"public/sfx/{e['name']}.mp3", '-f', 'f32le', '-ac', '1', '-ar', str(SR), '-'], capture_output=True, check=True).stdout
+    x = np.frombuffer(raw, 'f4').astype(float); return np.interp(np.arange(0, len(x) - 1, e['rate']), np.arange(len(x)), x) * 0.55
 for x in plan['fx']:
     k = x['kind']; pan = x.get('pan', 0.25)
-    y = tone(x) if k == 'tone' else rip(x['length']) if k == 'rip' else swish(x.get('length', 0.28)) if k == 'swish' else tap_() if k == 'tap' else pop(x.get('m', 81))
+    y = tone(x) if k == 'tone' else clip(x) if k == 'sfx' else rip(x['length']) if k == 'rip' else swish(x.get('length', 0.28)) if k == 'swish' else tap_() if k == 'tap' else pop(x.get('m', 81))
     put('fx', x['at'], y, x.get('gain', 1) * (0.8 if k in ('tone', 'rip') else 1), pan)
 
 # 작은 방의 울림

@@ -12,8 +12,7 @@ export const MARKS = ['♥', '▲', '●', '■']
 const SCRAPS = [0xe8705a, 0xf2b92f, 0x9cc3f5, 0x1f6f5c]
 /** 어두운 청록 딱지에만 밝은 글자를 쓴다. */
 const PRINT = [INK, INK, INK, '#fff4dc']
-const FONT = 'Jua, "Pretendard Variable", sans-serif'
-const POP = '"Bagel Fat One", Jua, sans-serif'
+const FONT = 'Galmuri11, "Pretendard Variable", sans-serif'
 const dpr = Math.min(window.devicePixelRatio || 1, 3)
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
 /** 평소 빠르기. 원래 움직임의 1.8배로, 구경하는 시간을 줄인다. */
@@ -38,6 +37,7 @@ export class Board extends Phaser.Scene {
   preload() {
     this.load.setPath(`${import.meta.env.BASE_URL}art/`)
     for (const c of COVERS) this.load.image(c, `ticket-${c}.webp`)
+    this.load.image('burst', 'burst.webp').image('smoke', 'smoke.webp')
     this.load.image('open', 'ticket-open.webp').image('star', 'star.webp').image('me', 'me.webp')
     Robot.preload(this)
     Cat.preload(this)
@@ -65,7 +65,7 @@ export class Board extends Phaser.Scene {
   /** 손을 올린 딱지의 색을 노리는 로봇만 번쩍 손을 든다. 로봇 번호는 0부터다. */
   watch(ticket: number | null, robots: number[]) {
     this.cast.forEach((a, i) => { if (i && a.mood !== 'fight') { a.mood = robots.includes(i - 1) ? 'alert' : 'idle'; a.setAlpha(ticket === null || robots.includes(i - 1) ? 1 : 0.45) } })
-    this.views.forEach((v, i) => { this.tweens.killTweensOf(v.box); v.box.setScale(i === ticket ? 1.045 : 1).setAlpha(1).setY(v.size.y + v.size.h / 2 - (i === ticket ? 3 * dpr : 0)) })
+    this.views.forEach((v, i) => { this.tweens.killTweensOf(v.box); v.box.setScale(i === ticket ? 1.045 : 1).setAlpha(1).setAngle(0).setY(v.size.y + v.size.h / 2 - (i === ticket ? 3 * dpr : 0)) })
   }
 
   beat(n: number) { this.cast.forEach(a => a.nod()); this.tone([330, 392, 523][n], 0, 'triangle', 0.1, 0.1) }
@@ -76,7 +76,7 @@ export class Board extends Phaser.Scene {
       const v = this.views[i]
       if (!v.cover.visible) return
       const size = Math.min(1, v.size.h / (80 * dpr))
-      const tag = this.add.container(-v.size.w * 0.37, -v.size.h * 0.27, [this.add.circle(0, 0, 13 * dpr, 0xfff4dc).setStrokeStyle(2 * dpr, 0x2a2522), this.text(`${n + 1}`, 18, INK, POP)])
+      const tag = this.add.container(-v.size.w * 0.37, -v.size.h * 0.27, [this.add.circle(0, 0, 13 * dpr, 0xfff4dc).setStrokeStyle(2 * dpr, 0x2a2522), this.text(`${n + 1}`, 18, INK)])
       const head = this.add.image(20 * dpr, 0, `rig${k}`, 'head')
       tag.add(head.setScale((22 * dpr) / head.height))
       v.cover.add(tag)
@@ -155,8 +155,23 @@ export class Board extends Phaser.Scene {
     source.start()
   }
 
-  private text(value: string, size: number, color = INK, fontFamily = FONT) {
-    return this.add.text(0, 0, value, { fontFamily, fontSize: `${size * dpr}px`, color, padding: { y: 3 * dpr } }).setOrigin(0.5)
+  private text(value: string, size: number, color = INK) {
+    // 픽셀 글꼴은 12의 배수 크기에서만 칸이 맞는다.
+    return this.add.text(0, 0, value, { fontFamily: FONT, fontStyle: 'bold', fontSize: `${Math.max(1, Math.round((size * dpr) / 12)) * 12}px`, color, padding: { y: 2 * dpr } }).setOrigin(0.5)
+  }
+
+  /** 글자가 넘치면 줄인다. 픽셀 글꼴은 한 단계씩 작은 크기로 바꾼다. */
+  private fit(t: Phaser.GameObjects.Text, wide: number, fold: boolean) {
+    const full = (t.getData('full') as number | undefined) ?? parseInt(String(t.style.fontSize))
+    t.setData('full', full)
+    // 한 줄로 14보다 작아질 이름은 두 줄로 나눠 크게 쓴다. 뒤집힌 뒤에는 별이 들어가므로 한 줄로 둔다.
+    const shrink = (from: number) => { let now = from; t.setFontSize(now); while (t.width > wide && now > 12) t.setFontSize(now -= 12); return now }
+    const name = (t.getData('name') as string | undefined) ?? t.text
+    t.setData('name', name).setText(name)
+    if (shrink(full) >= 14 * dpr || !fold || !name.includes(' ')) return
+    const words = name.split(' '), cuts = words.slice(1).map((_, i) => [words.slice(0, i + 1).join(' '), words.slice(i + 1).join(' ')])
+    t.setText(cuts.sort((a, b) => Math.max(...a.map(x => x.length)) - Math.max(...b.map(x => x.length)))[0]).setAlign('center')
+    shrink(Math.floor((16 * dpr) / 12) * 12)
   }
 
   async deal(names: string[], boxes: Box[]) {
@@ -165,7 +180,7 @@ export class Board extends Phaser.Scene {
     this.notes = []
     // 글꼴이 글자 묶음별로 나뉘어 있어 이번에 쓸 글자를 먼저 받는다.
     // 글꼴이 늦으면 기본 글꼴로 그려서 게임이 멈추지 않게 한다.
-    await Promise.race([new Promise(done => setTimeout(done, 1500)), Promise.allSettled([document.fonts.load('20px Jua', names.join('')), document.fonts.load('40px "Bagel Fat One"', '꽝+!0123456789')])])
+    await Promise.race([new Promise(done => setTimeout(done, 1500)), Promise.allSettled([document.fonts.load('700 12px Galmuri11', names.join(''))])])
     this.views = names.map((value, i) => {
       const paper = this.add.image(0, 0, 'open')
       const label = this.text(value, 17)
@@ -190,14 +205,14 @@ export class Board extends Phaser.Scene {
       const from = { x: v.box.x, y: v.box.y }
       this.tweens.killTweensOf(v.box)
       v.size = { x: b.x * dpr, y: b.y * dpr, w: b.w * dpr, h: b.h * dpr }
-      // 손으로 붙인 판처럼 조금씩 비뚤게 놓는다.
-      v.box.setPosition(v.size.x + v.size.w / 2, v.size.y + v.size.h / 2).setAngle([-1.2, 0.8, 0.6, -0.9, -0.5, 1.1, 1, -0.7][i % 8]).setAlpha(1)
+      v.box.setPosition(v.size.x + v.size.w / 2, v.size.y + v.size.h / 2).setAngle(0).setAlpha(1)
       for (const o of this.notes) if (from.x && Math.abs(o.x - from.x) < v.size.w / 2 && Math.abs(o.y - from.y) < v.size.h * 0.56) o.setPosition(o.x + v.box.x - from.x, o.y + v.box.y - from.y)
       for (const image of [v.shade, v.paper, v.cover.list[0] as Phaser.GameObjects.Image]) image.setDisplaySize(v.size.w, v.size.h)
-      ;(v.cover.list[2] as Phaser.GameObjects.Text).setPosition(0, -v.size.h * 0.21).setScale(Math.min(1, (v.size.h * 0.4) / (25 * dpr)))
+      ;(v.cover.list[2] as Phaser.GameObjects.Text).setPosition(0, -v.size.h * 0.23).setScale(Math.min(1, (v.size.h * 0.3) / (25 * dpr)))
       v.shade.setPosition(1.5 * dpr, 3.5 * dpr)
-      v.name.y = v.size.h * 0.15
-      for (const t of [v.name, v.label]) t.setScale(Math.min(1, (v.size.w - 34 * dpr) / t.width))
+      v.name.y = v.size.h * 0.18
+      for (const t of [v.name, v.label]) this.fit(t, v.size.w - 20 * dpr, t === v.name && v.size.h > 62 * dpr)
+      if (v.name.text.includes('\n')) { v.name.y = v.size.h * 0.13; (v.cover.list[2] as Phaser.GameObjects.Text).setY(-v.size.h * 0.32).setScale(Math.min(1, (v.size.h * 0.2) / (25 * dpr))) }
     })
   }
 
@@ -225,7 +240,7 @@ export class Board extends Phaser.Scene {
     const gap = Math.min(23 * dpr, v.size.w / 7.4)
     return Array.from({ length: AIS }, (_, k) => {
       const x = (k - 2.5) * gap, y = v.size.h * 0.25
-      v.under.add(this.add.circle(x, y, gap * 0.38).setStrokeStyle(dpr, 0x2a2522, 0.28))
+      v.under.add(this.add.image(x, y, 'star').setDisplaySize(gap * 0.9, gap * 0.9).setTint(0x3b211c).setTintMode(Phaser.TintModes.FILL).setAlpha(0.14))
       return { x, y, d: gap * 0.98 }
     })
   }
@@ -325,7 +340,7 @@ export class Board extends Phaser.Scene {
   async gain(notes: { i: number; text: string; mine: boolean }[]) {
     await Promise.all(notes.map(({ i, text, mine }) => {
       const v = this.views[i]
-      const t = this.text(text, mine ? 30 : 20, mine ? '#c23028' : INK, POP).setDepth(30).setStroke('#fff4dc', (mine ? 7 : 5) * dpr)
+      const t = this.text(text, mine ? 30 : 20, mine ? '#c23028' : INK).setDepth(30).setStroke('#fff4dc', (mine ? 7 : 5) * dpr)
       t.setPosition(v.box.x + v.size.w * 0.37, v.box.y - v.size.h * 0.42)
       this.notes.push(t)
       return this.run(t, { scale: { from: 0, to: 1 }, angle: { from: -20, to: 6 }, ease: 'Back.easeOut' }, 260)
@@ -334,13 +349,30 @@ export class Board extends Phaser.Scene {
 
   private blank(v: View, size: number) {
     v.label.y = -v.size.h * 0.13
-    v.label.setScale(v.label.scale * 0.85)
-    const word = this.text('꽝', size, BLUE, POP).setY(v.size.h * 0.23).setAngle(-6)
+    const word = this.text('꽝', size, BLUE).setY(v.size.h * 0.23).setAngle(-6)
     v.under.add(word)
     return word
   }
 
-  async dud(i: number) {
+  /** 혼자 맞힌 딱지 위에서 터지는 도장. 별이 날아가는 동안 함께 나온다. */
+  async hit(i: number, text: string) {
+    const v = this.views[i], w = Math.min(v.size.w * 0.98, 190 * dpr), half = this.scale.width
+    const back = this.add.image(0, 0, 'burst'), word = this.text(text, 27, '#b3271f').setStroke('#fff4dc', 6 * dpr)
+    back.setScale(w / back.width)
+    word.setScale(Math.min(1, (w * 0.7) / word.width))
+    const x = Phaser.Math.Clamp(v.box.x, w / 2, half - w / 2)
+    const box = this.add.container(x, v.box.y - v.size.h * 0.1, [back, word]).setDepth(29).setAngle(-7)
+    if (!calm) {
+      SCRAPS.forEach(c => this.scraps(x, v.box.y, c, 5))
+      await this.run(box, { scale: { from: 1.9, to: 1 }, alpha: { from: 0.2, to: 1 }, ease: 'Back.easeOut' }, 240)
+      this.cameras.main.shake(90, 0.005)
+    }
+    await this.pause(560)
+    await this.run(box, { alpha: 0, scale: 1.12 }, 200)
+    box.destroy()
+  }
+
+  async dud(i: number, sound?: () => void) {
     const v = this.views[i], angle = v.box.angle
     // 뜯기 전에 잠깐 뜸을 들인다.
     this.rip(0.08, 0.12)
@@ -349,9 +381,10 @@ export class Board extends Phaser.Scene {
     const word = this.blank(v, 33)
     this.rip()
     await this.tear(v, 420)
-    this.tone(98, 0, 'sawtooth', 0.4, 0.14)
-    this.tone(73, 0.12, 'sawtooth', 0.55, 0.14)
+    if (sound) sound()
     if (calm) return
+    const smoke = this.add.image(v.box.x, v.box.y, 'smoke').setDepth(8), full = (v.size.w * 1.25) / smoke.width
+    this.tweens.add({ targets: smoke, scale: { from: full * 0.4, to: full }, alpha: { from: 1, to: 0 }, angle: 8, duration: 900, ease: 'Quad.easeOut', onComplete: () => smoke.destroy() })
     this.tweens.add({ targets: word, scale: { from: 1.7, to: 1 }, duration: 200, ease: 'Back.easeOut' })
     this.cameras.main.shake(260, 0.012)
     await new Promise(done => setTimeout(done, 480))
@@ -370,11 +403,6 @@ export class Board extends Phaser.Scene {
     }))
   }
 
-  win() {
-    ;[523, 659, 784, 1047].forEach((hz, i) => this.tone(hz, i * 0.09))
-    if (!calm) SCRAPS.forEach((c, i) => this.scraps(this.scale.width * (0.2 + i * 0.2), this.scale.height * 0.5, c, 16))
-  }
-
   private scraps(x: number, y: number, tint: number, count: number) {
     const p = this.add.particles(x, y, 'scrap', { speed: { min: 60 * dpr, max: 300 * dpr }, angle: { min: 200, max: 340 }, gravityY: 760 * dpr, lifespan: 1000, rotate: { start: 0, end: 400 }, scale: { min: 0.5, max: 1.1 }, tint, emitting: false })
     p.explode(count)
@@ -385,7 +413,7 @@ export class Board extends Phaser.Scene {
 export async function mount(parent: HTMLElement) {
   const board = new Board()
   const size = () => ({ width: Math.round(parent.clientWidth * dpr), height: Math.round(parent.clientHeight * dpr) })
-  const game = new Phaser.Game({ type: Phaser.AUTO, parent, transparent: true, banner: false, ...size(), scale: { mode: Phaser.Scale.NONE, zoom: 1 / dpr }, input: { mouse: false, touch: false, keyboard: false }, scene: board })
+  const game = new Phaser.Game({ type: Phaser.AUTO, parent, transparent: true, pixelArt: true, banner: false, ...size(), scale: { mode: Phaser.Scale.NONE, zoom: 1 / dpr }, input: { mouse: false, touch: false, keyboard: false }, scene: board })
   await board.started
   return { board, game, resize: () => { const s = size(); game.scale.resize(s.width, s.height) } }
 }
