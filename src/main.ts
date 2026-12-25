@@ -3,6 +3,7 @@ import { keep, keepTheme, load, shift, streak, themes, type Result } from './sav
 import { AI_NAMES, HOME, LATEST, OLD_WEEKS, SPOTS, THEMES, WEEKS, loadWeek, pageOf, type GameSet } from './data'
 import { bestLine, lesson, profiles, trait } from './insight'
 import { COLOR, MARK, esc, face, lessonText, link, recap, side, weekText } from './recap'
+import { seen, showGuide } from './guide'
 import { pickSpot, spotBox } from './spot'
 import { josa } from './words'
 import { album, confetti, fresh, goal, podium, wireAlbum } from './album'
@@ -115,14 +116,16 @@ function duel() {
 
 const EXAMPLE: Record<string, string> = { food: '치킨, 떡볶이, 커피', drama: '사극, 로코, 천만 영화', variety: '연애, 여행, 추리', travel: '첫 해외여행, 야경', apps: 'OTT, 음악, 쇼핑', play: '웹툰, 만화, PC방' }
 /** 테마 고르기. 오늘 끝낸 테마에는 등수를 찍는다. */
-const picker = () => {
+const picker = (home = false) => {
   const { done } = themes(store, today)
-  return `<div class="themes">${IDS.map((t, i) => `<button data-t="${t}" class="c${i % 4}">${THEMES[t]}<small>${done[t] ? `오늘 ${done[t].place}등, 다른 문제로` : EXAMPLE[t] ?? ''}</small></button>`).join('')}</div><button id="any" class="line">아무거나 골라 줘</button>`
+  return `<div class="themes">${IDS.map((t, i) => `<button data-t="${t}" class="c${i % 4}">${THEMES[t]}<small>${done[t] ? `오늘 ${done[t].place}등, 다른 문제로` : EXAMPLE[t] ?? ''}</small></button>`).join('')}</div>${home ? '<div class="pair">' : ''}<button id="any" class="line">아무거나 골라 줘</button>${home ? '<button id="how" class="line">게임 방법</button></div>' : ''}`
 }
+/** 처음 온 사람에게는 게임 방법을 먼저 보여 주고 시작한다. */
+const meetFirst = (go: () => void) => { if (newcomer() && !seen(store)) showGuide(store, go); else go() }
 function wire() {
-  app.querySelectorAll<HTMLElement>('.themes button').forEach(b => { b.onclick = () => choose(b.dataset.t!) })
+  app.querySelectorAll<HTMLElement>('.themes button').forEach(b => { b.onclick = () => meetFirst(() => choose(b.dataset.t!)) })
   const { done } = themes(store, today), left = IDS.filter(t => !done[t]), from = left.length ? left : IDS
-  $('#any').onclick = () => choose(from[Math.floor(Math.random() * from.length)])
+  $('#any').onclick = () => meetFirst(() => choose(from[Math.floor(Math.random() * from.length)]))
 }
 
 /** 분석 페이지에서 고른 질문으로 들어왔는지 본다. */
@@ -146,7 +149,7 @@ function home() {
         : from ? `<p class="lead">「${esc(from.text)}」<br>AI들은 뭐라고 답했을까요?</p><button id="start" class="main">이 질문으로 시작</button>`
         : '<p class="lead">AI들이 <b>뭐라고 답했을지</b> 맞히는 게임.<br>로봇과 안 겹치면 <b>점수 두 배!</b></p>'}
       <h2 class="ask">${dare || from ? '다른 이야기로 하기' : '어떤 이야기로 할까요?'}</h2>
-      ${picker()}
+      ${picker(true)}
       ${any ? attendance() : ''}
       ${mine ? album(stuck) : ''}
     </div>
@@ -157,7 +160,8 @@ function home() {
   wireAlbum(app)
   scrollTo({ top: 0, behavior: 'instant' })
   if (any) countdown()
-  if ($('#start')) $('#start').onclick = () => (dare ? duel() : practice(from!.theme!, from!.url))
+  if ($('#start')) $('#start').onclick = () => meetFirst(() => (dare ? duel() : practice(from!.theme!, from!.url)))
+  $('#how').onclick = () => showGuide(store)
 }
 
 async function begin(list: Round[], them: Round[] | null = null, repeat = false, what: Redo | null = null) {
@@ -178,6 +182,7 @@ async function begin(list: Round[], them: Round[] | null = null, repeat = false,
     <div class="sheet"><p class="banner" aria-hidden="true"></p><p class="asked">AI들에게 이렇게 물었어요</p><h2 id="question" tabindex="-1"></h2><div class="canvas" aria-hidden="true"></div><div class="cards"></div></div>
     <div id="recap"></div>
     <button id="act" class="main"></button>
+    <button id="how" class="line">게임 방법</button>
     <dialog id="robot" aria-labelledby="robot-name"></dialog>
   </section>${foot()}`
   $('#mute').onclick = e => {
@@ -188,6 +193,7 @@ async function begin(list: Round[], them: Round[] | null = null, repeat = false,
     b.setAttribute('aria-pressed', String(muted))
   }
   $('#act').onclick = () => void act()
+  $('#how').onclick = () => showGuide(store)
   // 움직이는 동안 게임판을 누르면 빨리 넘긴다.
   $('.play .sheet').addEventListener('pointerdown', () => { if (busy && !$('#act').classList.contains('skip')) { hurry = true; stage?.board.pace(7) } }, true)
   $('#peek').onclick = () => {

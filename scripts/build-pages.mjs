@@ -2,6 +2,7 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { focus, pairs, profiles, splits } from '../src/insight.ts'
+import { GUIDE } from '../src/guide.ts'
 import { pickSpot, spotBox } from '../src/spot.ts'
 import { josa } from '../src/words.ts'
 import { changed, pool, rowsOf, spots, weekly, weeks } from './facts.mjs'
@@ -189,7 +190,7 @@ page({
 const spot = pickSpot(spots(LATEST), playable)
 const home = readFileSync('dist/index.html', 'utf8'), slot = '<main id="app"></main>'
 if (!home.includes(slot)) throw new Error('dist/index.html에 게임 자리가 없습니다.')
-out('index.html', home.replace(slot, `<main id="app"><section class="home"><div class="sheet"><h1>AI 눈치게임</h1><p class="lead">AI들이 <b>뭐라고 답했을지</b> 맞히는 게임.<br>로봇과 안 겹치면 <b>점수 두 배!</b></p><p class="lead">${Object.values(pool.themes).map(esc).join(', ')} 가운데 하나를 골라 시작해요.</p></div>${spot ? spotBox(spot, LATEST) : ''}</section><footer>AI 답변 측정 주 ${LATEST} · 출처: ${ext(GENRANK, 'GenRank.com')}<nav aria-label="더 보기"><a href="/weekly/">이번 주 AI 분석</a><a href="/questions/">질문 모아 보기</a><a href="/about-data/">데이터와 계산식</a>${cats.map(c => `<a href="/c/${c.k}/">${esc(c.name)}</a>`).join('')}</nav></footer></main>`))
+out('index.html', home.replace(slot, `<main id="app"><section class="home"><div class="sheet"><h1>AI 눈치게임</h1><p class="lead">AI들이 <b>뭐라고 답했을지</b> 맞히는 게임.<br>로봇과 안 겹치면 <b>점수 두 배!</b></p><p class="lead">${Object.values(pool.themes).map(esc).join(', ')} 가운데 하나를 골라 시작해요.</p></div>${spot ? spotBox(spot, LATEST) : ''}<div class="sheet"><div class="guide">${GUIDE}</div></div></section><footer>AI 답변 측정 주 ${LATEST} · 출처: ${ext(GENRANK, 'GenRank.com')}<nav aria-label="더 보기"><a href="/weekly/">이번 주 AI 분석</a><a href="/questions/">질문 모아 보기</a><a href="/about-data/">데이터와 계산식</a>${cats.map(c => `<a href="/c/${c.k}/">${esc(c.name)}</a>`).join('')}</nav></footer></main>`))
 
 // ── 나머지 파일 ──
 for (const f of readdirSync('data/games').filter(f => /^\d.*json$/.test(f))) { mkdirSync('dist/data', { recursive: true }); copyFileSync(`data/games/${f}`, `dist/data/${f}`) }

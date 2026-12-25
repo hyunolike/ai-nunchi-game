@@ -7,6 +7,7 @@ const STEP = 1000 / 60, every = Math.round(60 / Number(fps))
 
 /** 화면의 시계를 우리가 넘긴다. 그래야 찍는 속도와 상관없이 움직임이 고르다. */
 function clock() {
+  localStorage.setItem('ai-nunchi.guide.v1', '1') // 게임 방법 안내는 건너뛴다.
   let now = 0, id = 0, real = performance.now(), live = true, seed = 7
   const jobs = new Map(), now0 = performance.now.bind(performance), tick = setInterval, D = Date, base = D.parse('2026-12-24T03:30:00Z')
   Math.random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 }
