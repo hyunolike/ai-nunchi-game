@@ -187,12 +187,12 @@ async function begin(list: Round[], them: Round[] | null = null, repeat = false,
   stage?.game.destroy(true)
   stage = undefined
   app.innerHTML = `<section class="play${newcomer() ? ' first' : ''}${redo ? ' redo' : ''}">
-    <header><span id="step"></span><span id="place"></span><button id="peek">${L('엿보기 1번', 'Peek ×1', 'のぞき見 1回')}</button><button id="mute" aria-pressed="false">${L('소리 끄기', 'Sound off', '音を消す')}</button></header>
+    <header><span id="step"></span><span id="place"></span><button id="mute" aria-pressed="false">${L('소리 끄기', 'Sound off', '音を消す')}</button></header>
     <p id="say" role="status"></p>
     <ol class="seats">${[-1, 0, 1, 2, 3, 4, 5].map(k => `<li${k < 0 ? ' class="me"' : ` title="${esc(set.names[k])}"`}><em class="aim"></em><b>0</b><span>${k < 0 ? L('나', 'Me', 'わたし') : esc(AI_NAMES[k].replace(/^AI ?(?=Mode|モード)/, ''))}</span><i>${k < 0 ? cat('bored') : face(k)}</i>${k < 0 ? '' : `<button class="peer" data-k="${k}" aria-label="${L(`${esc(set.names[k])} 살펴보기`, `About ${esc(set.names[k])}`, `${esc(set.names[k])}を見る`)}"></button>`}</li>`).join('')}</ol>
     <div class="sheet"><p class="banner" aria-hidden="true"></p><p class="asked">${L('AI들에게 이렇게 물었어요', 'We asked six AIs', 'AIにこう聞きました')}</p><h2 id="question" tabindex="-1"></h2><div class="canvas" aria-hidden="true"></div><div class="cards"></div></div>
     <div id="recap"></div>
-    <button id="act" class="main"></button>
+    <div class="hands"><button id="peek" class="main"></button><button id="act" class="main"></button></div>
     <button id="how" class="line">${L('게임 방법', 'How to play', 'あそびかた')}</button>
     <dialog id="robot" aria-labelledby="robot-name"></dialog>
   </section>${foot()}`
@@ -285,7 +285,7 @@ function guide() {
 const why = (stars: number, people: number, gain: number) => people === 1 ? L(`혼자 골랐네! AI ${stars}명이 말한 이름이라 별 ${stars}개의 2배, ${gain}점!`, `All to yourself! ${many(stars, 'AI')} said it, so ${many(stars, 'star')} × 2 = ${gain}!`, `ひとりじめ！AI${stars}つが挙げた名前だから、星${stars}個の2倍で${gain}点！`) : L(`${people}명이 몰렸어. AI ${stars}명이 말한 별 ${stars}개를 나눠서 ${gain}점.`, `${people} on one card. ${many(stars, 'star')} split ${people} ways: ${gain}.`, `${people}人が集まったよ。星${stars}個を分け合って${gain}点。`)
 const novice = () => at === 0 && !redo && newcomer()
 
-const hintText = () => (rounds[at].turns.length ? more() : redo ? before() : at === 0 ? guide() : rounds[at].boost > 1 ? L('마지막 판! 점수가 모두 2배야.', 'Last round! Everything counts double.', '最後の回！点数はぜんぶ2倍だよ。') : at === 1 && newcomer() ? L('이제 위의 엿보기로 로봇 하나의 답을 한 번 훔쳐볼 수 있어!', 'New trick: use Peek to see one robot’s answers, once!', '上の「のぞき見」で、ロボット1体の答えを1回だけ見られるよ！') : L('새 판이야. 이번엔 어디로 몰릴까?', 'New round. Where will they go this time?', '新しい回だよ。今度はどこに集まるかな？'))
+const hintText = () => (rounds[at].turns.length ? more() : redo ? before() : at === 0 ? guide() : rounds[at].boost > 1 ? L('마지막 판! 점수가 모두 2배야.', 'Last round! Everything counts double.', '最後の回！点数はぜんぶ2倍だよ。') : at === 1 && newcomer() ? L('이제 아래 엿보기로 로봇 하나의 답을 한 번 훔쳐볼 수 있어!', 'New trick: use Peek to see one robot’s answers, once!', '下の「のぞき見」で、ロボット1体の答えを1回だけ見られるよ！') : L('새 판이야. 이번엔 어디로 몰릴까?', 'New round. Where will they go this time?', '新しい回だよ。今度はどこに集まるかな？'))
 /** 처음에 골랐던 아까운 딱지를 짚어 준다. */
 function before() {
   const r = redo!.was[redo!.i], me = r.question.cards[lesson(r, colorOf)!.me].name
@@ -400,7 +400,8 @@ function status() {
   })
   const spy = $<HTMLButtonElement>('#peek'), order = answer()
   spy.disabled = !!peeked || r.over || busy
-  spy.textContent = peeked ? L('엿보기 끝', 'Peek used', 'のぞき見 済み') : choosing ? L('엿보기 취소', 'Cancel', 'やめる') : L('엿보기 1번', 'Peek ×1', 'のぞき見 1回')
+  spy.hidden = !!peeked || r.over || !!redo
+  spy.textContent = choosing ? L('취소', 'Cancel', 'やめる') : L('엿보기', 'Peek', 'のぞく')
   $('.play').classList.toggle('choosing', choosing)
   const over = r.over && !busy
   $('.play').classList.toggle('over', over)

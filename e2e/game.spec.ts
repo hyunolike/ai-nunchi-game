@@ -37,7 +37,10 @@ for (const [w, h] of [[360, 640], [390, 844], [430, 932]]) test(`${w}×${h}에�
     await expect(page.locator('#step')).toContainText(`${n} / 3판`)
     // 여덟 장과 버튼이 한 화면에 들어온다.
     await expect(act(page)).toBeInViewport({ ratio: 0.9 })
+    // 엿보기는 둘째 판부터, 엄지가 닿는 화면 아래쪽에 있다.
+    if (n > 1) { await expect(page.locator('#peek')).toBeInViewport({ ratio: 0.9 }); expect((await page.locator('#peek').boundingBox())!.y).toBeGreaterThan(h * 0.75) }
     await round(page)
+    await expect(page.locator('#peek')).toBeHidden()
     const recap = page.locator('.recap')
     await expect(recap.locator('h3')).toHaveText(/\d점 얻었어요|꽝! 0점/)
     await expect(recap.locator('.lesson')).toContainText('「')
@@ -46,7 +49,6 @@ for (const [w, h] of [[360, 640], [390, 844], [430, 932]]) test(`${w}×${h}에�
     await expect(recap.locator('.talk li')).toHaveCount(6)
     await expect(recap.locator('.talk img').first()).toBeVisible()
     await expect(recap.locator('a[href^="https://www.genrank.com/ko-kr/q/"]')).toHaveCount(1)
-    if (n > 1) await expect(page.locator('#peek')).toBeVisible()
     await expect(act(page)).toBeInViewport({ ratio: 1 })
     expect(await wide(page)).toBeLessThanOrEqual(0)
     if (n === 1) {
@@ -88,7 +90,7 @@ test('로봇을 눌러 성격을 보고, 한 게임에 한 번 답안지를 엿�
   await box.locator('#do').tap()
   await expect(box).toBeHidden()
   await expect(page.locator('.cards button[aria-label*="Claude 1번째"]')).toHaveCount(1)
-  await expect(page.locator('#peek')).toBeDisabled()
+  await expect(page.locator('#peek')).toBeHidden()
   await page.locator('.peer').nth(2).tap()
   await expect(box).toContainText('이미 썼어요')
   await page.locator('#shut').tap()
@@ -515,8 +517,12 @@ for (const lang of ['en', 'ja'] as const) test.describe(`${lang} 언어판`, () 
     expect(await wide(page)).toBeLessThanOrEqual(0)
     await page.locator(`.themes [data-t=${country}]`).tap()
     expect(await korean(page)).toEqual([])
+    /** 아래 버튼의 글이 잘리지 않는다. */
+    const cut = () => page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.hands button')].filter(b => b.offsetParent && b.scrollWidth > b.clientWidth).map(b => b.textContent))
     for (let n = 0; n < 3; n++) {
       await expect(act(page)).toBeInViewport({ ratio: 0.9 })
+      if (n) await expect(page.locator('#peek')).toBeInViewport({ ratio: 0.9 })
+      expect(await cut()).toEqual([])
       await turn(page)
       await expect(page.locator(`.recap a[href^="https://www.genrank.com/${w8.at}/q/"]`)).toHaveCount(1)
       expect(await korean(page)).toEqual([])
