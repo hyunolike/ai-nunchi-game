@@ -6,7 +6,7 @@ const over = (page: Page) => page.evaluate(() => document.documentElement.scroll
 for (const [w, h] of [[320, 568], [360, 740], [390, 844], [430, 932]]) test(`${w}px에서 첫 화면부터 결과와 분석까지 옆으로 넘치지 않는다`, async ({ page }) => {
   await page.setViewportSize({ width: w, height: h })
   await page.goto('/')
-  await expect(page.locator('.when')).toBeVisible()
+  await expect(page.locator('#party')).toBeVisible()
   await expect(page.locator('.themes button')).toHaveCount(6)
   expect(await over(page), '첫 화면').toBeLessThanOrEqual(0)
   await page.locator('.themes [data-t=drama]').tap()

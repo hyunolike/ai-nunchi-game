@@ -10,7 +10,7 @@ _그림을 누르면 46초 소개 영상이 소리 없이 바로 재생됩니다
 
 **뭐 볼지 못 정한 금요일 밤, AI의 답을 맞히며 노는 2분 눈치 싸움**
 
-### [▶ 지금 해 보기](https://ai-nunchi-game.hyunolike.dev)
+### [▶ 지금 해 보기](https://ai-nunchi-game.hyunolike.dev)   |   [👥 여럿이 바로 하기](https://ai-nunchi-game.hyunolike.dev/?together)
 
 [Play in English](https://ai-nunchi-game.hyunolike.dev/en/) | [日本語で遊ぶ](https://ai-nunchi-game.hyunolike.dev/ja/) | [이번 주 AI 분석](https://ai-nunchi-game.hyunolike.dev/weekly/)
 
@@ -20,7 +20,14 @@ GenRank.com 개발, 영상 공모전 2027 개발 트랙 예선 통과작 (참가
 
 ## 누가, 언제 하나요?
 
-금요일 밤, 친구 셋이 모였는데 뭐 볼지 정하지 못하고 있을 때 여는 게임입니다. 「드라마·영화」를 골라 2분 동안 놀다 보면 AI들이 말한 작품이 하나씩 나오고, 그중 **여러 AI가 말했지만 모두가 고르지는 않는 이름**을 찾게 됩니다. 메뉴나 여행지가 고민일 때는 「먹을 것」이나 「여행」을 고르면 됩니다.
+금요일 밤, 친구 셋이 모였는데 뭐 볼지 정하지 못하고 있을 때 여는 게임입니다.
+
+1. 첫 화면에서 **「여럿이 한 판」**을 누르고 폰을 가운데 놓습니다. 2명에서 4명까지 할 수 있습니다.
+2. 각자 자기 색 고양이를 작품 딱지로 끌어다 놓습니다. 셋을 세면 그 자리로 정해집니다.
+3. 친구와 겹쳐도, AI 로봇과 겹쳐도 점수를 나눕니다. **AI가 말했지만 아무도 안 고른 작품**을 혼자 고르면 2배입니다.
+4. 세 판이 끝나면 이긴 사람이 고른 작품이 **「오늘은 이거!」**로 나오고, 예고편을 찾아보거나 친구에게 보낼 수 있습니다.
+
+손가락을 여러 개 쓰기 어려우면 「돌려 가며 몰래」로 한 사람씩 고릅니다. 혼자일 때는 여섯 가지 이야기 가운데 하나를 골라 로봇과 겨룹니다.
 
 ## 어떤 게임인가요?
 
@@ -74,6 +81,10 @@ AI 3곳이 말한 「이상한 변호사 우영우」를 혼자 골라 6점을 �
 
 모두 세 판이고 마지막 판은 점수가 2배입니다. 자세한 내용은 [전체 규칙](docs/how-it-works.md#전체-규칙)에 있습니다.
 
+## 결과를 본 다음
+
+등수 바로 아래에 혼자 맞힌 이름 하나가 「오늘은 이거 어때요?」로 나옵니다. 드라마와 예능은 영상 찾기, 먹을 것과 여행은 지도, 나머지는 검색으로 이어지고, 「친구에게 묻기」로 바로 보낼 수 있습니다.
+
 ## 한 판 더 하게 되는 이유
 
 <div align="center">
@@ -103,6 +114,7 @@ AI 3곳이 말한 「이상한 변호사 우영우」를 혼자 골라 6점을 �
 |---|---|---|
 | `/q/<질문>/` 149개 | AI 6곳이 말한 이름과 순서, 최근 변화 | [글로벌하게 가장 인기 있는 K-드라마는?](https://ai-nunchi-game.hyunolike.dev/q/k-dramas-popular-globally-ko/) |
 | `/c/<분야>/` 46개 | 분야별로 자주 나온 이름 | [한국 영화](https://ai-nunchi-game.hyunolike.dev/c/content-film-korean/) |
+| `/tongues/` | 세 언어로 물었을 때 달라지는 답 | [묻는 말을 바꾸면 명작도 바뀐다](https://ai-nunchi-game.hyunolike.dev/tongues/) |
 | `/weekly/<주>/` | 일주일 사이에 달라진 답 | [12월 20일 주](https://ai-nunchi-game.hyunolike.dev/weekly/2026-12-20/) |
 
 ## 자주 묻는 질문
@@ -136,6 +148,19 @@ AI 3곳이 말한 「이상한 변호사 우영우」를 혼자 골라 6점을 �
 </details>
 
 ## AI의 답에서 찾은 것
+
+### 묻는 말을 바꾸면 명작도 바뀝니다
+
+한국 드라마 역대 최고작을 **같은 주에 같은 AI 5곳**에 세 언어로 물은 답변 원문을 세었습니다.
+
+| 작품을 말한 AI | 영어로 물으면 | 일본어로 물으면 | 한국어로 물으면 |
+|---|---|---|---|
+| 사랑의 불시착 | **5곳** | 4곳 | **1곳** |
+| 모래시계 | 2곳 | **0곳** | **4곳** |
+
+2026년 11월 29일 주의 답입니다. 원문: [영어](https://www.genrank.com/en-us/q/korean-dramas-all-time), [일본어](https://www.genrank.com/ja-jp/q/korean-dramas-all-time-ja), [한국어](https://www.genrank.com/ko-kr/q/korean-dramas-all-time-ko). 세는 코드는 [`scripts/tongues.mjs`](scripts/tongues.mjs)에 있고, [먼저 맞혀 보는 페이지](https://ai-nunchi-game.hyunolike.dev/tongues/)도 있습니다. AI마다 한 언어로 한 번씩 물은 답이라 다시 물으면 달라질 수 있습니다.
+
+### 일주일 만에 달라진 답
 
 2026년 12월 20일 주의 답변을 지난주와 비교했습니다.
 
@@ -174,7 +199,7 @@ flowchart LR
 |---|---|
 | `GET /runs?language=ko` | 새 측정이 끝났는지 매일 확인 |
 | `GET /questions/results?slugs=…&language=ko` | 이번 주 질문 149개의 답. 이름과 말한 순서가 로봇의 선택이 되고, 말한 AI 수가 별이 됩니다 |
-| `GET /questions/{slug}/results?language=ko&week=…` | 지난 주의 같은 질문. 주간 분석에서 달라진 답을 찾습니다 |
+| `GET /questions/{slug}/results?language=ko&week=…` | 지난 주의 같은 질문. 주간 분석에서 달라진 답을 찾습니다. `language`를 `en`, `ja`로 바꿔 언어별 답도 견줍니다 |
 
 받는 코드는 [`scripts/genrank.mjs`](scripts/genrank.mjs)와 [`scripts/collect.mjs`](scripts/collect.mjs)에 있습니다.
 

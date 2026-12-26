@@ -7,6 +7,7 @@ import { STAGES, catFile, headFile, levelOf, type Mood } from './evolve'
 import { showGuide } from './guide'
 import { pickSpot, spotBox, tongueBox } from './spot'
 import { nextStep, prize } from './prize'
+import { together } from './together'
 import TONGUES from '../data/tongues.json'
 import { ABROAD, HINTS, LANG, others, t as L, s as many, shelf } from './lang'
 import { josa } from './words'
@@ -116,6 +117,11 @@ function arena(): [Round[], Round[] | null] {
   const list = dailyRounds(all.filter(q => q.theme === theme), day, week, THEME_ROUNDS), them = picks && ghost(list, picks)
   return them ? [list, them] : [list.map(r => ({ ...r, bonus: 0 })), null]
 }
+/** 휴대폰 하나로 여럿이 한다. 오늘의 드라마 문제는 혼자 할 때를 위해 남겨 둔다. */
+function party() {
+  set = now
+  together(app, { set: now, skip: new Set(dailyRounds(pool('drama'), today, now.week, THEME_ROUNDS).map(r => r.question.url ?? '')), muted: () => muted, send, home })
+}
 /** 친구가 푼 문제 그대로 겨룬다. 테마가 없는 예전 도전장은 다섯 판이다. */
 function duel() {
   ;({ day, theme, rival } = invited)
@@ -159,7 +165,7 @@ function home() {
       ${trouble ? `<p class="trouble" role="status">${trouble}</p>` : ''}
       ${dare ? `<p class="rival">${L(`친구가 ${invited.theme ? `「${THEMES[invited.theme]}」에서 ` : ''}${dareScore()}점을 냈어요!`, `Your friend scored ${dareScore()}${invited.theme ? ` in ${THEMES[invited.theme]}` : ''}!`, `友だちが${invited.theme ? `「${THEMES[invited.theme]}」で` : ''}${dareScore()}点を出しました！`)}</p><button id="start" class="main">${L('도전 받기', 'Accept the challenge', '挑戦を受ける')}</button>`
         : from ? `<p class="lead">${L(`「${esc(from.text)}」<br>AI들은 뭐라고 답했을까요?`, `“${esc(from.text)}”<br>What did the AIs say?`, `「${esc(from.text)}」<br>AIは何と答えた？`)}</p><button id="start" class="main">${L('이 질문으로 시작', 'Start with this question', 'この質問で始める')}</button>`
-        : L('<p class="when">뭐 볼지 못 정한 금요일 밤, 친구와 2분</p><p class="lead">AI들이 <b>뭐라고 답했을지</b> 맞히는 게임.<br>로봇과 안 겹치면 <b>점수 두 배!</b></p>', '<p class="lead">Guess <b>what AIs said</b><br>about K-pop, anime and more.<br>Dodge robots, <b>score double!</b></p>', '<p class="lead">AIが<b>何と答えたか</b>を当てるゲーム。<br>ロボットとかぶらなければ<b>2倍！</b></p>')}
+        : L('<button id="party" class="when">뭐 볼지 못 정했다면, <b>여럿이 한 판 ▶</b></button><p class="lead">AI들이 <b>뭐라고 답했을지</b> 맞히는 게임.<br>로봇과 안 겹치면 <b>점수 두 배!</b></p>', '<p class="lead">Guess <b>what AIs said</b><br>about K-pop, anime and more.<br>Dodge robots, <b>score double!</b></p>', '<p class="lead">AIが<b>何と答えたか</b>を当てるゲーム。<br>ロボットとかぶらなければ<b>2倍！</b></p>')}
       <h2 class="ask">${dare || from ? L('다른 이야기로 하기', 'Or pick a country', '別のテーマで遊ぶ') : L('오늘의 문제, 뭐부터 할까요?', 'Today’s quiz: where to?', '今日の問題、どれで遊ぶ？')}</h2>
       ${picker(true)}
       ${any ? growing(stuck) + attendance() : ''}
@@ -177,6 +183,7 @@ function home() {
   wireAlbum(app)
   scrollTo({ top: 0, behavior: 'instant' })
   if (any) countdown()
+  if ($('#party')) $('#party').onclick = party
   if ($('#start')) $('#start').onclick = () => (dare ? duel() : practice(from!.theme!, from!.url))
   $('#how').onclick = guideAgain
 }
@@ -705,6 +712,7 @@ async function ready() {
   // 고른 딱지가 그 문제에서 나올 수 없는 순서면 믿지 않는다.
   if (friend && invited.picks && !arena()[1]) { friend = null; trouble = L('도전장이 망가져서 점수를 견줄 수 없어요. 이야기를 골라 새로 시작해요.', 'This challenge is broken, so scores can’t be compared. Pick a country and start fresh.', '挑戦状がこわれていて、点数を比べられません。テーマを選んで、新しく始めましょう。') }
   if (dare && two.status === 'rejected') { console.warn('도전장의 문제를 받지 못했습니다.', two.reason); trouble = L('친구가 푼 문제를 받지 못했어요. 점수는 견줄 수 없지만, 이야기를 골라 새로 시작할 수 있어요.', 'Couldn’t load your friend’s questions. Pick a country and start fresh.', '友だちが解いた問題を読み込めませんでした。テーマを選んで、新しく始めましょう。') }
-  home()
+  if (LANG === 'ko' && new URLSearchParams(location.search).has('together')) party()
+  else home()
 }
 void ready()
