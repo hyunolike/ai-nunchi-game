@@ -30,7 +30,7 @@ The six robots do not pick at random. Each one follows **the order in which a re
 
 <div align="center">
 
-<img src="docs/images/screens-en.jpg" width="860" alt="Left: five robots share BTS for 1 point each while the cat takes Stray Kids alone for 12. Middle: the round review showing what each AI said first. Right: second place on the podium with six new stickers.">
+<img src="docs/images/screens-en.jpg" width="860" alt="Left: five robots share BTS for 1 point each while the cat takes Stray Kids alone for 12. Middle: the round review showing what each AI said first. Right: third place on the podium, where the cat evolves and earns four new stickers.">
 
 </div>
 

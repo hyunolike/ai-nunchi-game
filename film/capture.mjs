@@ -1,5 +1,5 @@
 // 실제 게임 화면을 한 장면씩 멈춰 가며 찍는다. 배포용 dist를 vite preview로 띄운 뒤 실행한다.
-// 예: node film/capture.mjs play 60, next 60, stills
+// 예: node film/capture.mjs play 60, next 60, stills, world
 import { chromium } from '@playwright/test'
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 const [clip, fps = '60'] = process.argv.slice(2), BASE = 'http://localhost:5183', OUT = `film/work/v3/${clip}`
@@ -7,7 +7,6 @@ const STEP = 1000 / 60, every = Math.round(60 / Number(fps))
 
 /** 화면의 시계를 우리가 넘긴다. 그래야 찍는 속도와 상관없이 움직임이 고르다. */
 function clock() {
-  localStorage.setItem('ai-nunchi.guide.v1', '1') // 게임 방법 안내는 건너뛴다.
   let now = 0, id = 0, real = performance.now(), live = true, seed = 7
   const jobs = new Map(), now0 = performance.now.bind(performance), tick = setInterval, D = Date, base = D.parse('2026-12-24T03:30:00Z')
   Math.random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 }
@@ -110,6 +109,22 @@ if (clip === 'play' || clip === 'next') {
   const sound = (await page.evaluate(() => __sound)).map(e => ({ ...e, at: e.at - start.t / 1000 })).filter(e => e.at >= 0)
   writeFileSync(`${OUT}/meta.json`, JSON.stringify({ fps: 60 / every, frames: n, marks, places, sound }, null, 1))
   console.log('장면', n, '소리', sound.length)
+} else if (clip === 'world') {
+  // README의 영어판, 일본어판 그림. 12월 25일 문제로 실제 세 판을 하며 고른 직후, 한 판 정리, 결과를 찍는다.
+  await browser.close()
+  await Promise.all([['en', 'korea', 'Stray Kids'], ['ja', 'anime', 'NANA']].map(async ([lang, theme, name]) => {
+    const b = await chromium.launch({ channel: 'chrome', args: ['--mute-audio'] }), p = await (await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, reducedMotion: 'reduce', timezoneId: 'Asia/Seoul' })).newPage()
+    p.on('pageerror', e => console.log('오류', e.message)); p.setDefaultTimeout(20000)
+    const shot = k => p.screenshot({ path: `film/work/v3/${lang}-${k}.png` }), ready = () => p.waitForFunction(() => { const b = document.querySelector('#act'); b.classList.contains('skip') && b.click(); return !b.disabled }, null, { polling: 100 }), over = () => p.evaluate(() => !!document.querySelector('.recap'))
+    await p.addInitScript(() => { const D = Date, gap = D.parse('2026-12-25T12:30:00+09:00') - D.now(); window.Date = class extends D { constructor(...a) { a.length ? super(...a) : super(D.now() + gap) } static now() { return D.now() + gap } } })
+    await p.goto(`${BASE}/${lang}/`); await p.locator(`.themes [data-t="${theme}"]`).tap(); await p.locator('.play.drawn').waitFor(); await p.waitForTimeout(900)
+    for (let r = 0; r < 3; r++) {
+      await (r ? p.locator('.cards button:enabled').nth(r) : p.locator('.cards button', { hasText: name })).tap(); await p.waitForTimeout(300); await ready(); await p.waitForTimeout(400); if (!r) await shot(1)
+      if (!(await over())) { await p.locator('#act').tap(); await p.waitForTimeout(300); await ready(); await p.locator('.recap').waitFor() }
+      await p.waitForTimeout(900); if (!r) await shot(2); await p.locator('#act').tap(); await p.waitForTimeout(900)
+    }
+    await p.locator('.result').waitFor(); await p.waitForTimeout(5000); await p.evaluate(() => scroll(0, 0)); await shot(3); await b.close(); console.log(lang)
+  }))
 } else {
   // 멈춘 화면들. 결과는 실제로 세 판을 해서 얻는다.
   const go = async (path, ms = 1500) => { await page.goto(BASE + path); await page.waitForTimeout(ms) }
@@ -131,4 +146,4 @@ if (clip === 'play' || clip === 'next') {
   await go('/q/k-dramas-popular-globally-ko/', 700); await rect('q', [['h1'], ['main h2', 0], ['main h2', 1], ['main h2', 2], ['main h2', 3], ['main ol a', 0], ['a[href*="genrank.com"]', 0], ['a[href*="genrank.com/ko-kr/q"]', 0]]); await still('q', { fullPage: true })
   writeFileSync('film/work/v3/boxes.json', JSON.stringify(boxes, null, 1)); console.log(JSON.stringify(boxes))
 }
-await browser.close()
+if (browser.isConnected()) await browser.close()

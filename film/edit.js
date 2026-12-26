@@ -4,7 +4,7 @@ export const SCENES = [{ id: 'hook', at: 0 }, { id: 'play', at: 4 }, { id: 'next
 export const at = id => SCENES.find(s => s.id === id).at
 const until = id => SCENES[SCENES.findIndex(s => s.id === id) + 1].at
 /** 찍어 둔 게임 화면을 어디부터 쓸지. [영상 시각, 찍은 화면의 시각] */
-export const CLIPS = { play: [[4, 4.4]], next: [[19.5, 0], [31.05, 13.45]] }
+export const CLIPS = { play: [[4, 4.4], [9, 10.9]], next: [[19.5, 0], [31.05, 13.45]] }
 export const clipAt = (id, t) => { const [a, from] = CLIPS[id].findLast(([a]) => t >= a) ?? CLIPS[id][0]; return from + Math.max(0, t - a) }
 /** 찍은 화면의 시각이 영상에서 언제인지. 잘려 나간 곳이면 null */
 export const filmAt = (id, c) => { const l = CLIPS[id]; for (const [i, [a, from]] of l.entries()) { const t = a + c - from; if (t >= a && t < (l[i + 1]?.[0] ?? until(id))) return t } return null }
@@ -29,7 +29,7 @@ export const LINES = [
   { scene: 'play', at: 17.2, to: 19.9, html: 'AI의<br><b>진짜 대답</b>이에요<small>GenRank.com이 매주 AI에게 물은 답</small>' },
   { scene: 'next', at: 19.7, to: 22.4, html: '아깝다,<br><b>2등!</b><small>목표를 이루면 스티커를 받아요</small>', punch: true },
   { scene: 'next', at: 22.65, to: 26.1, html: '모을수록<br>고양이가 <b>진화!</b>', punch: true, cats: true },
-  { scene: 'next', at: 26.2, to: 28.3, html: '아까운 판만<br><b>다르게</b> 골라 보기' },
+  { scene: 'next', at: 26.2, to: 28.3, html: '놓친 10점,<br>바로 <b>되찾기</b>' },
   { scene: 'next', at: 28.4, to: 30.1, html: '이번엔<br>아무도 없는 곳' },
   { scene: 'next', at: 30.2, to: 31.5, html: '2점이<br><b>12점!</b>', punch: true },
   { scene: 'next', at: 31.6, to: 35.4, html: '2등이 아니라<br><b>1등!</b><small>한 판만 달랐다면</small>', punch: true },
