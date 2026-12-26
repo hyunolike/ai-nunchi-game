@@ -145,10 +145,10 @@ export function twin(rounds: Round[]) {
 
 export function nickname(rounds: Round[]) {
   const place = rank(rounds), busts = rounds.filter(busted).length
-  if (busts === rounds.length) return L('꽝 수집가', 'Dud Collector')
-  if (place === 1) return L('AI보다 눈치 빠른 사람', 'Sharper Than AI')
-  if (busts * 2 > rounds.length) return L('한 장만 더 중독자', 'One-More-Card Addict')
-  return place <= 3 ? L('눈치 백 단', 'Nunchi Master') : place <= 5 ? L('눈치 수련생', 'Nunchi Trainee') : L('로봇에게 당한 사람', 'Outplayed by Robots')
+  if (busts === rounds.length) return L('꽝 수집가', 'Dud Collector', 'ハズレ収集家')
+  if (place === 1) return L('AI보다 눈치 빠른 사람', 'Sharper Than AI', 'AIより空気が読める人')
+  if (busts * 2 > rounds.length) return L('한 장만 더 중독자', 'One-More-Card Addict', 'もう1枚がやめられない人')
+  return place <= 3 ? L('눈치 백 단', 'Nunchi Master', 'ヌンチの達人') : place <= 5 ? L('눈치 수련생', 'Nunchi Trainee', 'ヌンチ修行中') : L('로봇에게 당한 사람', 'Outplayed by Robots', 'ロボットにやられた人')
 }
 
 /**

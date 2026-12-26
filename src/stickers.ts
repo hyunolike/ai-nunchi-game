@@ -23,19 +23,19 @@ export function hot(rounds: Round[]) {
 
 /** 쉬운 것부터. 결과 화면의 다음 목표도 이 순서로 고른다. */
 export const GOALS: Goal[] = [
-  { id: 'paw', name: t('첫 발도장', 'Paw Print'), how: t('세 판을 끝까지 하면 받아요', 'Finish all three rounds'), won: () => true },
-  { id: 'hug', name: t('독차지', 'All Mine'), how: t('로봇과 안 겹치고 혼자 맞히면 받아요', 'Pick a right card no robot picks'), won: g => g.rounds.some(r => r.turns.some((_, n) => alone(r, n))) },
-  { id: 'clover', name: t('세 장 성공', 'Triple'), how: t('한 판에서 세 장을 꽝 없이 고르면 받아요', 'Pick three cards in one round with no dud'), won: g => g.rounds.some(r => r.turns.length === TURNS && !busted(r)) },
-  { id: 'star', name: t('왕별', 'Big Star'), how: t('딱지 하나로 10점 이상 얻으면 받아요', 'Score 10 or more with a single card'), won: g => turns(g).some(({ t, r }) => t.gain >= 10 && !busted(r)) },
-  { id: 'umbrella', name: t('꽝 피하기', 'Dud Dodger'), how: t('판마다 두 장 이상 고르고도 꽝이 없으면 받아요', 'Pick two or more every round and never hit a dud'), won: g => g.rounds.every(r => !busted(r) && r.turns.length > 1) },
-  { id: 'flame', name: t('2연속 독차지', 'On Fire'), how: t('두 번 이어서 혼자 맞히면 받아요', 'Go solo twice in a row'), won: g => run(g.rounds) >= 2 },
-  { id: 'coins', name: t('30점 돌파', '30 Club'), how: t('한 게임에서 30점 이상 얻으면 받아요', 'Score 30 or more in one game'), won: g => total(g.rounds) >= 30 },
-  { id: 'trophy', name: t('1등', 'Champion'), how: t('로봇 여섯을 한 번에 모두 이기면 받아요', 'Beat all six robots in one game'), won: g => rank(g.rounds) === 1 },
-  { id: 'suitcase', name: t('이야기 여행', 'World Tour'), how: t('여섯 가지 이야기를 모두 해 보면 받아요', 'Play every country'), won: g => g.themes.length >= g.all },
-  { id: 'blindfold', name: t('눈 감고 1등', 'Blindfolded'), how: t('엿보기도 꽝도 없이 1등 하면 받아요', 'Win with no peeking and no duds'), won: g => rank(g.rounds) === 1 && !g.peeked && !g.rounds.some(busted) },
-  { id: 'rocket', name: t('마지막 판 역전', 'Comeback'), how: t('마지막 판 전에 4등 이하였다가 1등 하면 받아요', 'Be 4th or lower before the last round, then win'), won: g => rank(g.rounds.slice(0, -1)) >= 4 && rank(g.rounds) === 1 },
+  { id: 'paw', name: t('첫 발도장', 'Paw Print', 'はじめの一歩'), how: t('세 판을 끝까지 하면 받아요', 'Finish all three rounds', '3回戦を最後まで遊ぶともらえます'), won: () => true },
+  { id: 'hug', name: t('독차지', 'All Mine', 'ひとりじめ'), how: t('로봇과 안 겹치고 혼자 맞히면 받아요', 'Pick a right card no robot picks', 'ロボットとかぶらずに当てるともらえます'), won: g => g.rounds.some(r => r.turns.some((_, n) => alone(r, n))) },
+  { id: 'clover', name: t('세 장 성공', 'Triple', '3枚成功'), how: t('한 판에서 세 장을 꽝 없이 고르면 받아요', 'Pick three cards in one round with no dud', '1回戦でハズレなしに3枚選ぶともらえます'), won: g => g.rounds.some(r => r.turns.length === TURNS && !busted(r)) },
+  { id: 'star', name: t('왕별', 'Big Star', '大きな星'), how: t('딱지 하나로 10점 이상 얻으면 받아요', 'Score 10 or more with a single card', '札1枚で10点以上取るともらえます'), won: g => turns(g).some(({ t, r }) => t.gain >= 10 && !busted(r)) },
+  { id: 'umbrella', name: t('꽝 피하기', 'Dud Dodger', 'ハズレよけ'), how: t('판마다 두 장 이상 고르고도 꽝이 없으면 받아요', 'Pick two or more every round and never hit a dud', '毎回2枚以上選んで、ハズレなしならもらえます'), won: g => g.rounds.every(r => !busted(r) && r.turns.length > 1) },
+  { id: 'flame', name: t('2연속 독차지', 'On Fire', '2連続ひとりじめ'), how: t('두 번 이어서 혼자 맞히면 받아요', 'Go solo twice in a row', '2回続けてひとりで当てるともらえます'), won: g => run(g.rounds) >= 2 },
+  { id: 'coins', name: t('30점 돌파', '30 Club', '30点突破'), how: t('한 게임에서 30점 이상 얻으면 받아요', 'Score 30 or more in one game', '1ゲームで30点以上取るともらえます'), won: g => total(g.rounds) >= 30 },
+  { id: 'trophy', name: t('1등', 'Champion', '1位'), how: t('로봇 여섯을 한 번에 모두 이기면 받아요', 'Beat all six robots in one game', 'ロボット6体すべてに勝つともらえます'), won: g => rank(g.rounds) === 1 },
+  { id: 'suitcase', name: t('이야기 여행', 'World Tour', 'テーマめぐり'), how: t('여섯 가지 이야기를 모두 해 보면 받아요', 'Play every country', '6つのテーマをぜんぶ遊ぶともらえます'), won: g => g.themes.length >= g.all },
+  { id: 'blindfold', name: t('눈 감고 1등', 'Blindfolded', '目かくしで1位'), how: t('엿보기도 꽝도 없이 1등 하면 받아요', 'Win with no peeking and no duds', 'のぞき見もハズレもなしで1位になるともらえます'), won: g => rank(g.rounds) === 1 && !g.peeked && !g.rounds.some(busted) },
+  { id: 'rocket', name: t('마지막 판 역전', 'Comeback', '大逆転'), how: t('마지막 판 전에 4등 이하였다가 1등 하면 받아요', 'Be 4th or lower before the last round, then win', '最後の回の前に4位以下から、1位になるともらえます'), won: g => rank(g.rounds.slice(0, -1)) >= 4 && rank(g.rounds) === 1 },
   // 꽝을 목표로 권하지 않도록 맨 뒤에 둔다.
-  { id: 'ticket', name: t('꽝도 추억', 'Oh Well'), how: t('꽝을 한 번 뽑으면 받아요', 'Hit a dud once'), won: g => g.rounds.some(busted) },
+  { id: 'ticket', name: t('꽝도 추억', 'Oh Well', 'ハズレも思い出'), how: t('꽝을 한 번 뽑으면 받아요', 'Hit a dud once', 'ハズレを1回引くともらえます'), won: g => g.rounds.some(busted) },
 ]
 export const robotId = (k: number) => `robot-${k}`
 export const IDS = [...Array.from({ length: AIS }, (_, k) => robotId(k)), ...GOALS.map(g => g.id)]
@@ -75,5 +75,5 @@ export function next(b: Book) {
   const goal = GOALS.find(g => !b.got[g.id])
   if (goal) return { id: goal.id, name: goal.name, how: goal.how }
   const id = IDS.find(x => !b.got[x])
-  return id ? { id, name: t('남은 로봇', 'Remaining robots'), how: t('아직 없는 로봇보다 높은 점수를 얻으면 받아요', 'Outscore a robot you have not beaten yet') } : null
+  return id ? { id, name: t('남은 로봇', 'Remaining robots', '残りのロボット'), how: t('아직 없는 로봇보다 높은 점수를 얻으면 받아요', 'Outscore a robot you have not beaten yet', 'まだ勝っていないロボットより高い点を取るともらえます') } : null
 }

@@ -12,7 +12,7 @@ _그림을 누르면 46초 소개 영상이 소리 없이 바로 재생됩니다
 
 ### [▶ 지금 해 보기](https://ai-nunchi-game.hyunolike.dev)
 
-[Play in English](https://ai-nunchi-game.hyunolike.dev/en/) | [이번 주 AI 분석](https://ai-nunchi-game.hyunolike.dev/weekly/)
+[Play in English](https://ai-nunchi-game.hyunolike.dev/en/) | [日本語で遊ぶ](https://ai-nunchi-game.hyunolike.dev/ja/) | [이번 주 AI 분석](https://ai-nunchi-game.hyunolike.dev/weekly/)
 
 GenRank.com 개발, 영상 공모전 2027 개발 트랙 예선 통과작 (참가번호 0604)
 
@@ -85,7 +85,7 @@ AI 3곳이 말한 「이상한 변호사 우영우」를 혼자 골라 6점을 �
 
 ### 외국인 친구와도 할 수 있어요
 
-[영어판](https://ai-nunchi-game.hyunolike.dev/en/)은 번역이 아니라 **영어로 물은 AI의 답**으로 놉니다. 한국, 일본, 미국, 중남미 가운데 하나를 고릅니다.
+[영어판](https://ai-nunchi-game.hyunolike.dev/en/)은 번역이 아니라 **영어로 물은 AI의 답**으로 놉니다. 한국, 일본, 미국, 중남미 가운데 하나를 고릅니다. [일본어판](https://ai-nunchi-game.hyunolike.dev/ja/)은 일본어로 물은 답으로 만들었고, 애니메이션, 드라마, 음악, 먹을 것, 여행, 가게 문제가 나옵니다.
 
 ## 자주 묻는 질문
 

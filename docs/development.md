@@ -21,7 +21,7 @@ pnpm e2e      # 빌드한 파일을 Chrome으로 시험 (먼저 pnpm build)
 ```bash
 pnpm collect   # 새로 끝난 주가 있으면 받아서 검사하고 저장 (질문 149개 몫을 쓴다)
 pnpm data      # 게임이 쓸 파일로 옮기기
-pnpm world     # 새 영어 측정이 있으면 받아 영어판 문제 만들기 (이름을 훑어본 뒤 올리기)
+pnpm world     # 새 영어, 일본어 측정이 있으면 받아 문제 만들기 (이름을 훑어본 뒤 올리기)
 ```
 
 받지 못하면 이유를 알리고 코드 2로 끝나며 아무 파일도 바꾸지 않습니다. 받은 응답은 `cache/api`에 두고 ETag로 바뀐 것만 다시 받습니다. [GitHub Actions](../.github/workflows/weekly.yml)가 매일 아침 이 과정을 돌리고, 사이트의 주가 저장소와 다를 때만 배포합니다. 저장소 비밀 값 `GENRANK_API_KEY`, `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`가 필요합니다.

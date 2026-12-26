@@ -129,9 +129,16 @@ footer nav{display:flex;flex-wrap:wrap;justify-content:center}footer nav a{paddi
 
 /* 언어 바꾸기와 영어판 */
 .home{position:relative}.lang{position:absolute;top:0;right:0;z-index:3;display:grid;place-items:center;min-width:72px;min-height:44px;color:#fff3cf;font:700 16px/1 var(--sign);text-shadow:0 2px 0 #2a1713,2px 0 0 #2a1713,-2px 0 0 #2a1713,0 -2px 0 #2a1713}
+.lang~.lang{right:auto;left:0}
 .nunchi{margin:14px 0 0;color:#f3ead0;text-align:center;font:16px/1.4 var(--sign)}.nunchi b{color:#ffd05a}
 :lang(en){word-break:normal;overflow-wrap:break-word}
 :root:lang(en) .home h1{font-size:40px;white-space:nowrap}:root:lang(en) .themes button{font-size:20px}:root:lang(en) .guide .pay b{font-size:20px;white-space:nowrap}:root:lang(en) .seats span{letter-spacing:-.5px}
 .talk .long{font-size:12px;line-height:1.25}
 @media(max-height:680px){:root:lang(en) #question{font-size:16px;min-height:2.5em}}
 @media(max-width:374px){:root:lang(en) .home h1{font-size:36px}:root:lang(en) .themes button{font-size:16px}}
+/* 일본어판의 도트 글꼴(scripts/font-ja.py) */
+@font-face{font-family:NunchiDotJP;src:url(/fonts/nunchi-dot-jp.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root:lang(ja){--sign:NunchiDotJP,"Pretendard JP Variable",sans-serif;--pop:var(--sign);font-family:"Pretendard JP Variable","Hiragino Sans","Noto Sans JP",sans-serif;word-break:normal;word-break:auto-phrase;line-break:strict;overflow-wrap:anywhere}
+:root:lang(ja) .home h1{font-size:36px;white-space:nowrap}:root:lang(ja) .guide .pay b{font-size:20px;white-space:nowrap}:root:lang(ja) .seats span{letter-spacing:-.5px}
+@media(max-height:680px){:root:lang(ja) #question{font-size:16px;min-height:2.5em}}
+@media(max-width:374px){:root:lang(ja) .home h1{font-size:33px}:root:lang(ja) .themes button{font-size:18px}:root:lang(ja) .todo .main{font-size:16px}}

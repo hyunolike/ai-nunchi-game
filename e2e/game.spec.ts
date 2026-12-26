@@ -468,22 +468,27 @@ for (const n of [3, 8, 13, 18]) test(`스티커 ${n}장의 고양이로도 작�
   expect(errors).toEqual([])
 })
 
-test.describe('영어판', () => {
-  test.use({ locale: 'en-US' })
+const WORDS = {
+  en: { locale: 'en-US', go: /Stop|Next|results/, stop: /Stop/, done: /Next|results/, at: 'en-us', themes: 4, first: 'korea', accept: 'Accept the challenge', where: 'in Korea', album: 'My stickers', plays: [[360, 640, 'latin'], [390, 844, 'korea'], [360, 640, 'usa']] },
+  ja: { locale: 'ja-JP', go: /やめて|次の回|結果を/, stop: /やめて/, done: /次の回|結果を/, at: 'ja-jp', themes: 6, first: 'anime', accept: '挑戦を受ける', where: 'アニメ・ゲーム', album: 'シール帳', plays: [[360, 640, 'shop'], [390, 844, 'anime'], [360, 640, 'travel']] },
+} as const
+for (const lang of ['en', 'ja'] as const) test.describe(`${lang} 언어판`, () => {
+  const w8 = WORDS[lang]
+  test.use({ locale: w8.locale })
   /** 언어를 바꾸는 링크 말고는 한글이 없어야 한다. */
   const korean = (page: Page) => page.evaluate(() => { const c = document.body.cloneNode(true) as HTMLElement; c.querySelectorAll('[lang=ko], script').forEach(e => e.remove()); return (c.innerHTML.match(/[^<>"]*[가-힣][^<>"]*/g) ?? []) })
   const turn = async (page: Page) => {
     await page.locator('.cards button:enabled').first().tap()
-    await expect(act(page)).toHaveText(/Stop|Next|results/, { timeout: 15_000 })
+    await expect(act(page)).toHaveText(w8.go, { timeout: 15_000 })
     await expect(act(page)).toBeEnabled({ timeout: 15_000 })
-    if (/Stop/.test((await act(page).textContent())!)) { await act(page).tap(); await expect(act(page)).toHaveText(/Next|results/, { timeout: 15_000 }) }
+    if (w8.stop.test((await act(page).textContent())!)) { await act(page).tap(); await expect(act(page)).toHaveText(w8.done, { timeout: 15_000 }) }
   }
-  for (const [w, h, country] of [[360, 640, 'latin'], [390, 844, 'korea'], [360, 640, 'usa']] as const) test(`${w}×${h}에서 ${country}를 골라 끝까지 한글 없이 한다`, async ({ page }) => {
+  for (const [w, h, country] of w8.plays) test(`${w}×${h}에서 ${country}를 골라 끝까지 한글 없이 한다`, async ({ page }) => {
     const errors = problems(page)
     await page.setViewportSize({ width: w, height: h })
-    await page.goto('/en/')
-    await expect(page.locator('html')).toHaveAttribute('lang', 'en')
-    await expect(page.locator('.themes button')).toHaveCount(4)
+    await page.goto(`/${lang}/`)
+    await expect(page.locator('html')).toHaveAttribute('lang', lang)
+    await expect(page.locator('.themes button')).toHaveCount(w8.themes)
     for (const b of await page.locator('.themes button').all()) await expect(b).toBeInViewport({ ratio: 1 })
     expect(await korean(page)).toEqual([])
     expect(await wide(page)).toBeLessThanOrEqual(0)
@@ -493,7 +498,7 @@ test.describe('영어판', () => {
     for (let n = 0; n < 3; n++) {
       await expect(act(page)).toBeInViewport({ ratio: 0.9 })
       await turn(page)
-      await expect(page.locator('.recap a[href^="https://www.genrank.com/en-us/q/"]')).toHaveCount(1)
+      await expect(page.locator(`.recap a[href^="https://www.genrank.com/${w8.at}/q/"]`)).toHaveCount(1)
       expect(await korean(page)).toEqual([])
       expect(await wide(page)).toBeLessThanOrEqual(0)
       await act(page).tap()
@@ -504,22 +509,22 @@ test.describe('영어판', () => {
     expect(await wide(page)).toBeLessThanOrEqual(0)
     expect(errors).toEqual([])
   })
-  test('도전장은 영어판으로 열리고, 한국어판의 기록과 섞이지 않는다', async ({ page }) => {
+  test('도전장은 같은 언어로 열리고, 한국어판의 기록과 섞이지 않는다', async ({ page }) => {
     await page.addInitScript(() => { Object.defineProperty(navigator, 'share', { value: async (d: { url: string }) => { (window as never as { link: string }).link = d.url } }) })
-    await page.goto('/en/')
-    await page.locator('.themes [data-t=korea]').tap()
+    await page.goto(`/${lang}/`)
+    await page.locator(`.themes [data-t=${w8.first}]`).tap()
     await page.locator('#guide #go').tap()
     for (let n = 0; n < 3; n++) { await turn(page); await act(page).tap() }
     await page.locator('#share').tap()
     const link = await page.evaluate(() => (window as never as { link: string }).link)
-    expect(link).toContain('/en/?d=')
+    expect(link).toContain(`/${lang}/?d=`)
     await page.goto(link)
-    await expect(page.locator('#start')).toHaveText('Accept the challenge')
-    await expect(page.locator('.rival')).toContainText('in Korea')
-    await page.locator('.lang').tap()
+    await expect(page.locator('#start')).toHaveText(w8.accept)
+    await expect(page.locator('.rival')).toContainText(w8.where)
+    await page.locator('.lang[hreflang=ko]').tap()
     await expect(page.locator('html')).toHaveAttribute('lang', 'ko')
     await expect(page.locator('.album')).toHaveCount(0)
-    await page.locator('.lang').tap()
-    await expect(page.locator('.album summary')).toContainText('My stickers')
+    await page.locator(`.lang[hreflang=${lang}]`).tap()
+    await expect(page.locator('.album summary')).toContainText(w8.album)
   })
 })

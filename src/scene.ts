@@ -1,7 +1,8 @@
 import Phaser from 'phaser'
 import { Cat, Robot, type Face } from './actor'
 import { headFile } from './evolve'
-import { t } from './lang'
+import { fold } from './fold'
+import { LANG, t } from './lang'
 import { AIS, colorOf } from './rules'
 
 export type Box = { x: number; y: number; w: number; h: number }
@@ -14,7 +15,7 @@ export const MARKS = ['♥', '▲', '●', '■']
 const SCRAPS = [0xe8705a, 0xf2b92f, 0x9cc3f5, 0x1f6f5c]
 /** 어두운 청록 딱지에만 밝은 글자를 쓴다. */
 const PRINT = [INK, INK, INK, '#fff4dc']
-const FONT = 'Galmuri11, "Pretendard Variable", sans-serif'
+const SIGN = t('Galmuri11', 'Galmuri11', 'NunchiDotJP'), FONT = `${SIGN}, "Pretendard Variable", sans-serif`
 const dpr = Math.min(window.devicePixelRatio || 1, 3)
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
 /** 평소 빠르기. 원래 움직임의 1.8배로, 구경하는 시간을 줄인다. */
@@ -164,7 +165,7 @@ export class Board extends Phaser.Scene {
   }
 
   /** 글자가 넘치면 줄인다. 픽셀 글꼴은 한 단계씩 작은 크기로 바꾼다. */
-  private fit(t: Phaser.GameObjects.Text, wide: number, fold: boolean) {
+  private fit(t: Phaser.GameObjects.Text, wide: number, two: boolean) {
     const full = (t.getData('full') as number | undefined) ?? parseInt(String(t.style.fontSize))
     t.setData('full', full)
     // 한 줄로 14보다 작아질 이름은 두 줄로 나눠 크게 쓴다. 뒤집힌 뒤에는 별이 들어가므로 한 줄로 둔다.
@@ -173,10 +174,11 @@ export class Board extends Phaser.Scene {
     t.setData('name', name).setText(name)
     const size = shrink(full)
     // 뒤집힌 딱지의 이름은 한 줄로 읽을 수 없을 만큼 길 때만 두 줄로 나눈다.
-    const tiny = !fold && size < 10 * dpr
-    if (size >= 14 * dpr || !(fold || tiny) || !name.includes(' ')) return
-    const words = name.split(' '), cuts = words.slice(1).map((_, i) => [words.slice(0, i + 1).join(' '), words.slice(i + 1).join(' ')])
-    t.setText(cuts.sort((a, b) => Math.max(...a.map(x => x.length)) - Math.max(...b.map(x => x.length)))[0]).setAlign('center')
+    const tiny = !two && size < 10 * dpr
+    if (size >= 14 * dpr || !(two || tiny)) return
+    const lines = fold(name, LANG === 'ja')
+    if (!lines) return
+    t.setText(lines).setAlign('center')
     shrink(Math.max(12, Math.floor(((tiny ? 12 : 16) * dpr) / 12) * 12))
     if (tiny) t.setLineSpacing(-4 * dpr)
   }
@@ -187,7 +189,7 @@ export class Board extends Phaser.Scene {
     this.notes = []
     // 글꼴이 글자 묶음별로 나뉘어 있어 이번에 쓸 글자를 먼저 받는다.
     // 글꼴이 늦으면 기본 글꼴로 그려서 게임이 멈추지 않게 한다.
-    await Promise.race([new Promise(done => setTimeout(done, 1500)), Promise.allSettled([document.fonts.load('700 12px Galmuri11', names.join(''))])])
+    await Promise.race([new Promise(done => setTimeout(done, 1500)), Promise.allSettled([document.fonts.load(`700 12px ${SIGN}`, names.join(''))])])
     this.views = names.map((value, i) => {
       const paper = this.add.image(0, 0, 'open')
       const label = this.text(value, 17)
@@ -356,7 +358,7 @@ export class Board extends Phaser.Scene {
 
   private blank(v: View, size: number) {
     v.label.y = -v.size.h * 0.13
-    const word = this.text(t('꽝', 'DUD'), size, BLUE).setY(v.size.h * 0.23).setAngle(-6)
+    const word = this.text(t('꽝', 'DUD', 'ハズレ'), size, BLUE).setY(v.size.h * 0.23).setAngle(-6)
     v.under.add(word)
     return word
   }

@@ -1,0 +1,882 @@
+{
+ "themes": {
+  "drama": "ドラマ・映画",
+  "anime": "アニメ・ゲーム",
+  "music": "音楽・テレビ",
+  "food": "食べもの",
+  "travel": "旅行",
+  "shop": "お店・アプリ"
+ },
+ "questions": [
+  {
+   "slug": "tv-jdramas-best-all-time",
+   "category": "content-tv-jdramas",
+   "text": "日本のドラマの歴代最高傑作は？",
+   "theme": "drama"
+  },
+  {
+   "slug": "tv-jdramas-best-crime-suspense",
+   "category": "content-tv-jdramas",
+   "text": "日本の刑事・サスペンスドラマでおすすめは？",
+   "theme": "drama"
+  },
+  {
+   "slug": "tv-jdramas-best-romance",
+   "category": "content-tv-jdramas",
+   "text": "日本の恋愛ドラマでおすすめは？",
+   "theme": "drama"
+  },
+  {
+   "slug": "tv-jdramas-best-this-season",
+   "category": "content-tv-jdramas",
+   "text": "今期の国内ドラマでおすすめは？",
+   "theme": "drama"
+  },
+  {
+   "slug": "historical-k-dramas-ja",
+   "category": "content-tv-kdramas",
+   "text": "韓国の時代劇ドラマでおすすめは？",
+   "theme": "drama"
+  },
+  {
+   "slug": "korean-dramas-all-time-ja",
+   "category": "content-tv-kdramas",
+   "text": "韓国ドラマの歴代最高傑作は？",
+   "theme": "drama"
+  },
+  {
+   "slug": "new-k-dramas-ja",
+   "category": "content-tv-kdramas",
+   "text": "最新の韓国ドラマでおすすめは？",
+   "theme": "drama"
+  },
+  {
+   "slug": "tv-kdramas-best-general-2-ja",
+   "category": "content-tv-kdramas",
+   "text": "胸キュンする韓国のラブコメドラマは？",
+   "theme": "drama"
+  },
+  {
+   "slug": "film-japanese-best-recent",
+   "category": "content-film-japanese",
+   "text": "最近公開された邦画でおすすめは？",
+   "theme": "drama"
+  },
+  {
+   "slug": "film-japanese-best-tearjerkers",
+   "category": "content-film-japanese",
+   "text": "泣ける邦画は？",
+   "theme": "drama"
+  },
+  {
+   "slug": "japanese-films-all-time-ja",
+   "category": "content-film-japanese",
+   "text": "邦画の歴代最高傑作は？",
+   "theme": "drama"
+  },
+  {
+   "slug": "film-korean-best-recent",
+   "category": "content-film-korean",
+   "text": "最近話題の韓国映画は？",
+   "theme": "drama"
+  },
+  {
+   "slug": "korean-films-all-time-ja",
+   "category": "content-film-korean",
+   "text": "韓国映画の歴代最高傑作は？",
+   "theme": "drama"
+  },
+  {
+   "slug": "korean-thrillers-ja",
+   "category": "content-film-korean",
+   "text": "韓国のサスペンス・スリラー映画でおすすめは？",
+   "theme": "drama"
+  },
+  {
+   "slug": "film-hollywood-best-general-4-ja",
+   "category": "content-film-hollywood",
+   "text": "最近公開されたハリウッド映画でおすすめは？",
+   "theme": "drama"
+  },
+  {
+   "slug": "film-hollywood-best-tearjerkers",
+   "category": "content-film-hollywood",
+   "text": "泣ける洋画は？",
+   "theme": "drama"
+  },
+  {
+   "slug": "greatest-hollywood-films-ever-made-ja",
+   "category": "content-film-hollywood",
+   "text": "ハリウッド映画の歴代最高傑作は？",
+   "theme": "drama"
+  },
+  {
+   "slug": "tv-drama-best-general-5-ja",
+   "category": "content-tv-drama",
+   "text": "人気の中国ドラマは？",
+   "theme": "drama"
+  },
+  {
+   "slug": "tv-drama-best-overseas-classics",
+   "category": "content-tv-drama",
+   "text": "海外ドラマの名作は？",
+   "theme": "drama"
+  },
+  {
+   "slug": "tv-drama-best-overseas-streaming-now",
+   "category": "content-tv-drama",
+   "text": "今配信中の海外ドラマでおすすめは？",
+   "theme": "drama"
+  },
+  {
+   "slug": "sitcoms-considered-classics-ja",
+   "category": "content-tv-comedy",
+   "text": "名作といわれるシットコムは？",
+   "theme": "drama"
+  },
+  {
+   "slug": "tv-comedy-best-comedy-dramas",
+   "category": "content-tv-comedy",
+   "text": "笑えるコメディドラマでおすすめは？",
+   "theme": "drama"
+  },
+  {
+   "slug": "tv-comedy-best-general-3-ja",
+   "category": "content-tv-comedy",
+   "text": "最近面白いお笑い番組は？",
+   "theme": "drama"
+  },
+  {
+   "slug": "anime-series-all-time-ja",
+   "category": "content-tv-anime",
+   "text": "アニメの歴代最高傑作は？",
+   "theme": "anime"
+  },
+  {
+   "slug": "tv-anime-best-general-2-ja",
+   "category": "content-tv-anime",
+   "text": "今期の新作アニメでおすすめは？",
+   "theme": "anime"
+  },
+  {
+   "slug": "tv-anime-best-general-4-ja",
+   "category": "content-tv-anime",
+   "text": "子どもが見るのにおすすめのアニメは？",
+   "theme": "anime"
+  },
+  {
+   "slug": "tv-anime-best-tearjerkers",
+   "category": "content-tv-anime",
+   "text": "泣けるアニメは？",
+   "theme": "anime"
+  },
+  {
+   "slug": "light-novels-popular-among-readers-ja",
+   "category": "content-manga",
+   "text": "人気のライトノベルは？",
+   "theme": "anime"
+  },
+  {
+   "slug": "manga-adults-ja",
+   "category": "content-manga",
+   "text": "大人におすすめの青年漫画は？",
+   "theme": "anime"
+  },
+  {
+   "slug": "manga-best-general-ja",
+   "category": "content-manga",
+   "text": "最近人気の漫画は？",
+   "theme": "anime"
+  },
+  {
+   "slug": "manga-best-shojo-classics",
+   "category": "content-manga",
+   "text": "少女漫画の名作は？",
+   "theme": "anime"
+  },
+  {
+   "slug": "manga-series-all-time-ja",
+   "category": "content-manga",
+   "text": "漫画の歴代最高傑作は？",
+   "theme": "anime"
+  },
+  {
+   "slug": "animated-films-all-time-ja",
+   "category": "content-film-animated",
+   "text": "アニメ映画の歴代最高傑作は？",
+   "theme": "anime"
+  },
+  {
+   "slug": "animated-movies-all-ages-ja",
+   "category": "content-film-animated",
+   "text": "家族みんなで楽しめるアニメ映画は？",
+   "theme": "anime"
+  },
+  {
+   "slug": "film-animated-best-general-4-ja",
+   "category": "content-film-animated",
+   "text": "今上映中のアニメ映画でおすすめは？",
+   "theme": "anime"
+  },
+  {
+   "slug": "film-animated-best-overseas",
+   "category": "content-film-animated",
+   "text": "海外のアニメーション映画でおすすめは？",
+   "theme": "anime"
+  },
+  {
+   "slug": "console-games-all-time-ja",
+   "category": "content-gaming-console",
+   "text": "家庭用ゲームの歴代最高傑作は？",
+   "theme": "anime"
+  },
+  {
+   "slug": "gaming-console-best-general-2-ja",
+   "category": "content-gaming-console",
+   "text": "今年発売された家庭用ゲームで面白いのは？",
+   "theme": "anime"
+  },
+  {
+   "slug": "gaming-console-best-general-ja",
+   "category": "content-gaming-console",
+   "text": "みんなで集まって遊べる家庭用ゲーム機のパーティーゲームは？",
+   "theme": "anime"
+  },
+  {
+   "slug": "gaming-mobile-best-general-3-ja",
+   "category": "content-gaming-mobile",
+   "text": "通勤中に気軽に遊べるスマホゲームは？",
+   "theme": "anime"
+  },
+  {
+   "slug": "gaming-mobile-best-general-ja",
+   "category": "content-gaming-mobile",
+   "text": "無課金でも楽しめるスマホゲームは？",
+   "theme": "anime"
+  },
+  {
+   "slug": "mobile-games-play-ja",
+   "category": "content-gaming-mobile",
+   "text": "おすすめのスマホゲームは？",
+   "theme": "anime"
+  },
+  {
+   "slug": "free-play-pc-games-ja",
+   "category": "content-gaming-pc",
+   "text": "無料で遊べるおすすめのPCゲームは？",
+   "theme": "anime"
+  },
+  {
+   "slug": "gaming-pc-best-general-2-ja",
+   "category": "content-gaming-pc",
+   "text": "友達と一緒に遊べるPCゲームは？",
+   "theme": "anime"
+  },
+  {
+   "slug": "pc-games-right-now-ja",
+   "category": "content-gaming-pc",
+   "text": "今おすすめのPCゲームは？",
+   "theme": "anime"
+  },
+  {
+   "slug": "music-jpop-best-all-time",
+   "category": "content-music-jpop",
+   "text": "J-POPの歴代最高のアーティストは誰？",
+   "theme": "music"
+  },
+  {
+   "slug": "music-jpop-best-boy-groups",
+   "category": "content-music-jpop",
+   "text": "日本の人気男性アイドルグループは？",
+   "theme": "music"
+  },
+  {
+   "slug": "music-jpop-best-girl-groups",
+   "category": "content-music-jpop",
+   "text": "日本の人気女性アイドルグループは？",
+   "theme": "music"
+  },
+  {
+   "slug": "music-jpop-best-popular-now",
+   "category": "content-music-jpop",
+   "text": "今人気のJ-POPアーティストは誰？",
+   "theme": "music"
+  },
+  {
+   "slug": "k-pop-boy-groups-popular-ja",
+   "category": "content-music-kpop",
+   "text": "人気のK-POPボーイズグループは？",
+   "theme": "music"
+  },
+  {
+   "slug": "k-pop-girl-groups-popular-ja",
+   "category": "content-music-kpop",
+   "text": "人気のK-POPガールズグループは？",
+   "theme": "music"
+  },
+  {
+   "slug": "new-k-pop-groups-promising-ja",
+   "category": "content-music-kpop",
+   "text": "今注目のK-POP新人グループは？",
+   "theme": "music"
+  },
+  {
+   "slug": "popular-k-pop-artists-ja",
+   "category": "content-music-kpop",
+   "text": "今人気のK-POPアーティストは誰？",
+   "theme": "music"
+  },
+  {
+   "slug": "tv-variety-best-general-2-ja",
+   "category": "content-tv-variety",
+   "text": "歴代の伝説的なバラエティ番組は？",
+   "theme": "music"
+  },
+  {
+   "slug": "tv-variety-best-general-ja",
+   "category": "content-tv-variety",
+   "text": "最近面白いバラエティ番組は？",
+   "theme": "music"
+  },
+  {
+   "slug": "tv-variety-best-streaming",
+   "category": "content-tv-variety",
+   "text": "動画配信サービスで見られるおすすめのバラエティ番組は？",
+   "theme": "music"
+  },
+  {
+   "slug": "reality-tv-shows-ja",
+   "category": "content-tv-reality",
+   "text": "おすすめのリアリティ番組は？",
+   "theme": "music"
+  },
+  {
+   "slug": "tv-reality-best-audition-shows",
+   "category": "content-tv-reality",
+   "text": "人気のオーディション番組は？",
+   "theme": "music"
+  },
+  {
+   "slug": "tv-reality-best-general-ja",
+   "category": "content-tv-reality",
+   "text": "おすすめの恋愛リアリティ番組は？",
+   "theme": "music"
+  },
+  {
+   "slug": "talk-shows-watch-ja",
+   "category": "content-tv-talk",
+   "text": "おすすめのトーク番組は？",
+   "theme": "music"
+  },
+  {
+   "slug": "tv-talk-best-general-2-ja",
+   "category": "content-tv-talk",
+   "text": "最近面白いネット配信のトーク番組は？",
+   "theme": "music"
+  },
+  {
+   "slug": "greatest-rock-bands-all-time-ja",
+   "category": "content-music-rock",
+   "text": "史上最高のロックバンドは？",
+   "theme": "music"
+  },
+  {
+   "slug": "music-rock-best-general-2-ja",
+   "category": "content-music-rock",
+   "text": "今注目の国内ロックバンドは？",
+   "theme": "music"
+  },
+  {
+   "slug": "music-rock-best-japanese-legends",
+   "category": "content-music-rock",
+   "text": "邦ロックの伝説的なバンドは？",
+   "theme": "music"
+  },
+  {
+   "slug": "greatest-pop-artists-all-time-ja",
+   "category": "content-music-pop",
+   "text": "洋楽ポップスの歴代最高のアーティストは誰？",
+   "theme": "music"
+  },
+  {
+   "slug": "pop-stars-influential-today-ja",
+   "category": "content-music-pop",
+   "text": "今最も影響力のある洋楽のポップスターは誰？",
+   "theme": "music"
+  },
+  {
+   "slug": "food-snacks-best-beer-snack-ja",
+   "category": "products-food-snacks",
+   "text": "ビールのおつまみにおすすめのお菓子は？",
+   "theme": "food"
+  },
+  {
+   "slug": "food-snacks-best-rice-crackers",
+   "category": "products-food-snacks",
+   "text": "おいしいせんべい・米菓は？",
+   "theme": "food"
+  },
+  {
+   "slug": "snacks-chips-ja",
+   "category": "products-food-snacks",
+   "text": "おいしいスナック菓子は？",
+   "theme": "food"
+  },
+  {
+   "slug": "food-instant-best-instant-rice-ja",
+   "category": "products-food-instant",
+   "text": "おいしいパックご飯のブランドは？",
+   "theme": "food"
+  },
+  {
+   "slug": "food-instant-best-retort-curry",
+   "category": "products-food-instant",
+   "text": "おいしいレトルトカレーは？",
+   "theme": "food"
+  },
+  {
+   "slug": "frozen-meals-ja",
+   "category": "products-food-instant",
+   "text": "おいしい冷凍食品は？",
+   "theme": "food"
+  },
+  {
+   "slug": "instant-ramen-brands-ja",
+   "category": "products-food-instant",
+   "text": "おいしいカップ麺・インスタントラーメンは？",
+   "theme": "food"
+  },
+  {
+   "slug": "chocolate-candy-brands-ja",
+   "category": "products-food-chocolate",
+   "text": "おすすめのチョコレート・キャンディのブランドは？",
+   "theme": "food"
+  },
+  {
+   "slug": "chocolates-gifting-ja",
+   "category": "products-food-chocolate",
+   "text": "プレゼントにおすすめのチョコレートは？",
+   "theme": "food"
+  },
+  {
+   "slug": "gummy-candies-ja",
+   "category": "products-food-chocolate",
+   "text": "おいしいグミは？",
+   "theme": "food"
+  },
+  {
+   "slug": "food-softdrinks-best-sparkling-water-ja",
+   "category": "products-food-softdrinks",
+   "text": "おいしい炭酸水は？",
+   "theme": "food"
+  },
+  {
+   "slug": "food-softdrinks-best-vegetable-juice",
+   "category": "products-food-softdrinks",
+   "text": "おすすめの野菜ジュースは？",
+   "theme": "food"
+  },
+  {
+   "slug": "soft-drinks-juices-ja",
+   "category": "products-food-softdrinks",
+   "text": "おいしい炭酸飲料・ジュースは？",
+   "theme": "food"
+  },
+  {
+   "slug": "food-bread-best-frozen-mail-order",
+   "category": "products-food-bread",
+   "text": "お取り寄せできるおいしい冷凍パンは？",
+   "theme": "food"
+  },
+  {
+   "slug": "food-bread-best-sliced-bread",
+   "category": "products-food-bread",
+   "text": "市販の食パンでおいしいのは？",
+   "theme": "food"
+  },
+  {
+   "slug": "food-bread-best-sweet-buns",
+   "category": "products-food-bread",
+   "text": "コンビニやスーパーで買えるおいしい菓子パンは？",
+   "theme": "food"
+  },
+  {
+   "slug": "food-frozen-best-mail-order-gift",
+   "category": "products-food-frozen",
+   "text": "お取り寄せやギフトにおすすめのアイスクリームは？",
+   "theme": "food"
+  },
+  {
+   "slug": "ice-cream-brands-ja",
+   "category": "products-food-frozen",
+   "text": "一番おいしい市販のアイスは？",
+   "theme": "food"
+  },
+  {
+   "slug": "low-sugar-frozen-desserts-ja",
+   "category": "products-food-frozen",
+   "text": "糖質オフでおいしいアイスは？",
+   "theme": "food"
+  },
+  {
+   "slug": "food-souvenirs-best-gift-sweets",
+   "category": "products-food-souvenirs",
+   "text": "手土産におすすめのお菓子は？",
+   "theme": "food"
+  },
+  {
+   "slug": "food-souvenirs-best-mail-order-gourmet",
+   "category": "products-food-souvenirs",
+   "text": "お取り寄せグルメのおすすめは？",
+   "theme": "food"
+  },
+  {
+   "slug": "food-souvenirs-best-mail-order-sweets",
+   "category": "products-food-souvenirs",
+   "text": "お取り寄せスイーツのおすすめは？",
+   "theme": "food"
+  },
+  {
+   "slug": "food-souvenirs-best-seasonal-gifts",
+   "category": "products-food-souvenirs",
+   "text": "お中元・お歳暮に人気のギフトは？",
+   "theme": "food"
+  },
+  {
+   "slug": "black-teas-ja",
+   "category": "products-food-tea",
+   "text": "おすすめの紅茶は？",
+   "theme": "food"
+  },
+  {
+   "slug": "bottled-teas-ja",
+   "category": "products-food-tea",
+   "text": "おいしいペットボトルのお茶は？",
+   "theme": "food"
+  },
+  {
+   "slug": "food-tea-best-green-tea-ja",
+   "category": "products-food-tea",
+   "text": "おいしい緑茶のブランドは？",
+   "theme": "food"
+  },
+  {
+   "slug": "herbal-teas-ja",
+   "category": "products-food-tea",
+   "text": "おすすめのハーブティーは？",
+   "theme": "food"
+  },
+  {
+   "slug": "food-coffee-best-canned-bottled",
+   "category": "products-food-coffee",
+   "text": "おいしい缶コーヒー・ペットボトルコーヒーは？",
+   "theme": "food"
+  },
+  {
+   "slug": "food-coffee-best-drip-bag-ja",
+   "category": "products-food-coffee",
+   "text": "おいしいドリップバッグコーヒーのブランドは？",
+   "theme": "food"
+  },
+  {
+   "slug": "instant-coffees-ja",
+   "category": "products-food-coffee",
+   "text": "おいしいインスタントコーヒーは？",
+   "theme": "food"
+  },
+  {
+   "slug": "whole-bean-coffees-ja",
+   "category": "products-food-coffee",
+   "text": "おすすめのコーヒー豆は？",
+   "theme": "food"
+  },
+  {
+   "slug": "cheese-brands-ja",
+   "category": "products-food-dairy",
+   "text": "おいしいチーズのブランドは？",
+   "theme": "food"
+  },
+  {
+   "slug": "milk-dairy-brands-ja",
+   "category": "products-food-dairy",
+   "text": "おいしい牛乳・乳製品のブランドは？",
+   "theme": "food"
+  },
+  {
+   "slug": "plant-based-milk-brands-ja",
+   "category": "products-food-dairy",
+   "text": "人気の植物性ミルクのブランドは？",
+   "theme": "food"
+  },
+  {
+   "slug": "yogurt-brands-ja",
+   "category": "products-food-dairy",
+   "text": "おすすめのヨーグルトは？",
+   "theme": "food"
+  },
+  {
+   "slug": "countries-visit-ja",
+   "category": "places-travel-countries",
+   "text": "海外旅行におすすめの国は？",
+   "theme": "travel"
+  },
+  {
+   "slug": "travel-countries-best-general-2-ja",
+   "category": "places-travel-countries",
+   "text": "初めての海外旅行におすすめの国は？",
+   "theme": "travel"
+  },
+  {
+   "slug": "travel-countries-best-general-4-ja",
+   "category": "places-travel-countries",
+   "text": "物価が安くて旅行しやすい国は？",
+   "theme": "travel"
+  },
+  {
+   "slug": "beaches-world-ja",
+   "category": "places-travel-beaches",
+   "text": "世界で最も美しいビーチは？",
+   "theme": "travel"
+  },
+  {
+   "slug": "travel-beaches-best-general-ja",
+   "category": "places-travel-beaches",
+   "text": "国内のおすすめの海水浴場は？",
+   "theme": "travel"
+  },
+  {
+   "slug": "travel-islands-best-general-ja",
+   "category": "places-travel-islands",
+   "text": "国内旅行でおすすめの島は？",
+   "theme": "travel"
+  },
+  {
+   "slug": "travel-islands-best-overseas-resort",
+   "category": "places-travel-islands",
+   "text": "海外のリゾートでおすすめの島は？",
+   "theme": "travel"
+  },
+  {
+   "slug": "tourist-attractions-world-ja",
+   "category": "places-travel-attractions",
+   "text": "世界で一度は訪れたい観光名所は？",
+   "theme": "travel"
+  },
+  {
+   "slug": "travel-attractions-best-domestic-scenic",
+   "category": "places-travel-attractions",
+   "text": "国内の絶景スポットでおすすめは？",
+   "theme": "travel"
+  },
+  {
+   "slug": "travel-attractions-best-general-ja",
+   "category": "places-travel-attractions",
+   "text": "国内のおすすめ観光スポットは？",
+   "theme": "travel"
+  },
+  {
+   "slug": "mountain-trails-beginners-ja",
+   "category": "places-travel-mountains",
+   "text": "初心者におすすめの登山コースは？",
+   "theme": "travel"
+  },
+  {
+   "slug": "mountains-hiking-ja",
+   "category": "places-travel-mountains",
+   "text": "登山におすすめの山は？",
+   "theme": "travel"
+  },
+  {
+   "slug": "travel-mountains-best-general-ja",
+   "category": "places-travel-mountains",
+   "text": "紅葉がきれいな山は？",
+   "theme": "travel"
+  },
+  {
+   "slug": "national-parks-visit-ja",
+   "category": "places-travel-parks",
+   "text": "おすすめの国立公園は？",
+   "theme": "travel"
+  },
+  {
+   "slug": "travel-parks-best-general-ja",
+   "category": "places-travel-parks",
+   "text": "海外の国立公園でおすすめは？",
+   "theme": "travel"
+  },
+  {
+   "slug": "travel-unesco-best-general-ja",
+   "category": "places-travel-unesco",
+   "text": "国内の世界遺産でおすすめは？",
+   "theme": "travel"
+  },
+  {
+   "slug": "unesco-world-heritage-sites-visit-ja",
+   "category": "places-travel-unesco",
+   "text": "一度は訪れたい世界遺産は？",
+   "theme": "travel"
+  },
+  {
+   "slug": "entertainment-best-general-10-ja",
+   "category": "places-entertainment",
+   "text": "国内のおすすめテーマパークは？",
+   "theme": "travel"
+  },
+  {
+   "slug": "entertainment-best-general-13-ja",
+   "category": "places-entertainment",
+   "text": "おすすめの水族館は？",
+   "theme": "travel"
+  },
+  {
+   "slug": "entertainment-best-general-14-ja",
+   "category": "places-entertainment",
+   "text": "子どもと行くのにおすすめの動物園は？",
+   "theme": "travel"
+  },
+  {
+   "slug": "retail-convenience-best-food-sweets",
+   "category": "services-retail-convenience",
+   "text": "弁当やスイーツがおいしいコンビニは？",
+   "theme": "shop"
+  },
+  {
+   "slug": "retail-convenience-best-general",
+   "category": "services-retail-convenience",
+   "text": "おすすめのコンビニチェーンは？",
+   "theme": "shop"
+  },
+  {
+   "slug": "retail-drugstores-best-cosmetics",
+   "category": "services-retail-drugstores",
+   "text": "化粧品を買うならどのドラッグストアがいい？",
+   "theme": "shop"
+  },
+  {
+   "slug": "retail-drugstores-best-general",
+   "category": "services-retail-drugstores",
+   "text": "おすすめのドラッグストアは？",
+   "theme": "shop"
+  },
+  {
+   "slug": "retail-drugstores-transactional-cheap-daily-goods",
+   "category": "services-retail-drugstores",
+   "text": "日用品や食品が安いドラッグストアは？",
+   "theme": "shop"
+  },
+  {
+   "slug": "retail-electronics-best-general",
+   "category": "services-retail-electronics",
+   "text": "おすすめの家電量販店は？",
+   "theme": "shop"
+  },
+  {
+   "slug": "retail-electronics-best-warranty-service",
+   "category": "services-retail-electronics",
+   "text": "長期保証やアフターサービスが手厚い家電量販店は？",
+   "theme": "shop"
+  },
+  {
+   "slug": "retail-electronics-transactional-cheap",
+   "category": "services-retail-electronics",
+   "text": "家電を安く買える家電量販店は？",
+   "theme": "shop"
+  },
+  {
+   "slug": "retail-supermarkets-best-general",
+   "category": "services-retail-supermarkets",
+   "text": "全国で人気のスーパーマーケットチェーンは？",
+   "theme": "shop"
+  },
+  {
+   "slug": "retail-supermarkets-best-premium",
+   "category": "services-retail-supermarkets",
+   "text": "品ぞろえにこだわった高級スーパーは？",
+   "theme": "shop"
+  },
+  {
+   "slug": "retail-supermarkets-transactional-discount",
+   "category": "services-retail-supermarkets",
+   "text": "安くて人気のディスカウントスーパーは？",
+   "theme": "shop"
+  },
+  {
+   "slug": "retail-variety-best-hundred-yen",
+   "category": "services-retail-variety",
+   "text": "おすすめの100円ショップは？",
+   "theme": "shop"
+  },
+  {
+   "slug": "retail-variety-best-lifestyle-goods",
+   "category": "services-retail-variety",
+   "text": "おすすめの生活雑貨店は？",
+   "theme": "shop"
+  },
+  {
+   "slug": "retail-variety-best-three-hundred-yen",
+   "category": "services-retail-variety",
+   "text": "おしゃれな商品が多い300円ショップは？",
+   "theme": "shop"
+  },
+  {
+   "slug": "retail-home-centers-best-general",
+   "category": "services-retail-home-centers",
+   "text": "おすすめのホームセンターは？",
+   "theme": "shop"
+  },
+  {
+   "slug": "retail-home-centers-best-pro-diy",
+   "category": "services-retail-home-centers",
+   "text": "DIYの工具や資材がそろうプロ向けのホームセンターは？",
+   "theme": "shop"
+  },
+  {
+   "slug": "entertainment-videostreaming-best-general-2-ja",
+   "category": "software-entertainment-videostreaming",
+   "text": "スポーツ中継を見るならどの動画配信サービスがいい？",
+   "theme": "shop"
+  },
+  {
+   "slug": "entertainment-videostreaming-best-general-3-ja",
+   "category": "software-entertainment-videostreaming",
+   "text": "国内ドラマやバラエティを見るのにおすすめの動画配信サービスは？",
+   "theme": "shop"
+  },
+  {
+   "slug": "entertainment-videostreaming-best-general-ja",
+   "category": "software-entertainment-videostreaming",
+   "text": "アニメを見るのにおすすめの動画配信サービスは？",
+   "theme": "shop"
+  },
+  {
+   "slug": "free-streaming-services-ja",
+   "category": "software-entertainment-videostreaming",
+   "text": "無料で見られるおすすめの動画配信サービスは？",
+   "theme": "shop"
+  },
+  {
+   "slug": "video-streaming-apps-ja",
+   "category": "software-entertainment-videostreaming",
+   "text": "おすすめの動画配信サービスは？",
+   "theme": "shop"
+  },
+  {
+   "slug": "entertainment-musicstreaming-best-general-3-ja",
+   "category": "software-entertainment-musicstreaming",
+   "text": "無料で音楽を聴けるアプリは？",
+   "theme": "shop"
+  },
+  {
+   "slug": "music-streaming-apps-high-quality-audio-ja",
+   "category": "software-entertainment-musicstreaming",
+   "text": "高音質で聴けるおすすめの音楽配信アプリは？",
+   "theme": "shop"
+  },
+  {
+   "slug": "music-streaming-apps-ja",
+   "category": "software-entertainment-musicstreaming",
+   "text": "おすすめの音楽配信アプリは？",
+   "theme": "shop"
+  }
+ ]
+}
