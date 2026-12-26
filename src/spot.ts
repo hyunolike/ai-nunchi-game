@@ -16,3 +16,11 @@ export const spotBox = (s: Spot, week: string, lang: Lang = 'ko') => {
   if (lang === 'ja') return box('知ってた？', page('ja-jp'), true, s.text, `AIの回答の測定週：${week}。出典：GenRank.com`)
   return box(`이번 주 발견: ${day(week)}, AI ${s.of}곳의 답`, `/q/${slug}/`, false, s.text, `출처: <a href="${page('ko-kr')}" target="_blank" rel="noopener">이 질문의 GenRank.com 원문</a>`)
 }
+
+/** scripts/tongues.mjs가 센 것. said는 그 언어로 물었을 때 이름을 말한 AI의 번호다. */
+export type Tongues = { week: string; ais: string[]; questions: Record<string, { text: string; slug: string }>; titles: { name: string; said: Record<string, number[]> }[] }
+/** 같은 질문을 다른 말로 물었더니 답이 달라진 발견 */
+export const tongueBox = (d: Tongues) => {
+  const { name, said } = d.titles[0], n = d.ais.length, full = (k: number) => (k === n ? `${n}곳 모두` : `${k}곳`)
+  return `<section class="spot tongue"><h2>한국 드라마 명작을 AI ${n}곳에 물었더니</h2><p><a href="/tongues/">영어로는 ${full(said.en.length)} 「${esc(name)}」, 한국어로는 ${full(said.ko.length)}뿐</a></p><p class="from">${day(d.week)} 답변. 출처: <a href="https://www.genrank.com/ko-kr/q/${esc(d.questions.ko.slug)}" target="_blank" rel="noopener">GenRank.com 원문</a></p></section>`
+}

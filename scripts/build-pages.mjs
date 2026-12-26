@@ -4,7 +4,7 @@ import { dirname } from 'node:path'
 import { focus, pairs, profiles, splits } from '../src/insight.ts'
 import { GUIDE, GUIDES } from '../src/guide.ts'
 import { abroad, others } from '../src/lang.ts'
-import { pickSpot, spotBox } from '../src/spot.ts'
+import { pickSpot, spotBox, tongueBox } from '../src/spot.ts'
 import { josa } from '../src/words.ts'
 import { changed, pool, rowsOf, spots, weekly, weeks } from './facts.mjs'
 import { drawCard } from './og.mjs'
@@ -187,6 +187,40 @@ page({
   source: `<section class="source"><p>출처: ${ext(GENRANK, 'GenRank.com')} · 만든 방법과 코드: ${ext('https://github.com/hyunolike/ai-nunchi-game', 'GitHub')}</p></section>`,
 })
 
+// ── 묻는 말에 따라 달라지는 답. 수는 scripts/tongues.mjs가 답변 원문에서 센다. ──
+const tongues = JSON.parse(readFileSync('data/tongues.json', 'utf8'))
+{
+  const { week, ais, questions, titles } = tongues, n = ais.length, [love, glass] = titles
+  const WORDS = { en: ['영어', 'en-us'], ja: ['일본어', 'ja-jp'], ko: ['한국어', 'ko-kr'] }, all = k => (k === n ? `${n}곳 모두` : `${k}곳`)
+  const bars = t => `<section class="tongue"><h2>${q(t.name)}${josa(t.name, '을', '를')} 말한 AI</h2><ul class="bars">${Object.entries(WORDS).map(([l, [name]]) => `<li><span>${name}로 물으면</span><i style="--w:${t.said[l].length / n}"></i><b>${t.said[l].length}곳</b><small>${t.said[l].map(k => esc(ais[k])).join(', ') || '없음'}</small></li>`).join('')}</ul></section>`
+  page({
+    path: '/tongues/', title: '한국 드라마 명작, 묻는 말을 바꾸면 AI의 답도 바뀐다', h1: '묻는 말을 바꾸면 명작도 바뀐다',
+    desc: `한국 드라마 역대 최고작을 AI ${n}곳에 영어, 일본어, 한국어로 물었습니다. 「${love.name}」을 말한 AI는 영어 ${love.said.en.length}곳, 일본어 ${love.said.ja.length}곳, 한국어 ${love.said.ko.length}곳. ${day(week)} 주 측정, 출처 GenRank.com.`,
+    lead: `한국 드라마 역대 최고작을 같은 AI ${n}곳에 세 언어로 물었어요. 영어로 물으면 ${all(love.said.en.length)} ${q(love.name)}을 말했지만, 한국어로 물으면 ${love.said.ko.length}곳뿐이었어요.`,
+    card: { id: 'tongues', small: `${short(week)} 주 · 같은 AI ${n}곳에 세 언어로`, text: '묻는 말을 바꾸면 명작도 바뀐다', note: `${love.name}: 영어 ${love.said.en.length}곳, 한국어 ${love.said.ko.length}곳` },
+    body: `<section class="guess" hidden><h2>먼저 맞혀 보세요</h2><p>한국어로 물었을 때 ${q(love.name)}을 말한 AI는 ${n}곳 중 몇 곳일까요?</p><p class="weeknav">${Array.from({ length: n + 1 }, (_, i) => `<button type="button" value="${i}">${i}곳</button>`).join('')}</p><p class="hint" role="status"></p></section>
+<div class="told">${bars(love)}
+${bars(glass)}
+<section><h2>거꾸로인 작품도 있어요</h2><p>${q(glass.name)}를 말한 AI는 한국어로 물으면 ${all(glass.said.ko.length)}, 영어로는 ${all(glass.said.en.length)}, 일본어로는 ${glass.said.ja.length ? all(glass.said.ja.length) : '한 곳도 없음'}이에요.</p><p>외국인 친구에게 볼 만한 한국 드라마를 물어본다면, 우리가 떠올린 명작과 다른 이름이 나올 수 있어요.</p></section></div>
+<p><a class="play" href="/">AI의 답 맞히러 가기</a></p>
+<script>
+// 스크립트가 켜져 있을 때만 답을 가리고 먼저 맞히게 한다.
+(() => {
+  const guess = document.querySelector('.guess'), told = document.querySelector('.told'), line = guess.querySelector('.hint')
+  guess.hidden = false; told.hidden = true
+  document.querySelector('.lead').hidden = true
+  guess.querySelectorAll('button').forEach(b => { b.onclick = () => {
+    const gap = Math.abs(b.value - ${love.said.ko.length})
+    guess.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b))
+    line.textContent = gap ? '${love.said.ko.length}곳이에요. ' + gap + '곳 차이가 났어요.' : '맞혔어요! ${love.said.ko.length}곳이에요.'
+    told.hidden = false; document.querySelector('.lead').hidden = false
+  } })
+})()
+</script>`,
+    source: `<section class="source"><h2>출처와 세는 법</h2><ul><li><b>측정 주:</b> ${day(week)}에 시작한 주. 세 언어 모두 같은 주의 답입니다.</li><li><b>견준 AI:</b> 세 언어에서 모두 답한 ${ais.map(esc).join(', ')}. 한 언어에서만 물은 AI는 뺐습니다.</li><li><b>원문:</b> ${Object.entries(WORDS).map(([l, [name, at]]) => `${ext(`https://www.genrank.com/${at}/q/${questions[l].slug}`, esc(questions[l].text))} (${name})`).join(', ')}</li><li>답변 원문에서 작품 이름을 언어별 표기로 찾아 셌습니다. 세는 코드는 ${ext('https://github.com/hyunolike/ai-nunchi-game/blob/main/scripts/tongues.mjs', 'scripts/tongues.mjs')}에 있습니다.</li><li>AI마다 한 언어로 한 번씩 물은 답이라 다시 물으면 달라질 수 있습니다. 작품의 순위나 품질을 뜻하지 않습니다.</li></ul><p>출처: ${ext(GENRANK, 'GenRank.com')}</p></section>`,
+  })
+}
+
 // ── 소개 영상. README와 같은 파일을 복사해 쓴다. 영상을 새로 찍으면 측정 주와 장면 시각도 맞춘다. ──
 const FILM_WEEK = '2026-12-20'
 mkdirSync('dist/video', { recursive: true })
@@ -253,7 +287,7 @@ for (const [lang, w] of Object.entries(WORLDS)) {
   ])))
   for (const week of game.weeks) out(`data/${lang}-${week}.json`, readFileSync(`src/data.${lang}.json`, 'utf8'))
 }
-out('index.html', home.replace('</head>', () => packOf('ko')).replace(slot, `<main id="app"><section class="home"><div class="sheet"><h1>AI 눈치게임</h1><p class="when">뭐 볼지 못 정한 금요일 밤, 친구와 2분</p><p class="lead">AI들이 <b>뭐라고 답했을지</b> 맞히는 게임.<br>로봇과 안 겹치면 <b>점수 두 배!</b></p><p class="lead">${Object.values(pool.themes).map(esc).join(', ')} 가운데 하나를 골라 시작해요.</p></div>${spot ? spotBox(spot, LATEST) : ''}${abroad}<div class="sheet"><div class="guide">${GUIDE}</div></div></section><footer>AI 답변 측정 주 ${LATEST} · 출처: ${ext(GENRANK, 'GenRank.com')}<nav aria-label="더 보기"><a href="/weekly/">이번 주 AI 분석</a><a href="/questions/">질문 모아 보기</a><a href="/about-data/">데이터와 계산식</a>${cats.map(c => `<a href="/c/${c.k}/">${esc(c.name)}</a>`).join('')}</nav></footer></main>`))
+out('index.html', home.replace('</head>', () => packOf('ko')).replace(slot, `<main id="app"><section class="home"><div class="sheet"><h1>AI 눈치게임</h1><p class="when">뭐 볼지 못 정한 금요일 밤, 친구와 2분</p><p class="lead">AI들이 <b>뭐라고 답했을지</b> 맞히는 게임.<br>로봇과 안 겹치면 <b>점수 두 배!</b></p><p class="lead">${Object.values(pool.themes).map(esc).join(', ')} 가운데 하나를 골라 시작해요.</p></div>${tongueBox(tongues)}${spot ? spotBox(spot, LATEST) : ''}${abroad}<div class="sheet"><div class="guide">${GUIDE}</div></div></section><footer>AI 답변 측정 주 ${LATEST} · 출처: ${ext(GENRANK, 'GenRank.com')}<nav aria-label="더 보기"><a href="/weekly/">이번 주 AI 분석</a><a href="/questions/">질문 모아 보기</a><a href="/about-data/">데이터와 계산식</a>${cats.map(c => `<a href="/c/${c.k}/">${esc(c.name)}</a>`).join('')}</nav></footer></main>`))
 
 // ── 나머지 파일 ──
 for (const f of readdirSync('data/games').filter(f => /^\d.*json$/.test(f))) { mkdirSync('dist/data', { recursive: true }); copyFileSync(`data/games/${f}`, `dist/data/${f}`) }

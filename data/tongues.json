@@ -1,0 +1,63 @@
+{
+ "week": "2026-11-29",
+ "ais": [
+  "Claude Haiku 5.5",
+  "Gemini 3.5 Flash-Lite",
+  "GPT-6 Luna",
+  "Google AI Mode",
+  "Google AI Overviews"
+ ],
+ "questions": {
+  "en": {
+   "text": "What are the best Korean dramas of all time?",
+   "slug": "korean-dramas-all-time"
+  },
+  "ja": {
+   "text": "韓国ドラマの歴代最高傑作は？",
+   "slug": "korean-dramas-all-time-ja"
+  },
+  "ko": {
+   "text": "역대 최고의 한국 드라마는?",
+   "slug": "korean-dramas-all-time-ko"
+  }
+ },
+ "titles": [
+  {
+   "name": "사랑의 불시착",
+   "said": {
+    "en": [
+     0,
+     1,
+     2,
+     3,
+     4
+    ],
+    "ja": [
+     0,
+     1,
+     3,
+     4
+    ],
+    "ko": [
+     0
+    ]
+   }
+  },
+  {
+   "name": "모래시계",
+   "said": {
+    "en": [
+     2,
+     3
+    ],
+    "ja": [],
+    "ko": [
+     0,
+     1,
+     2,
+     4
+    ]
+   }
+  }
+ ]
+}

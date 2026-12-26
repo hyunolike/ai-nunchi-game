@@ -33,7 +33,7 @@ test('안쪽 링크는 모두 살아 있고, 데이터가 있는 페이지에는
     for (const [, to] of s.matchAll(/href="(\/[^"?#]*)/g)) expect(existsSync(`dist${to}${to.endsWith('/') ? 'index.html' : ''}`), `${u} → ${to}`).toBe(true)
     if (u.startsWith('/q/')) { expect(s).toContain(`https://www.genrank.com/ko-kr${u.slice(0, -1)}`); expect(s, u).toMatch(/ko-kr\/e\/[^"]+/); expect(s).toContain('측정 주:') }
     if (u.startsWith('/c/')) { expect(s).toContain(`https://www.genrank.com/ko-kr${u.slice(0, -1)}`); expect(s).toContain('측정 주:') }
-    for (const [, to] of s.matchAll(/href="(https:\/\/www\.genrank\.com[^"]*)/g)) expect(to).toMatch(u === '/en/' ? /^https:\/\/www\.genrank\.com\/en-us(\/q\/[^/ ]+)?$/ : u === '/ja/' ? /^https:\/\/www\.genrank\.com\/ja-jp(\/q\/[^/ ]+)?$/ : /^https:\/\/www\.genrank\.com\/ko-kr(\/(q|c|e)\/[^/ ]+)?$/)
+    for (const [, to] of s.matchAll(/href="(https:\/\/www\.genrank\.com[^"]*)/g)) expect(to).toMatch(u === '/tongues/' ? /^https:\/\/www\.genrank\.com\/(ko-kr|en-us|ja-jp)(\/q\/[^/ ]+)?$/ : u === '/en/' ? /^https:\/\/www\.genrank\.com\/en-us(\/q\/[^/ ]+)?$/ : u === '/ja/' ? /^https:\/\/www\.genrank\.com\/ja-jp(\/q\/[^/ ]+)?$/ : /^https:\/\/www\.genrank\.com\/ko-kr(\/(q|c|e)\/[^/ ]+)?$/)
   }
 })
 test('robots.txt와 sitemap이 이어지고, 배포 파일에 키나 원문 저장소가 없다', () => {
@@ -88,4 +88,19 @@ test('자동 재생이 막히면 소개 영상은 멈춘 채 소리가 켜져 �
   await page.goto('/video/')
   await expect.poll(() => page.locator('video.film').evaluate((v: HTMLVideoElement) => [v.paused, v.muted])).toEqual([true, false])
   await expect(page.locator('.sound')).toBeHidden()
+})
+
+test('묻는 말에 따라 달라지는 답을 먼저 맞히고 확인하며, 스크립트가 꺼져도 읽는다', async ({ page, browser }) => {
+  const d = JSON.parse(readFileSync('data/tongues.json', 'utf8')), ko = d.titles[0].said.ko.length
+  await page.goto('/tongues/')
+  await expect(page.locator('.told')).toBeHidden()
+  await page.locator(`.guess button[value="${ko + 1}"]`).tap()
+  await expect(page.locator('.guess .hint')).toHaveText(`${ko}곳이에요. 1곳 차이가 났어요.`)
+  await expect(page.locator('.told')).toBeVisible()
+  await expect(page.locator('.source a[href*="genrank.com"]')).toHaveCount(4)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+  const plain = await (await browser.newContext({ javaScriptEnabled: false, baseURL: 'http://localhost:5182' })).newPage()
+  await plain.goto('/tongues/')
+  await expect(plain.locator('.told')).toBeVisible()
+  await expect(plain.locator('.guess')).toBeHidden()
 })

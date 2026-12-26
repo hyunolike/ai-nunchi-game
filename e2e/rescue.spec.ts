@@ -24,7 +24,7 @@ for (const [path, label] of [['/', '다시 열기'], ['/en/', 'Try again'], ['/j
   await page.waitForTimeout(1500)
   expect(n.count).toBe(2)
   // 소개 글과 원문은 그대로 읽을 수 있다.
-  await expect(page.locator('.spot a[href*="genrank.com"]')).toHaveCount(1)
+  await expect(page.locator('.spot:not(.tongue) a[href*="genrank.com"]')).toHaveCount(1)
   await page.unroute(GAME)
   await again.click()
   await expect(page.locator('.themes button').first()).toBeVisible()

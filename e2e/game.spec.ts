@@ -314,10 +314,11 @@ test.describe('움직임을 켠 화면', () => {
 test('처음 온 사람도 첫 화면에서 이번 주 발견과 그 질문의 원문을 본다', async ({ page, browser }) => {
   await page.setViewportSize({ width: 360, height: 640 })
   await page.goto('/')
-  const spot = page.locator('.spot')
-  // 작은 화면에서도 근거가 스크롤 없이 보인다.
-  await expect(spot.locator('h2')).toBeInViewport({ ratio: 1 })
-  await expect(spot.locator('p').first()).toBeInViewport({ ratio: 0.5 })
+  const spot = page.locator('.spot:not(.tongue)'), tongue = page.locator('.tongue')
+  // 앞세운 발견은 작은 화면에서도 스크롤 없이 보인다.
+  await expect(tongue.locator('h2')).toBeInViewport({ ratio: 1 })
+  await expect(tongue.locator('p').first()).toBeInViewport({ ratio: 0.5 })
+  await expect(tongue.locator('a[href^="https://www.genrank.com/ko-kr/q/"]')).toHaveCount(1)
   await expect(spot).toContainText('AI 6곳')
   await expect(spot).toContainText('주')
   await expect(spot.locator('a[href^="https://www.genrank.com/ko-kr/q/"]')).toHaveCount(1)
@@ -325,7 +326,7 @@ test('처음 온 사람도 첫 화면에서 이번 주 발견과 그 질문의 �
   // 스크립트를 꺼도 같은 내용이 첫 HTML에 있다.
   const bare = await (await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } })).newPage()
   await bare.goto('/')
-  expect(await bare.locator('.spot').innerText()).toBe(text)
+  expect(await bare.locator('.spot:not(.tongue)').innerText()).toBe(text)
   await bare.goto('/questions/')
   const asked = await bare.locator('.list li').count()
   expect(asked).toBeGreaterThan(100)
@@ -552,4 +553,18 @@ for (const lang of ['en', 'ja'] as const) test.describe(`${lang} 언어판`, () 
     await page.locator(`.lang[hreflang=${lang}]`).tap()
     await expect(page.locator('.album summary')).toContainText(w8.album)
   })
+})
+
+test('결과 첫 화면에서 오늘 고른 이름과 다음 할 일, 도전장까지 보인다', async ({ page }) => {
+  const errors = problems(page)
+  await page.goto('/')
+  await begin(page, 'drama')
+  for (let n = 0; n < 3; n++) { await round(page); await act(page).tap() }
+  const gift = page.locator('.gift'), name = (await gift.locator('b').textContent())!
+  // 꽝이 아니라 AI가 말한 이름이다.
+  expect(data.questions.some(q => q.theme === 'drama' && q.answers.some((l: string[]) => l.includes(name)))).toBe(true)
+  await expect(gift.locator('a')).toHaveAttribute('href', `https://www.youtube.com/results?search_query=${encodeURIComponent(name)}`)
+  for (const s of ['.score', '.gift a', '#ask', '#share']) await expect(page.locator(s)).toBeInViewport({ ratio: 1 })
+  expect(await wide(page)).toBeLessThanOrEqual(0)
+  expect(errors).toEqual([])
 })

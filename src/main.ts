@@ -5,7 +5,9 @@ import { bestLine, lesson, profiles, trait } from './insight'
 import { COLOR, MARK, esc, face, lessonText, link, recap, side, weekText } from './recap'
 import { STAGES, catFile, headFile, levelOf, type Mood } from './evolve'
 import { showGuide } from './guide'
-import { pickSpot, spotBox } from './spot'
+import { pickSpot, spotBox, tongueBox } from './spot'
+import { nextStep, prize } from './prize'
+import TONGUES from '../data/tongues.json'
 import { ABROAD, HINTS, LANG, others, t as L, s as many, shelf } from './lang'
 import { josa } from './words'
 import { album, confetti, count, fresh, goal, podium, wireAlbum, growing } from './album'
@@ -147,6 +149,8 @@ function home() {
   const stuck = book(store), mine = Object.keys(stuck.got).length > 0
   // 오늘 풀 문제의 답을 미리 알려 주지 않는다.
   const soon = new Set(IDS.flatMap(t => dailyRounds(pool(t), today, now.week, THEME_ROUNDS)).map(r => r.question.url ?? '')), spot = now === LATEST ? pickSpot(SPOTS, new Set(now.questions.map(q => q.url ?? '')), soon) : undefined
+  // 언어별 발견은 한국어판에서만 앞세우고, 그 질문이 오늘 문제로 나오는 날에는 이번 주 발견을 보인다.
+  const told = LANG === 'ko' && !soon.has(TONGUES.questions.ko.slug)
   app.innerHTML = `<section class="home">
     ${others('class="lang" ').join('').replace('English<', `English${HINTS.en}<`).replace('日本語<', `日本語${HINTS.ja}<`)}
     <div class="crew">${[0, 1, 2].map(face).join('')}${cat('bored')}${[3, 4, 5].map(face).join('')}</div>
@@ -161,8 +165,10 @@ function home() {
       ${any ? growing(stuck) + attendance() : ''}
       ${mine ? album(stuck) : ''}
     </div>
-    ${spot ? spotBox(spot, now.week, LANG) : ''}
+    ${told ? tongueBox(TONGUES) : ''}
+    ${!told && spot ? spotBox(spot, now.week, LANG) : ''}
     ${any ? '' : growing(stuck)}
+    ${told && spot ? spotBox(spot, now.week, LANG) : ''}
     ${ABROAD}
     ${any ? '<p id="left"></p>' : ''}
     ${L('', `<p class="nunchi"><b>Nunchi</b> (noon-chee) is Korean for reading the room.<br>${now.questions.length} questions asked in English, not a translation.</p>`, `<p class="nunchi"><b>ヌンチ</b>は韓国語で「空気を読む力」のこと。<br>翻訳ではなく、日本語で聞いた${now.questions.length}問です。</p>`)}
@@ -596,6 +602,7 @@ function result(back?: { i: number; tried: Round[]; label: string }) {
   const label = back?.label ?? (!official ? L('연습 결과', 'Practice', '練習の結果') : rival !== null ? L('도전 결과', 'Challenge result', '挑戦の結果') : first ? L('오늘의 기록', 'Today’s result', '今日の記録') : L('다시 해 본 결과', 'Replay', 'もう一度やった結果'))
   const look: Mood = place <= 3 ? 'happy' : place >= 6 ? 'shock' : 'bored'
   const { done } = themes(store, today), after = [...IDS.filter(t => !done[t]), ...IDS].find(t => t !== theme)!
+  const gift = prize(rounds), step = gift && nextStep(theme, gift.name)
   const lost = rounds.indexOf(worst.r), better = worst.x!.missed > 0
   stage?.game.destroy(true)
   stage = undefined
@@ -608,9 +615,10 @@ function result(back?: { i: number; tried: Round[]; label: string }) {
       <p class="score">${L(`${place}<small>등</small>`, `<small>#</small>${place}`, `${place}<small>位</small>`)}</p>
       <h1>${mine.name}</h1>
       ${versus ? `<p class="rival">${versus}</p>` : ''}
+      ${gift ? `<section class="gift"><h2>${L('오늘은 이거 어때요?', 'How about this one?', '今日はこれにする？')}</h2><b>${esc(gift.name)}</b><p>${gift.alone ? L(`AI ${gift.stars}곳이 말했고, 나만 골랐어요`, `${many(gift.stars, 'AI')} said it, and only you picked it`, `AI${gift.stars}つが挙げて、選んだのは自分だけ`) : L(`AI ${gift.stars}곳이 말했는데 놓친 이름이에요`, `${many(gift.stars, 'AI')} said it, but you missed it`, `AI${gift.stars}つが挙げたのに、見逃した名前`)}</p><div>${link(step!.url, step!.label)}<button id="ask">${L('친구에게 묻기', 'Ask a friend', '友だちに聞く')}</button></div><p id="asked" role="status"></p></section>` : ''}
       ${official ? '<button id="share" class="main">' + L('친구에게 도전장 보내기', 'Challenge a friend', '友だちに挑戦状を送る') + '</button><p id="told" role="status"></p>' : ''}
       ${fresh(got)}
-      <ol class="table">${table.map((t, n) => `<li style="--p:${n + 1}"${t.k < 0 ? ' class="me"' : ''}>${t.k < 0 ? `<img class="head" src="${art}${headFile(before)}" alt="${L('나', 'Me', 'わたし')}">` : face(t.k)}<span>${esc(t.name)}</span><b>${L(`${t.score}점`, `${t.score}`, `${t.score}点`)}</b></li>`).join('')}</ol>
+      <details class="ranks"><summary>${L('전체 순위 보기', 'Full ranking', '全体の順位を見る')}</summary><ol class="table">${table.map((t, n) => `<li style="--p:${n + 1}"${t.k < 0 ? ' class="me"' : ''}>${t.k < 0 ? `<img class="head" src="${art}${headFile(before)}" alt="${L('나', 'Me', 'わたし')}">` : face(t.k)}<span>${esc(t.name)}</span><b>${L(`${t.score}점`, `${t.score}`, `${t.score}点`)}</b></li>`).join('')}</ol></details>
       ${theirs ? `<section class="duels"><h2>${L('친구와 나란히', 'Side by side', '友だちとくらべる')}</h2>${rounds.map((r, i) => `<p>${esc(r.question.text)}</p><div class="duel">${side(L('나', 'You', 'わたし'), r, points(r) >= points(theirs![i]))}${side(L('친구', 'Friend', '友だち'), theirs![i], points(theirs![i]) >= points(r))}</div>`).join('')}</section>` : ''}
       <section class="missed"><h2>${L('가장 아까운 순간', 'The one that got away', 'いちばん惜しかった回')}</h2>
         <p><small>${esc(worst.r.question.text)}</small>${lessonText(worst.r)}</p>
@@ -663,20 +671,24 @@ function result(back?: { i: number; tried: Round[]; label: string }) {
   if (better) $('#redo').onclick = () => void begin(rounds.map((r, i) => (i === lost ? fromTop[i] : r)), null, true, { i: lost, was: rounds, them, again, label })
   wire()
   if (official) share(mine, day, picks)
+  if (gift) $('#ask').onclick = () => void send($('#asked'), L(`「${gift.round.question.text}」\nAI ${gift.stars}곳이 말한 「${gift.name}」 어때?`, `${gift.round.question.text}\n${many(gift.stars, 'AI')} said “${gift.name}”. What do you think?`, `「${gift.round.question.text}」\nAI${gift.stars}つが挙げた「${gift.name}」、どう？`), `${location.origin}${location.pathname}`)
 }
 
 function share(mine: Result, date: string, picks: string) {
-  const told = (text: string) => { $('#told').textContent = text }
   $('#share').onclick = async () => {
     // 어느 주의 문제였는지 함께 보내야 친구가 같은 문제를 푼다.
     const url = `${location.origin}${location.pathname}?d=${date}&s=${mine.score}&w=${mine.week ?? set.week}${mine.theme ? `&t=${mine.theme}${rounds[0].bonus ? `&p=${picks}` : ''}` : ''}`
     const text = L(`AI 눈치게임${mine.theme ? ` 「${THEMES[mine.theme]}」` : ''} ${mine.marks}\nAI 로봇 ${AIS}명과 겨뤄 ${mine.place}등, ${mine.score}점!\n나는 「${mine.name}」. 이길 수 있어?`, `AI Nunchi Game${mine.theme ? ` · ${THEMES[mine.theme]}` : ''} ${mine.marks}\nI came #${mine.place} against ${AIS} AI robots with ${many(mine.score, 'point')}!\nThey call me “${mine.name}”. Can you beat me?`, `AIヌンチゲーム${mine.theme ? `「${THEMES[mine.theme]}」` : ''} ${mine.marks}\nAIロボット${AIS}体と勝負して${mine.place}位、${mine.score}点！\n称号は「${mine.name}」。勝てる？`)
-    try {
-      if (navigator.share && matchMedia('(pointer: coarse)').matches) await navigator.share({ text, url })
-      else { await navigator.clipboard.writeText(`${text}\n${url}`); told(L('복사했어요. 친구에게 붙여넣어 보세요.', 'Copied! Paste it to a friend.', 'コピーしました。友だちに貼り付けて送ってね。')) }
-    } catch (e) {
-      if ((e as Error).name !== 'AbortError') told(L('복사하지 못했어요. 다시 눌러 주세요.', 'Couldn’t copy. Tap again.', 'コピーできませんでした。もう一度押してください。'))
-    }
+    await send($('#told'), text, url)
+  }
+}
+/** 휴대폰에서는 보내기 창을 열고, 아니면 복사한다. 어떻게 됐는지는 told에 적는다. */
+async function send(told: HTMLElement, text: string, url: string) {
+  try {
+    if (navigator.share && matchMedia('(pointer: coarse)').matches) await navigator.share({ text, url })
+    else { await navigator.clipboard.writeText(`${text}\n${url}`); told.textContent = L('복사했어요. 친구에게 붙여넣어 보세요.', 'Copied! Paste it to a friend.', 'コピーしました。友だちに貼り付けて送ってね。') }
+  } catch (e) {
+    if ((e as Error).name !== 'AbortError') told.textContent = L('복사하지 못했어요. 다시 눌러 주세요.', 'Couldn’t copy. Tap again.', 'コピーできませんでした。もう一度押してください。')
   }
 }
 
