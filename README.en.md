@@ -117,6 +117,23 @@ pnpm dev      # http://localhost:5180/en/
 
 More detail is available in Korean: [rules, data and design](docs/how-it-works.md) and the [development guide](docs/development.md).
 
+### GenRank.com API
+
+All paths start with `https://www.genrank.com/api/v2`. The key is used only when data is collected. Visitors' browsers never call the API.
+
+| Path | Used for |
+|---|---|
+| `GET /runs` | Checking whether a new measurement is finished |
+| `GET /questions/results?slugs=…` | Each AI's answers. The order of names drives the robots, and the number of AIs is the star count |
+| `GET /questions/{slug}/results?week=…` | The same question in an earlier week |
+
+### When something goes wrong
+
+- **The API is slow, fails or returns nothing:** it is tried again, and nothing is saved if it still fails. The game keeps using the last good data.
+- **The game does not load:** it reloads once by itself, then shows "The game didn't load." with a "Try again" button.
+- **A friend's questions do not arrive within 5 seconds:** the game says so and lets you start fresh.
+- **Graphics do not appear:** you can finish the game with the buttons alone.
+
 ## Credits
 
 - AI answers: [GenRank.com](https://www.genrank.com/en-us). Scores are calculated by this game and are not GenRank.com rankings.
