@@ -4,11 +4,11 @@ import { AI_NAMES, HOME, LATEST, OLD_WEEKS, SPOTS, THEMES, WEEKS, loadWeek, page
 import { bestLine, lesson, profiles, trait } from './insight'
 import { COLOR, MARK, esc, face, lessonText, link, recap, side, weekText } from './recap'
 import { STAGES, catFile, headFile, levelOf, type Mood } from './evolve'
-import { seen, showGuide } from './guide'
+import { showGuide } from './guide'
 import { pickSpot, spotBox } from './spot'
-import { LANG, others, t as L, s as many, shelf } from './lang'
+import { ABROAD, HINTS, LANG, others, t as L, s as many, shelf } from './lang'
 import { josa } from './words'
-import { album, confetti, count, fresh, goal, podium, wireAlbum } from './album'
+import { album, confetti, count, fresh, goal, podium, wireAlbum, growing } from './album'
 import { sfx, wake } from './sfx'
 import { footer } from './foot'
 import { book, collect, hot } from './stickers'
@@ -124,13 +124,11 @@ const picker = (home = false) => {
   const { done } = themes(store, today)
   return `<div class="themes">${IDS.map((t, i) => `<button data-t="${t}" class="c${i % 4}">${THEMES[t]}<small>${done[t] ? L(`오늘 ${done[t].place}등, 다른 문제로`, `#${done[t].place} today. Play more`, `今日は${done[t].place}位。別の問題へ`) : EXAMPLE[t] ?? ''}</small></button>`).join('')}</div>${home ? '<div class="pair">' : ''}<button id="any" class="line">${L('아무거나 골라 줘', 'Surprise me', 'おまかせ')}</button>${home ? `<button id="how" class="line">${L('게임 방법', 'How to play', 'あそびかた')}</button></div>` : ''}`
 }
-/** 처음 온 사람에게는 게임 방법을 먼저 보여 주고 시작한다. */
-const meetFirst = (go: () => void) => { if (newcomer() && !seen(store)) showGuide(store, go, LANG); else go() }
-const guideAgain = () => showGuide(store, undefined, LANG)
+const guideAgain = () => showGuide(LANG)
 function wire() {
-  app.querySelectorAll<HTMLElement>('.themes button').forEach(b => { b.onclick = () => meetFirst(() => choose(b.dataset.t!)) })
+  app.querySelectorAll<HTMLElement>('.themes button').forEach(b => { b.onclick = () => choose(b.dataset.t!) })
   const { done } = themes(store, today), left = IDS.filter(t => !done[t]), from = left.length ? left : IDS
-  $('#any').onclick = () => meetFirst(() => choose(from[Math.floor(Math.random() * from.length)]))
+  $('#any').onclick = () => choose(from[Math.floor(Math.random() * from.length)])
 }
 
 /** 분석 페이지에서 고른 질문으로 들어왔는지 본다. */
@@ -146,7 +144,7 @@ function home() {
   // 오늘 풀 문제의 답을 미리 알려 주지 않는다.
   const soon = new Set(IDS.flatMap(t => dailyRounds(pool(t), today, now.week, THEME_ROUNDS)).map(r => r.question.url ?? '')), spot = now === LATEST ? pickSpot(SPOTS, new Set(now.questions.map(q => q.url ?? '')), soon) : undefined
   app.innerHTML = `<section class="home">
-    ${others('class="lang" ').join('')}
+    ${others('class="lang" ').join('').replace('English<', `English${HINTS.en}<`).replace('日本語<', `日本語${HINTS.ja}<`)}
     <div class="crew">${[0, 1, 2].map(face).join('')}${cat('bored')}${[3, 4, 5].map(face).join('')}</div>
     <div class="sheet">
       <h1>${L('AI 눈치게임', 'AI Nunchi Game', 'AIヌンチゲーム')}</h1>
@@ -154,20 +152,22 @@ function home() {
       ${dare ? `<p class="rival">${L(`친구가 ${invited.theme ? `「${THEMES[invited.theme]}」에서 ` : ''}${dareScore()}점을 냈어요!`, `Your friend scored ${dareScore()}${invited.theme ? ` in ${THEMES[invited.theme]}` : ''}!`, `友だちが${invited.theme ? `「${THEMES[invited.theme]}」で` : ''}${dareScore()}点を出しました！`)}</p><button id="start" class="main">${L('도전 받기', 'Accept the challenge', '挑戦を受ける')}</button>`
         : from ? `<p class="lead">${L(`「${esc(from.text)}」<br>AI들은 뭐라고 답했을까요?`, `“${esc(from.text)}”<br>What did the AIs say?`, `「${esc(from.text)}」<br>AIは何と答えた？`)}</p><button id="start" class="main">${L('이 질문으로 시작', 'Start with this question', 'この質問で始める')}</button>`
         : L('<p class="lead">AI들이 <b>뭐라고 답했을지</b> 맞히는 게임.<br>로봇과 안 겹치면 <b>점수 두 배!</b></p>', '<p class="lead">Guess <b>what AIs said</b><br>about K-pop, anime and more.<br>Dodge robots, <b>score double!</b></p>', '<p class="lead">AIが<b>何と答えたか</b>を当てるゲーム。<br>ロボットとかぶらなければ<b>2倍！</b></p>')}
-      <h2 class="ask">${dare || from ? L('다른 이야기로 하기', 'Or pick a country', '別のテーマで遊ぶ') : L('어떤 이야기로 할까요?', 'Where to?', 'どのテーマで遊ぶ？')}</h2>
+      <h2 class="ask">${dare || from ? L('다른 이야기로 하기', 'Or pick a country', '別のテーマで遊ぶ') : L('오늘의 문제, 뭐부터 할까요?', 'Today’s quiz: where to?', '今日の問題、どれで遊ぶ？')}</h2>
       ${picker(true)}
-      ${any ? attendance() : ''}
+      ${any ? growing(stuck) + attendance() : ''}
       ${mine ? album(stuck) : ''}
     </div>
     ${spot ? spotBox(spot, now.week, LANG) : ''}
+    ${any ? '' : growing(stuck)}
+    ${ABROAD}
     ${any ? '<p id="left"></p>' : ''}
-    ${L('', '<p class="nunchi"><b>Nunchi</b> (noon-chee) is Korean for reading the room.</p>', '<p class="nunchi"><b>ヌンチ</b>は韓国語で「空気を読む力」のこと。</p>')}
+    ${L('', `<p class="nunchi"><b>Nunchi</b> (noon-chee) is Korean for reading the room.<br>${now.questions.length} questions asked in English, not a translation.</p>`, `<p class="nunchi"><b>ヌンチ</b>は韓国語で「空気を読む力」のこと。<br>翻訳ではなく、日本語で聞いた${now.questions.length}問です。</p>`)}
   </section>${foot()}`
   wire()
   wireAlbum(app)
   scrollTo({ top: 0, behavior: 'instant' })
   if (any) countdown()
-  if ($('#start')) $('#start').onclick = () => meetFirst(() => (dare ? duel() : practice(from!.theme!, from!.url)))
+  if ($('#start')) $('#start').onclick = () => (dare ? duel() : practice(from!.theme!, from!.url))
   $('#how').onclick = guideAgain
 }
 
@@ -244,9 +244,19 @@ const spots = (selector: string) => {
 }
 const boxes = () => spots('.cards button')
 
+/** 질문이 세 줄이 되면 글자를 한 단계 줄여 아래 버튼이 화면 밖으로 밀리지 않게 한다. */
+function ask(text: string) {
+  const q = $('#question')
+  q.classList.remove('long')
+  q.textContent = text
+  const lines = document.createRange()
+  lines.selectNodeContents(q)
+  q.classList.toggle('long', new Set([...lines.getClientRects()].map(r => Math.round(r.top))).size > 2)
+}
+
 function cards() {
   const r = rounds[at]
-  $('#question').textContent = r.question.text
+  ask(r.question.text)
   $('.cards').innerHTML = r.question.cards.map(c => `<button>${esc(c.name)}</button>`).join('')
   app.querySelectorAll<HTMLElement>('.cards button').forEach((b, i) => feel(b, i))
   mood('bored')
@@ -265,9 +275,11 @@ function calmer() {
 /** 처음 온 사람에게는 지금 화면을 가리켜 말해 준다. */
 const newcomer = () => !Object.keys(load(store)).length
 function guide() {
-  const { most, n } = calmer()
-  return newcomer() ? L(`AI가 말했을 이름을 골라 봐! 로봇 ${n}명은 ${['빨간', '노란', '파란', '초록'][most]}색을 고를 거래. 겹치면 나눠 가져.`, `Pick a name AIs said! ${many(n, 'robot')} will go ${COLOR[most]}. Same card? You split it.`, `AIが挙げた名前を選ぼう！ロボット${n}体は${COLOR[most]}をねらってるよ。かぶると山分け。`) : L('로봇 머리 위에 노리는 색이 보이지? 덜 몰린 걸 골라 봐.', 'See the colors above the robots? Go where it’s quiet.', 'ロボットの頭の上に、ねらう色が見えるよね？すいてる色を選ぼう。')
+  return newcomer() ? L('머리 위 색은 로봇이 고를 딱지야. 덜 몰린 색에서 AI가 말했을 이름을 골라 봐!', 'Avoid the colors above the robots. Pick a name AIs said!', '頭の上はロボットのねらう色。すいた色から、AIが挙げた名前を選ぼう！') : L('로봇 머리 위에 노리는 색이 보이지? 덜 몰린 걸 골라 봐.', 'See the colors above the robots? Go where it’s quiet.', 'ロボットの頭の上に、ねらう色が見えるよね？すいてる色を選ぼう。')
 }
+/** 처음 하는 사람의 첫 점수. 별이 몇 개라 이 점수가 됐는지 말해 준다. */
+const why = (stars: number, people: number, gain: number) => people === 1 ? L(`혼자 골랐네! AI ${stars}명이 말한 이름이라 별 ${stars}개의 2배, ${gain}점!`, `All to yourself! ${many(stars, 'AI')} said it, so ${many(stars, 'star')} × 2 = ${gain}!`, `ひとりじめ！AI${stars}つが挙げた名前だから、星${stars}個の2倍で${gain}点！`) : L(`${people}명이 몰렸어. AI ${stars}명이 말한 별 ${stars}개를 나눠서 ${gain}점.`, `${people} on one card. ${many(stars, 'star')} split ${people} ways: ${gain}.`, `${people}人が集まったよ。星${stars}個を分け合って${gain}点。`)
+const novice = () => at === 0 && !redo && newcomer()
 
 const hintText = () => (rounds[at].turns.length ? more() : redo ? before() : at === 0 ? guide() : rounds[at].boost > 1 ? L('마지막 판! 점수가 모두 2배야.', 'Last round! Everything counts double.', '最後の回！点数はぜんぶ2倍だよ。') : at === 1 && newcomer() ? L('이제 위의 엿보기로 로봇 하나의 답을 한 번 훔쳐볼 수 있어!', 'New trick: use Peek to see one robot’s answers, once!', '上の「のぞき見」で、ロボット1体の答えを1回だけ見られるよ！') : L('새 판이야. 이번엔 어디로 몰릴까?', 'New round. Where will they go this time?', '新しい回だよ。今度はどこに集まるかな？'))
 /** 처음에 골랐던 아까운 딱지를 짚어 준다. */
@@ -278,6 +290,7 @@ function before() {
 /** 멈출지 고민할 때 필요한 정보: 남은 딱지와 그 안의 꽝 */
 function more() {
   const r = rounds[at], seen = opened(r), left = r.question.cards.filter((_, i) => !seen.has(i))
+  if (novice() && r.turns.length === 1) { const n = left.filter(isDud).length; return L(`이제 조심! 꽝 ${n}장은 아무도 말 안 한 이름이야. 뽑으면 0점, 멈추면 ${points(r)}점!`, `${n} cards are duds no AI said. Hit one: 0. Stop now: ${points(r)}!`, `ここから注意！${n}枚はだれも挙げてないハズレ。引けば0点、やめれば${points(r)}点！`) }
   if (r.bonus && r.turns.length === TURNS - 1) return L(`한\u00a0장만 더 성공하면 보너스\u00a0${BONUS * r.boost}점! 꽝은 ${left.length}장 중 ${left.filter(isDud).length}장.`, `One more hit for a +${BONUS * r.boost} bonus! ${left.filter(isDud).length} of ${left.length} are duds.`, `あと1枚当てればボーナス${BONUS * r.boost}点！残り${left.length}枚のうちハズレは${left.filter(isDud).length}枚。`)
   return L(`한\u00a0장\u00a0더? 남은\u00a0${left.length}장 중 ${left.filter(isDud).length}장이 꽝이야. 꽝이면 0점!`, `One more? ${left.filter(isDud).length} of ${left.length} are duds, and a dud means 0!`, `もう1枚いく？残り${left.length}枚のうち${left.filter(isDud).length}枚がハズレ。引いたら0点！`)
 }
@@ -308,11 +321,23 @@ function feel(b: HTMLElement, i: number) {
   }
 }
 
+const survey = () => profiles(set.questions.map(q => ({ slug: q.url ?? '', text: q.text, category: '', said: q.said ?? q.answers })))
+const pct = (a: number, b: number) => `${Math.round((a / Math.max(1, b)) * 100)}%`
+/** 결과에서 보여 주는 AI 하나. 나와 가장 많이 겹친 AI이고, 겹친 적이 없으면 1등 로봇이다. */
+function mate(best: number) {
+  const same = twin(rounds), k = same?.k ?? best, all = survey(), p = all[k], name = `<b>${esc(set.names[k])}</b>`
+  const r = same ? rounds.find(r => r.turns.some(t => t.ais[k] === t.me))! : rounds[0], card = same && r.question.cards[r.turns.find(t => t.ais[k] === t.me)!.me].name
+  const nth = card ? (r.question.said?.[k] ?? r.question.answers[k]).indexOf(card) + 1 : 0
+  return `<section class="mate"><h2>${same ? L('나와 가장 닮은 AI', 'The AI that thinks like you', 'わたしに似ているAI') : L('오늘의 1등 로봇', 'Today’s top robot', '今日の1位ロボット')}</h2>
+    <div>${face(k)}<p>${name}${trait(all, k)}</p></div>
+    <p>${same ? L(`이번 게임에서 ${same.times}번 같은 딱지를 골랐어요.${nth ? ` 「${esc(card as string)}」${josa(card as string, '은', '는')} 이 AI가 ${nth}번째로 말한 이름이에요.` : ''}`, `You picked the same card ${same.times === 1 ? 'once' : `${same.times} times`}.${nth ? ` “${esc(card as string)}” was name #${nth} in its answer.` : ''}`, `このゲームで${same.times}回、同じ札を選びました。${nth ? `「${esc(card as string)}」は、このAIが${nth}番目に挙げた名前です。` : ''}`) : L('나와 한 번도 겹치지 않았어요.', 'You never picked the same card.', '一度もかぶりませんでした。')} ${link(pageOf(r.question), L('답변 원문', 'See the answer', '回答の原文'))}</p>
+    <p class="note">${L(`첫마디가 다수와 같은 답 ${pct(p.follow, p.judged)}, 혼자만 꺼낸 이름 ${pct(p.lone, p.names)}. ${weekText(set.week)}의 답 ${p.answered}개를 직접 셌어요.`, `Opens like the majority ${pct(p.follow, p.judged)}, names no one else said ${pct(p.lone, p.names)}. Our tally of ${p.answered} answers from ${weekText(set.week)}.`, `最初の答えが多数派と同じ：${pct(p.follow, p.judged)}、自分だけが挙げた名前：${pct(p.lone, p.names)}。${weekText(set.week)}の回答${p.answered}件を独自に集計。`)}</p></section>`
+}
 /** 로봇 소개. 이번 주에 실제로 답한 것만 센다. */
 function meet(k: number) {
   if (busy) return
-  const all = profiles(set.questions.map(q => ({ slug: q.url ?? '', text: q.text, category: '', said: q.said ?? q.answers }))), p = all[k], box = $<HTMLDialogElement>('#robot')
-  const pct = (a: number, b: number) => `${Math.round((a / Math.max(1, b)) * 100)}%`, can = !peeked && !redo && !rounds[at].over
+  const all = survey(), p = all[k], box = $<HTMLDialogElement>('#robot')
+  const can = !peeked && !redo && !rounds[at].over
   box.innerHTML = `<div class="robot">${face(k)}<div><small>${esc(set.names[k])}</small><h3 id="robot-name" tabindex="-1" autofocus>${trait(all, k)}</h3></div></div>
     <dl><div><dt>${L('한 번에 말하는 이름', 'Names per answer', '1回に挙げる名前の数')}</dt><dd>${p.length.toFixed(1)}${L('개', '', '')}</dd></div><div><dt>${L('첫마디가 다수와 같음', 'Opens like the majority', '最初の答えが多数派と同じ')}</dt><dd>${pct(p.follow, p.judged)}</dd></div><div><dt>${L('혼자만 꺼낸 이름', 'Names no one else said', '自分だけが挙げた名前')}</dt><dd>${pct(p.lone, p.names)}</dd></div></dl>
     <p class="note">${L(`${weekText(set.week)}, 이름을 말한 답 ${p.answered}개로 센 값. ${link(HOME, 'GenRank.com')} 데이터를 직접 집계했어요.`, `Counted from ${p.answered} answers in ${weekText(set.week)}. Our own tally of ${link(HOME, 'GenRank.com')} data.`, `${weekText(set.week)}、名前を挙げた回答${p.answered}件から数えた値。${link(HOME, 'GenRank.com')}のデータを独自に集計しました。`)}</p>
@@ -441,12 +466,13 @@ async function pick(i: number) {
   }
   rounds[at] = r
   const people = found.find(f => f.mine)!.people
+  const lead = novice() && r.turns.length === 1 && !r.over
   mood(busted(r) ? 'shock' : turn.gain >= 3 ? 'happy' : 'bored')
   if (busted(r)) say(L(`꽝! 「${card.name}」${josa(card.name, '은', '는')} 아무도 말하지 않았어. 이번 판은 0점.`, `Dud! No AI said “${card.name}”. 0 for this round.`, `ハズレ！「${card.name}」を挙げたAIはいなかったよ。この回は0点。`))
   else {
     const got = people === 1 ? L(`${heat > 1 ? `${heat}번 이어서 독차지!` : '혼자 골랐네!'} ${turn.gain}점.`, `${heat > 1 ? `${heat} solos in a row!` : 'All to yourself!'} +${turn.gain}.`, `${heat > 1 ? `${heat}回続けてひとりじめ！` : 'ひとりじめ！'}${turn.gain}点。`) : L(`${people}명이 몰렸어. 나눠서 ${turn.gain}점.`, `${people} on one card. You get ${turn.gain}.`, `${people}人が集まったよ。分け合って${turn.gain}点。`)
     const extra = reward(r)
-    say(extra ? L(`끝까지 성공! 보너스 ${extra}점까지 챙겼어.`, `No duds all the way! +${extra} bonus.`, `最後まで成功！ボーナス${extra}点もゲット。`) : `${got} ${r.over ? '' : more()}`)
+    say(lead ? why(card.ais.length, people, turn.gain) : extra ? L(`끝까지 성공! 보너스 ${extra}점까지 챙겼어.`, `No duds all the way! +${extra} bonus.`, `最後まで成功！ボーナス${extra}点もゲット。`) : `${got} ${r.over ? '' : more()}`)
     if (extra) { mood('happy'); banner(L(`끝까지 성공! +${extra}`, `Clean run! +${extra}`, `完走！ +${extra}`)); stage?.board.tone(784, 0.05); stage?.board.tone(1047, 0.15) }
   }
   if (r.over) {
@@ -457,9 +483,11 @@ async function pick(i: number) {
   } else {
     status()
     // 결과를 읽을 틈을 주고 무대로 돌아가 다음 눈치 싸움을 준비한다.
-    if (!hurry) await wait(120)
+    // 처음 하는 사람에게는 점수가 나온 까닭을 읽을 틈을 더 준다.
+    if (!hurry) await wait(lead ? 1600 : 120)
     stage?.board.sticker(picks)
     await stage?.board.enter(spots('.seats li>i'))
+    if (lead) say(more())
   }
   busy = hurry = false
   stage?.board.pace()
@@ -552,7 +580,7 @@ function result(back?: { i: number; tried: Round[]; label: string }) {
   const mine: Result = { score, place, marks, name: nickname(rounds), week: set.week, ...(theme ? { theme } : {}) }, picks = packPicks(rounds)
   const first = !back && official && day === today && rival === null && !!theme && !themes(store, today).done[theme]
   if (first) { keep(store, today, mine); keepTheme(store, today, theme!, mine) }
-  const top = themes(store, today).top, same = twin(rounds)
+  const top = themes(store, today).top
   const table = [{ k: -1, name: L('나', 'Me', 'わたし'), score }, ...aiTotals(rounds).map((s, k) => ({ k, name: set.names[k], score: s }))].sort((a, b) => b.score - a.score || a.k - b.k)
   // 가장 많이 놓친 한 차례만 다시 보여 준다.
   const most = rounds.reduce((sum, r) => sum + bestLine(r).score, 0), title = theme ? THEMES[theme] : ''
@@ -575,24 +603,25 @@ function result(back?: { i: number; tried: Round[]; label: string }) {
       <p class="score">${L(`${place}<small>등</small>`, `<small>#</small>${place}`, `${place}<small>位</small>`)}</p>
       <h1>${mine.name}</h1>
       ${versus ? `<p class="rival">${versus}</p>` : ''}
+      ${official ? '<button id="share" class="main">' + L('친구에게 도전장 보내기', 'Challenge a friend', '友だちに挑戦状を送る') + '</button><p id="told" role="status"></p>' : ''}
       ${fresh(got)}
       <ol class="table">${table.map((t, n) => `<li style="--p:${n + 1}"${t.k < 0 ? ' class="me"' : ''}>${t.k < 0 ? `<img class="head" src="${art}${headFile(before)}" alt="${L('나', 'Me', 'わたし')}">` : face(t.k)}<span>${esc(t.name)}</span><b>${L(`${t.score}점`, `${t.score}`, `${t.score}点`)}</b></li>`).join('')}</ol>
       ${theirs ? `<section class="duels"><h2>${L('친구와 나란히', 'Side by side', '友だちとくらべる')}</h2>${rounds.map((r, i) => `<p>${esc(r.question.text)}</p><div class="duel">${side(L('나', 'You', 'わたし'), r, points(r) >= points(theirs![i]))}${side(L('친구', 'Friend', '友だち'), theirs![i], points(theirs![i]) >= points(r))}</div>`).join('')}</section>` : ''}
       <section class="missed"><h2>${L('가장 아까운 순간', 'The one that got away', 'いちばん惜しかった回')}</h2>
         <p><small>${esc(worst.r.question.text)}</small>${lessonText(worst.r)}</p>
         ${back ? whatIf(rounds, back.tried, back.i) : ''}
-        <p class="note">${L(`답을 다 알았다면 ${most}점까지 낼 수 있었어요.${same ? ` 나와 가장 많이 겹친 AI는 ${esc(set.names[same.k])}(${same.times}번).` : ''}`, `A perfect game was worth ${most}.${same ? ` You think most like ${esc(set.names[same.k])} (${many(same.times, 'match').replace('matchs', 'matches')}).` : ''}`, `答えをぜんぶ知っていれば、${most}点まで取れました。${same ? `いちばん気が合ったAIは${esc(set.names[same.k])}（${same.times}回）。` : ''}`)}</p></section>
+        <p class="note">${L(`답을 다 알았다면 ${most}점까지 낼 수 있었어요.`, `A perfect game was worth ${most}.`, `答えをぜんぶ知っていれば、${most}点まで取れました。`)}</p></section>
+      ${mate(table.find(t => t.k >= 0)!.k)}
       ${album(stuck)}
       ${attendance()}
       ${top ? `<p class="best">${L(`최고 기록 ${top}점`, `Best score: ${top}`, `最高記録 ${top}点`)}</p>` : ''}
     </div>
-    ${official ? '<button id="share" class="main">' + L('친구에게 도전장 보내기', 'Challenge a friend', '友だちに挑戦状を送る') + '</button><p id="told" role="status"></p>' : ''}
     <section class="again">${goal(stuck)}<h2>${L('한 판 더, 어떤 이야기로?', 'One more? Pick a country', 'もう1回、どのテーマで？')}</h2>${picker()}</section>
     <div class="next"><button id="retry" class="line">${L('같은 문제 다시', 'Same questions again', '同じ問題をもう一度')}</button>${L('<a class="line" href="/weekly/">이번 주 AI 분석</a>', '', '')}</div>
     <details><summary>${L('나온 질문과 AI 답변 원문', 'Questions and original answers', '出た質問とAIの回答の原文')}</summary><ul>${rounds.map(r => `<li><span>${LANG !== 'ko' ? link(pageOf(r.question), esc(r.question.text)) : `<a href="/q/${r.question.url}/">${esc(r.question.text)}</a> ${link(pageOf(r.question), '원문')}`}</span><b>${busted(r) ? L('꽝', 'Dud', 'ハズレ') : L(`${points(r)}점`, `${points(r)}`, `${points(r)}点`)}</b></li>`).join('')}</ul></details>
     <p id="left"></p>
     <button id="again" class="line">${L('처음으로', 'Home', '最初に戻る')}</button>
-    <div class="todo">${better ? `<button id="redo" class="main">${back ? L('또 골라 보기', 'Try again', 'また選び直す') : L('다르게 골라 보기', 'What if?', '選び直してみる')}</button>` : ''}<button id="more" class="main">${L(`${THEMES[after]} 한 판`, `Play ${THEMES[after]}`, `${THEMES[after]}へ`)}</button></div>
+    <div class="todo">${better ? `<button id="redo" class="main">${back ? L('또 골라 보기', 'Try again', 'また選び直す') : L(`놓친 ${worst.x!.missed}점 되찾기`, `Win back ${worst.x!.missed}`, `${worst.x!.missed}点を取り返す`)}</button>` : ''}<button id="more" class="main">${L(`${THEMES[after]} 한 판`, `Play ${THEMES[after]}`, `${THEMES[after]}へ`)}</button></div>
   </section>${foot()}`
   // 내용이 바뀌며 브라우저가 보던 자리를 지키려 하므로 그려진 뒤 한 번 더 맨 위로 보낸다.
   scrollTo({ top: 0, behavior: 'instant' })

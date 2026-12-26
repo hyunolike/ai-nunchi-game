@@ -138,6 +138,7 @@ button,a{touch-action:manipulation}.chip{display:inline-grid;place-items:center;
 :lang(en){word-break:normal;overflow-wrap:break-word}
 :root:lang(en) .home h1{font-size:40px;white-space:nowrap}:root:lang(en) .themes button{font-size:20px}:root:lang(en) .guide .pay b{font-size:20px;white-space:nowrap}:root:lang(en) .seats span{letter-spacing:-.5px}
 .talk .long{font-size:12px;line-height:1.25}
+:root:lang(en) #question,:root:lang(ja) #question{font-size:20px;min-height:2.5em}
 @media(max-height:680px){:root:lang(en) #question{font-size:16px;min-height:2.5em}}
 @media(max-width:374px){:root:lang(en) .home h1{font-size:36px}:root:lang(en) .themes button{font-size:16px}}
 /* 일본어판의 도트 글꼴(scripts/font-ja.py) */
@@ -146,3 +147,13 @@ button,a{touch-action:manipulation}.chip{display:inline-grid;place-items:center;
 :root:lang(ja) .home h1{font-size:36px;white-space:nowrap}:root:lang(ja) .guide .pay b{font-size:20px;white-space:nowrap}:root:lang(ja) .seats span{letter-spacing:-.5px}
 @media(max-height:680px){:root:lang(ja) #question{font-size:16px;min-height:2.5em}}
 @media(max-width:374px){:root:lang(ja) .home h1{font-size:33px}:root:lang(ja) .themes button{font-size:18px}:root:lang(ja) .todo .main{font-size:16px}}
+/* 첫 화면의 고양이 성장과 다른 언어판 */
+.growing-bar{display:flex;align-items:center;gap:10px;margin-top:12px;padding:8px 12px;background:#f8efdb;color:var(--ink);text-align:left}.growing-bar img{height:34px;width:auto}.growing-bar p{flex:1;margin:0;font:14px/1.4 var(--sign)}.growing-bar b{color:var(--red)}.growing-bar span{display:block;height:8px;margin-top:4px;background:linear-gradient(90deg,#e8705a calc(var(--w)*100%),#8a5a3c33 0)}.home .sheet .growing-bar{background:#fffaf099}
+.abroad{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.abroad a{padding:10px 12px;border:1.5px dashed #e8cfae80;color:#f6ecd4;font:13px/1.5 "Pretendard Variable",sans-serif;text-decoration:none}.abroad b{display:block;color:#ffd76a;font:700 14px/1.4 var(--sign)}
+/* 결과: 등수 바로 아래의 도전장, 나와 닮은 AI */
+:root .result .sheet #share{min-height:52px;margin:10px 0 0;font-size:18px}.result .sheet #told{min-height:0;padding:6px 0 0;color:var(--blue)}.result .sheet #told:empty{display:none}
+.mate{margin-top:14px;padding:12px;background:#fffaf099;text-align:left;font:16px/1.5 var(--sign)}.mate h2{color:var(--red);font:20px/1.3 var(--pop)}.mate p{margin:0}.mate div{display:flex;align-items:center;gap:12px;margin:6px 0}.mate img{height:52px;width:auto}.mate b{display:block}.mate a{color:var(--blue)}.mate .note{margin-top:6px}
+/* 처음 하는 첫 판에서는 로봇이 노리는 색이 먼저 눈에 들어온다. */
+.first .aim i:not(.rest){animation:pop .32s cubic-bezier(.3,1.7,.5,1) both,tell 1s ease-in-out .6s infinite}@keyframes tell{50%{transform:translateY(-4px) scale(1.08)}}@media(prefers-reduced-motion:reduce){.first .aim i:not(.rest){animation:none}}
+.lang small{display:block;margin-top:3px;color:#ffd05a;font:700 12px/1.2 var(--sign);white-space:nowrap}.lang:has(small){align-content:center}
+:root #question.long,:root:lang(en) #question.long,:root:lang(ja) #question.long{font-size:18px}@media(max-width:374px),(max-height:760px){:root #question.long,:root:lang(en) #question.long,:root:lang(ja) #question.long{font-size:16px}}

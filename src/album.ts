@@ -1,5 +1,5 @@
 import { AI_NAMES } from './data'
-import { STAGES, ahead, catFile, levelOf } from './evolve'
+import { STAGES, ahead, catFile, headFile, levelOf } from './evolve'
 import { t, s } from './lang'
 import { GOALS, IDS, next, robotId, type book } from './stickers'
 
@@ -17,6 +17,12 @@ export const fresh = (ids: string[]) => (ids.length ? `<section class="fresh"><h
 export const count = (b: Book) => IDS.filter(id => b.got[id]).length
 /** 다음 진화까지 남은 수 */
 export const growth = (b: Book) => { const n = ahead(count(b)); return n ? t(`${n.name}까지 스티커 ${n.left}장`, `${s(n.left, 'sticker')} to ${n.name}`, `${n.name}まであと${n.left}枚`) : t('눈치왕까지 다 자랐어요!', 'Fully evolved!', 'ヌンチ王まで育ちました！') }
+
+/** 첫 화면에서 고양이가 얼마나 자랐는지 한 줄로 보여 준다. */
+export function growing(b: Book) {
+  const have = count(b), level = levelOf(have), from = STAGES[level].at, to = STAGES[level + 1]?.at ?? from
+  return `<div class="growing-bar"><img src="${art}${headFile(level)}" alt=""><p><b>${STAGES[level].name}</b> ${growth(b)}<span style="--w:${to > from ? (have - from) / (to - from) : 1}"></span></p></div>`
+}
 
 /** 모은 스티커와 아직 빈 자리. 빈 자리를 누르면 받는 방법이 나온다. */
 export function album(b: Book, open = false) {

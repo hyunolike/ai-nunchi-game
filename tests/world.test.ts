@@ -5,6 +5,7 @@ import * as en from '../scripts/names-en.mjs'
 // @ts-expect-error 타입이 없는 스크립트
 import * as ja from '../scripts/names-ja.mjs'
 import { fold } from '../src/fold'
+import { COUNTS } from '../src/lang'
 
 type Q = { slug: string; theme: string; text: string; answers: string[][]; duds: string[]; said: (string[] | null)[]; links: Record<string, string> }
 type Game = { week: string; themes: Record<string, string>; names: string[]; questions: Q[] }
@@ -14,6 +15,7 @@ const hangul = (list: string[]) => list.filter(n => /[가-힣]/.test(n))
 
 describe.each([['en', en, 'en-us'], ['ja', ja, 'ja-jp']] as const)('%s 언어판', (lang, names, at) => {
   const game = read(lang)
+  it('한국어판이 알리는 문제 수가 실제와 같다', () => { expect(COUNTS[lang]).toBe(game.questions.length) })
   it('이야기마다 나흘 동안 겹치지 않을 만큼 문제가 있고, 한글이 없다', () => {
     for (const t of Object.keys(game.themes)) expect(game.questions.filter(q => q.theme === t).length, t).toBeGreaterThanOrEqual(12)
     expect(game.names).toHaveLength(6)

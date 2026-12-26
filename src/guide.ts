@@ -1,4 +1,4 @@
-/** 처음 온 사람에게 보여 주는 한 화면 안내. 첫 HTML(scripts/build-pages.mjs)에도 같은 내용이 들어간다. */
+/** 「게임 방법」을 누르면 나오는 한 화면 안내. 첫 HTML(scripts/build-pages.mjs)에도 같은 내용이 들어간다. */
 import type { Lang } from './lang'
 const pic = (n: string) => `<img src="/art/${n}.webp" alt="">`
 /** 보기의 점수. guide.test.ts가 게임 규칙과 같은지 본다. */
@@ -32,26 +32,19 @@ export const GUIDE_JA = `<h2>あそびかた</h2>
 <p class="dud"><b>ハズレに注意！</b> どのAIも挙げていない名前が2枚あります。引くとその回は0点。3枚まで選べて、いつでもやめて点を持ち帰れます。</p>`
 
 export const GUIDES = { ko: GUIDE, en: GUIDE_EN, ja: GUIDE_JA }
-const TITLE = { ko: '게임 방법', en: 'How to play', ja: 'あそびかた' }, GO = { ko: ['알겠어요', '알겠어요, 시작!'], en: ['Got it', "Got it, let's play!"], ja: ['わかった', 'わかった、始める！'] }
+const TITLE = { ko: '게임 방법', en: 'How to play', ja: 'あそびかた' }, GO = { ko: '알겠어요', en: 'Got it', ja: 'わかった' }
 
-const KEY = 'ai-nunchi.guide.v1'
-export const seen = (store?: Storage) => { try { return !!store?.getItem(KEY) } catch { return true } }
-
-/** 안내를 띄운다. start가 있으면 다 본 뒤 바로 게임을 시작한다. */
-export function showGuide(store: Storage | undefined, start?: () => void, lang: Lang = 'ko') {
+/** 안내를 띄운다. */
+export function showGuide(lang: Lang = 'ko') {
   document.querySelector('#guide')?.remove()
   const box = document.createElement('dialog')
   box.id = 'guide'
   box.className = 'guide'
   box.setAttribute('aria-label', TITLE[lang])
-  box.innerHTML = `${GUIDES[lang]}<button id="go" class="main" autofocus>${GO[lang][start ? 1 : 0]}</button>`
+  box.innerHTML = `${GUIDES[lang]}<button id="go" class="main" autofocus>${GO[lang]}</button>`
   document.body.append(box)
   box.onclose = () => box.remove()
   box.onclick = e => { if (e.target === box) box.close() }
-  box.querySelector<HTMLButtonElement>('#go')!.onclick = () => {
-    try { store?.setItem(KEY, '1') } catch { /* 저장하지 못하면 다음에 한 번 더 보일 뿐이다. */ }
-    box.close()
-    start?.()
-  }
+  box.querySelector<HTMLButtonElement>('#go')!.onclick = () => box.close()
   box.showModal()
 }

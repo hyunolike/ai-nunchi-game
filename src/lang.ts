@@ -11,3 +11,9 @@ export const s = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}
 export const PLACES: Record<Lang, [string, string]> = { ko: ['/', '한국어'], en: ['/en/', 'English'], ja: ['/ja/', '日本語'] }
 /** 지금 보고 있지 않은 두 언어판으로 가는 링크 */
 export const others = (attr = '', now: Lang = LANG) => (Object.keys(PLACES) as Lang[]).filter(l => l !== now).map(l => `<a ${attr}href="${PLACES[l][0]}" lang="${l}" hreflang="${l}">${PLACES[l][1]}</a>`)
+/** 한국어판에서 다른 언어판을 알리는 글. 번역이 아니라는 것과 문제 수를 말한다. 문제 수는 world.test.ts가 데이터와 견준다. */
+export const COUNTS = { en: 70, ja: 109 }
+export const abroad = `<nav class="abroad" aria-label="다른 언어로 물은 문제"><a href="/en/"><b>K-POP을 영어로?</b>북미 영어로 물은 AI의 답 ${COUNTS.en}문제</a><a href="/ja/"><b>애니를 일본어로?</b>일본어로 물은 AI의 답 ${COUNTS.ja}문제</a></nav>`
+export const ABROAD = LANG === 'ko' ? abroad : ''
+/** 한국어 첫 화면의 언어 단추 밑에 붙는 한마디 */
+export const HINTS = LANG === 'ko' ? { en: `<small lang="ko">K-POP ${COUNTS.en}문제</small>`, ja: `<small lang="ko">애니 ${COUNTS.ja}문제</small>` } : { en: '', ja: '' }
