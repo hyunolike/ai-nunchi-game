@@ -15,6 +15,10 @@ import { book, collect, hot } from './stickers'
 import type { mount } from './scene'
 
 document.documentElement.lang = LANG
+// 게임이 켜졌다고 index.html의 구조 장치에 알린다. 늦게 켜졌으면 그 버튼도 지운다.
+document.documentElement.dataset.on = '1'
+document.querySelector('#stuck')?.remove()
+try { sessionStorage.removeItem('ai-nunchi.reload') } catch { /* 저장소를 막은 브라우저 */ }
 const app = document.querySelector<HTMLElement>('#app')!
 const today = new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10)
 const IDS = Object.keys(THEMES)
