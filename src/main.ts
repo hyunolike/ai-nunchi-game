@@ -10,6 +10,7 @@ import { LANG, others, t as L, s as many, shelf } from './lang'
 import { josa } from './words'
 import { album, confetti, count, fresh, goal, podium, wireAlbum } from './album'
 import { sfx, wake } from './sfx'
+import { footer } from './foot'
 import { book, collect, hot } from './stickers'
 import type { mount } from './scene'
 
@@ -31,10 +32,7 @@ const buzz = (pattern: number | number[]) => { if (!muted) navigator.vibrate?.(p
 const $ = <T extends HTMLElement>(s: string) => app.querySelector<T>(s)!
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
 const wait = (ms: number) => new Promise(done => setTimeout(done, ms))
-const foot = () => L(`<footer>${isLate(today, set.week) ? `<p class="late" role="status">새 측정 데이터가 늦어지고 있어 ${weekText(set.week)} 데이터로 놀아요.</p>` : ''}AI 답변 측정 주 ${set.week} · 출처: ${link(HOME, 'GenRank.com')}<br>꽝은 이 질문의 답변에 나오지 않은 이름일 뿐, 품질과는 상관없어요. 딱지는 답변 속 이름 일부이고 순위가 아니에요.
-  <nav aria-label="더 보기"><a href="/weekly/">이번 주 AI 분석</a><a href="/questions/">질문 모아 보기</a><a href="/about-data/">데이터와 계산식</a>${others().join('')}</nav></footer>`, `<footer>AI answers measured in ${weekText(set.week)} · Source: ${link(HOME, 'GenRank.com')}<br>A dud only means no AI said that name for this question. It says nothing about quality. Cards are a sample of the names, not a ranking.
-  <nav aria-label="More">${others().join('')}${link('https://github.com/hyunolike/ai-nunchi-game', 'GitHub')}</nav></footer>`, `<footer>AIの回答は${weekText(set.week)}に測定 · 出典：${link(HOME, 'GenRank.com')}<br>ハズレは、この質問でどのAIも挙げなかった名前というだけで、品質とは関係ありません。札は回答に出た名前の一部で、順位ではありません。
-  <nav aria-label="その他">${others().join('')}${link('https://github.com/hyunolike/ai-nunchi-game', 'GitHub')}</nav></footer>`)
+const foot = () => footer(set.week, isLate(today, set.week))
 
 const art = `${import.meta.env.BASE_URL}art/`
 /** 지금 고양이가 자란 단계 */
