@@ -17,10 +17,7 @@ export const spotBox = (s: Spot, week: string, lang: Lang = 'ko') => {
   return box(`이번 주 발견: ${day(week)}, AI ${s.of}곳의 답`, `/q/${slug}/`, false, s.text, `출처: <a href="${page('ko-kr')}" target="_blank" rel="noopener">이 질문의 GenRank.com 원문</a>`)
 }
 
-/** scripts/tongues.mjs가 센 것. firsts는 AI마다 [영어, 일본어, 한국어] 답에 맨 먼저 나온 작품이다. */
-export type Tongues = { week: string; models: string[]; asked: number; changed: number; questions: { topic: string; asked: Record<string, { text: string; slug: string }>; firsts: string[][] }[] }
-/** 같은 AI에게 언어만 바꿔 물었더니 답이 달라진 발견. 한국 드라마를 셋 다 다르게 답한 AI를 보인다. */
-export const tongueBox = (d: Tongues) => {
-  const [drama] = d.questions, k = drama.firsts.findIndex(f => new Set(f).size === 3), [en, , ko] = drama.firsts[k]
-  return `<section class="spot tongue"><h2>${esc(d.models[k].split(' ')[0])}에게 물은 한국 드라마 최고작</h2><p><a href="/tongues/">영어로는 「${esc(en)}」<br>한국어로는 「${esc(ko)}」</a></p><p class="from">언어만 바꿔도 ${d.asked}번 중 ${d.changed}번은 첫 추천이 달랐어요. ${day(d.week)}, 출처: <a href="https://www.genrank.com/ko-kr/q/${esc(drama.asked.ko.slug)}" target="_blank" rel="noopener">GenRank.com 원문</a></p></section>`
-}
+/** scripts/films.mjs가 센 것. gap은 AI가 말한 작품 사이에서 가장 오래 비어 있는 기간이다. */
+export type Films = { week: string; slug: string; models: number; gap: { from: number; to: number; years: number }; inCanon: number }
+/** 첫 화면에 앞세우는 발견. 100선의 편수는 페이지에서 맞히는 문제라 여기서 알려 주지 않는다. */
+export const gapBox = ({ week, slug, models, gap }: Films) => `<section class="spot gap"><h2>AI ${models}곳에게 물은 한국 영화 최고작</h2><p><a href="/gap/">${gap.from}년부터 ${gap.to}년까지<br>${gap.years}년 동안 한 편도 없어요</a></p><p class="from">전문가가 뽑은 100선에는 몇 편일까요? ${day(week)}, 출처: <a href="https://www.genrank.com/ko-kr/q/${esc(slug)}" target="_blank" rel="noopener">GenRank.com 원문</a></p></section>`

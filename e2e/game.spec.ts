@@ -314,11 +314,11 @@ test.describe('움직임을 켠 화면', () => {
 test('처음 온 사람도 첫 화면에서 이번 주 발견과 그 질문의 원문을 본다', async ({ page, browser }) => {
   await page.setViewportSize({ width: 360, height: 640 })
   await page.goto('/')
-  const spot = page.locator('.spot:not(.tongue)'), tongue = page.locator('.tongue')
+  const spot = page.locator('.spot:not(.gap)'), gap = page.locator('.gap')
   // 앞세운 발견은 작은 화면에서도 스크롤 없이 보인다.
-  await expect(tongue.locator('h2')).toBeInViewport({ ratio: 1 })
-  await expect(tongue.locator('p').first()).toBeInViewport({ ratio: 0.5 })
-  await expect(tongue.locator('a[href^="https://www.genrank.com/ko-kr/q/"]')).toHaveCount(1)
+  await expect(gap.locator('h2')).toBeInViewport({ ratio: 1 })
+  await expect(gap.locator('p').first()).toBeInViewport({ ratio: 0.5 })
+  await expect(gap.locator('a[href^="https://www.genrank.com/ko-kr/q/"]')).toHaveCount(1)
   await expect(spot).toContainText('AI 6곳')
   await expect(spot).toContainText('주')
   await expect(spot.locator('a[href^="https://www.genrank.com/ko-kr/q/"]')).toHaveCount(1)
@@ -326,7 +326,7 @@ test('처음 온 사람도 첫 화면에서 이번 주 발견과 그 질문의 �
   // 스크립트를 꺼도 같은 내용이 첫 HTML에 있다.
   const bare = await (await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } })).newPage()
   await bare.goto('/')
-  expect(await bare.locator('.spot:not(.tongue)').innerText()).toBe(text)
+  expect(await bare.locator('.spot:not(.gap)').innerText()).toBe(text)
   await bare.goto('/questions/')
   const asked = await bare.locator('.list li').count()
   expect(asked).toBeGreaterThan(100)
