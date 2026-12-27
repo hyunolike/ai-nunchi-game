@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 // @ts-expect-error 타입이 없는 스크립트
 import { ASKED, MODELS, WEEK, count, firstOf } from '../scripts/tongues.mjs'
 import data from '../data/tongues.json'
-import { tongueBox } from './spot'
 
 describe('묻는 말에 따라 달라지는 답', () => {
   it('언어마다 다른 표기에서 맨 먼저 나온 작품을 찾는다', () => {
@@ -21,9 +20,5 @@ describe('묻는 말에 따라 달라지는 답', () => {
     expect(count(data.questions)).toEqual({ asked: data.asked, changed: data.changed })
     expect(data.questions.map(q => q.asked.en.slug)).toEqual(Object.keys(ASKED))
     for (const q of data.questions) for (const f of [...q.firsts, ...(q.firsts.length === MODELS.length ? [] : [[]])]) expect(f).toHaveLength(3)
-  })
-  it('첫 화면에 센 수와 측정 주, 원문을 함께 보인다', () => {
-    const html = tongueBox(data)
-    for (const s of ['영어로는 「응답하라 1988」', '한국어로는 「비밀의 숲」', `${data.asked}번 중 ${data.changed}번`, '11월 29일 주', 'https://www.genrank.com/ko-kr/q/korean-dramas-all-time-ko']) expect(html).toContain(s)
   })
 })

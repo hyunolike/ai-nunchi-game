@@ -4,7 +4,7 @@ import { dirname } from 'node:path'
 import { focus, pairs, profiles, splits } from '../src/insight.ts'
 import { GUIDE, GUIDES } from '../src/guide.ts'
 import { abroad, others } from '../src/lang.ts'
-import { pickSpot, spotBox, tongueBox } from '../src/spot.ts'
+import { pickSpot, spotBox, gapBox } from '../src/spot.ts'
 import { question } from '../src/rules.ts'
 import { sampleBox } from '../src/sample.ts'
 import { josa } from '../src/words.ts'
@@ -224,6 +224,47 @@ ${questions.map(table).join('\n')}</div>
   })
 }
 
+// ── 한국 영화 최고작에서 비어 있는 시절. scripts/films.mjs가 센다. ──
+const films = JSON.parse(readFileSync('data/films.json', 'utf8'))
+{
+  const { week, slug, models, gap, inCanon, films: said, canon } = films, KMDB = 'https://www.kmdb.or.kr/eng/list/detail/242/0003'
+  const first = Math.min(...Object.keys(canon)), last = Math.max(...said.map(f => f[1])), x = y => (y - first) * 4 + 4, mid = (x(gap.from) + x(gap.to) + 3) / 2, wide = x(last) + 8
+  const marks = (year, n, up, name) => `<g><title>${year}년: ${esc(name)}</title>${Array.from({ length: n }, (_, i) => `<rect x="${x(year)}" y="${up ? 78 - i * 10 : 118 + i * 10}" width="3" height="9"/>`).join('')}</g>`
+  const byYear = Map.groupBy(said, f => f[1])
+  const strip = `<svg class="years" viewBox="0 0 ${wide} 182" role="img" aria-label="${first}년부터 ${last}년까지의 연도 띠. AI가 말한 작품은 ${gap.from - 1}년까지 나오다가 ${gap.to + 1}년부터 다시 나옵니다.">
+<rect class="hole" x="${x(gap.from) - 1}" y="26" width="${gap.years * 4 + 1}" height="62"/>
+<text x="4" y="16">AI ${models}곳이 말한 ${said.length}편</text><text class="none" x="${mid}" y="64" text-anchor="middle">${gap.years}년 동안 0편</text>
+<g class="ai-row">${[...byYear].map(([y, list]) => marks(y, list.length, true, list.map(f => f[0]).join(', '))).join('')}</g>
+<path d="M4 89.5H${wide - 4}M4 115.5H${wide - 4}"/><text class="tick" x="4" y="108">${first}</text><text class="tick" x="${x(gap.from)}" y="108">${gap.from}</text><text class="tick" x="${x(gap.to) + 3}" y="108" text-anchor="end">${gap.to}</text><text class="tick" x="${wide - 4}" y="108" text-anchor="end">${last}</text>
+<g class="canon-row">${Object.entries(canon).map(([y, n]) => marks(Number(y), n, false, `100선 ${n}편`)).join('')}</g><text x="4" y="176">영화인 240명이 뽑은 100편</text></svg>`
+  const wrong = [9, 29, inCanon].sort((a, b) => a - b)
+  page({
+    path: '/gap/', title: `AI ${models}곳이 꼽은 한국 영화 최고작에는 ${gap.years}년이 비어 있다`, h1: `AI의 한국 영화 최고작에는 ${gap.years}년이 비어 있다`,
+    desc: `역대 최고의 한국 영화를 AI ${models}곳에게 물었더니 ${gap.from}~${gap.to}년 작품이 하나도 없었습니다. 영화인 240명이 뽑은 100선에는 ${inCanon}편이 있습니다. ${day(week)} 주 측정, 출처 GenRank.com.`,
+    lead: `AI가 말한 작품은 ${gap.from - 1}년 「오발탄」에서 ${gap.to + 1}년 「살인의 추억」으로 건너뛰어요. 그 사이 영화는 아무도 말하지 않았어요.`,
+    card: { id: 'gap', small: `${short(week)} 주 · AI ${models}곳의 답`, text: `AI의 한국 영화 최고작에는 ${gap.years}년이 비어 있다`, note: `${gap.from}~${gap.to}년 작품 0편` },
+    body: `${strip}
+<section class="guess" hidden><h2>먼저 맞혀 보세요</h2><p>한국영상자료원이 영화인 240명에게 물어 뽑은 한국영화 100선이 있어요. 그 100편 가운데 ${gap.from}~${gap.to}년 작품은 몇 편일까요?</p><p class="weeknav">${wrong.map(n => `<button type="button" value="${n}">${n}편</button>`).join('')}</p><p class="hint" role="status"></p></section>
+<div class="told"><section><h2>전문가의 100편에서는 ${inCanon}편이 그 시절 영화</h2><p>영화인들은 절반이 넘는 ${inCanon}편을 그 ${gap.years}년에서 골랐어요. 100선의 6위 「바보들의 행진」(1975), 공동 8위 「8월의 크리스마스」(1998), 10위 「돼지가 우물에 빠진 날」(1996)이 모두 여기에 있어요. 「서편제」와 「쉬리」, 「공동경비구역 JSA」도 마찬가지예요.</p><p>Claude와 GPT-6, 구글은 답변에서 이 100선을 직접 근거로 들었어요. 그런데도 빈칸에 있는 작품은 하나도 말하지 않았어요.</p></section>
+<section><h2>AI가 말한 ${said.length}편</h2><table><thead><tr><th scope="col">연도</th><th scope="col">작품</th><th scope="col">말한 AI</th></tr></thead><tbody>${said.map(([n, y, k], i) => `${y > gap.to && said[i - 1]?.[1] < gap.from ? `<tr class="hole"><td colspan="3">${gap.from}~${gap.to}년: 없음</td></tr>` : ''}<tr><td>${y}</td><td>${brand(week, slug, n)}</td><td>${k}곳</td></tr>`).join('')}</tbody></table></section></div>
+<p>다른 발견: <a href="/tongues/">묻는 말을 바꾸면 명작도 바뀐다</a></p>
+<p><a class="play" href="/?together">친구와 AI의 답 맞히기</a></p>
+<script>
+// 스크립트가 켜져 있을 때만 답을 가리고 먼저 맞히게 한다.
+(() => {
+  const guess = document.querySelector('.guess'), told = document.querySelector('.told'), canon = document.querySelector('.canon-row'), line = guess.querySelector('.hint')
+  guess.hidden = false; told.hidden = true; canon.style.visibility = 'hidden'
+  guess.querySelectorAll('button').forEach(b => { b.onclick = () => {
+    guess.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b))
+    line.textContent = (b.value === '${inCanon}' ? '맞혔어요! ' : '아쉬워요. ') + '답은 ${inCanon}편이에요. 위의 연도 띠 아래쪽에 나타났어요.'
+    told.hidden = false; canon.style.visibility = ''
+  } })
+})()
+</script>`,
+    source: `<section class="source"><h2>출처와 세는 법</h2><ul><li><b>측정 주:</b> ${day(week)}에 시작한 주</li><li><b>물은 것:</b> 「역대 최고의 한국 영화는?」을 AI ${models}곳에 한 번씩 물은 답입니다. ${ext(`${GENRANK}/q/${slug}`, 'GenRank.com 원문')}</li><li><b>견준 것:</b> 한국영상자료원 ${ext(KMDB, '한국영화 100선(2024)')}. 1934~2022년에 나온 영화가 대상이고, 연도는 그 목록의 제작 연도입니다.</li><li><b>세는 법:</b> 같은 작품은 한 번만 세고, 이웃한 두 작품 사이에서 가장 오래 비어 있는 기간을 찾습니다. 세는 코드는 ${ext('https://github.com/hyunolike/ai-nunchi-game/blob/main/scripts/films.mjs', 'scripts/films.mjs')}에 있습니다.</li><li><b>그대로 견줄 수 없는 점:</b> AI는 한 곳이 2~10편만 말했고 100선은 100편입니다. AI가 그 시절 영화를 모른다는 뜻이 아닙니다.</li><li><b>한 주의 답입니다:</b> 11월 29일 주에는 Claude와 Gemini의 답변에 「8월의 크리스마스」와 「박하사탕」이 나왔습니다. 다시 물으면 달라질 수 있습니다.</li></ul><p>출처: ${ext(GENRANK, 'GenRank.com')}, ${ext(KMDB, '한국영상자료원 KMDb')}</p></section>`,
+  })
+}
+
 // ── 소개 영상. README와 같은 파일을 복사해 쓴다. 영상을 새로 찍으면 측정 주와 장면 시각도 맞춘다. ──
 const FILM_WEEK = '2026-12-20'
 mkdirSync('dist/video', { recursive: true })
@@ -291,7 +332,7 @@ for (const [lang, w] of Object.entries(WORLDS)) {
   ])))
   for (const week of game.weeks) out(`data/${lang}-${week}.json`, readFileSync(`src/data.${lang}.json`, 'utf8'))
 }
-out('index.html', home.replace('</head>', () => packOf('ko')).replace(slot, `<main id="app"><section class="home"><div class="sheet"><h1>AI 눈치게임</h1><p class="when">뭐 볼지 모를 금요일 밤, <b>폰 하나로 한 판</b></p><p class="lead">AI 추천작이 지나갈 때 <b>손을 떼요.</b><br>로봇과 안 겹치면 <b>점수 두 배!</b></p><p class="lead">1명부터 4명까지 손가락을 올리고 시작해요. 혼자서는 ${Object.values(pool.themes).map(esc).join(', ')} 가운데 하나를 골라 오늘의 문제를 풀어요.</p></div>${tongueBox(tongues)}${sampleBox(played, LATEST, SHORT)}${spot ? spotBox(spot, LATEST) : ''}${abroad}<div class="sheet"><div class="guide">${GUIDE}</div></div></section><footer>AI 답변 측정 주 ${LATEST} · 출처: ${ext(GENRANK, 'GenRank.com')}<nav aria-label="더 보기"><a href="/weekly/">이번 주 AI 분석</a><a href="/questions/">질문 모아 보기</a><a href="/about-data/">데이터와 계산식</a>${cats.map(c => `<a href="/c/${c.k}/">${esc(c.name)}</a>`).join('')}</nav></footer></main>`))
+out('index.html', home.replace('</head>', () => packOf('ko')).replace(slot, `<main id="app"><section class="home"><div class="sheet"><h1>AI 눈치게임</h1><p class="when">뭐 볼지 모를 금요일 밤, <b>폰 하나로 한 판</b></p><p class="lead">AI 추천작이 지나갈 때 <b>손을 떼요.</b><br>로봇과 안 겹치면 <b>점수 두 배!</b></p><p class="lead">1명부터 4명까지 손가락을 올리고 시작해요. 혼자서는 ${Object.values(pool.themes).map(esc).join(', ')} 가운데 하나를 골라 오늘의 문제를 풀어요.</p></div>${gapBox(films)}${sampleBox(played, LATEST, SHORT)}${spot ? spotBox(spot, LATEST) : ''}${abroad}<div class="sheet"><div class="guide">${GUIDE}</div></div></section><footer>AI 답변 측정 주 ${LATEST} · 출처: ${ext(GENRANK, 'GenRank.com')}<nav aria-label="더 보기"><a href="/weekly/">이번 주 AI 분석</a><a href="/questions/">질문 모아 보기</a><a href="/about-data/">데이터와 계산식</a>${cats.map(c => `<a href="/c/${c.k}/">${esc(c.name)}</a>`).join('')}</nav></footer></main>`))
 
 // ── 나머지 파일 ──
 for (const f of readdirSync('data/games').filter(f => /^\d.*json$/.test(f))) { mkdirSync('dist/data', { recursive: true }); copyFileSync(`data/games/${f}`, `dist/data/${f}`) }

@@ -122,6 +122,7 @@ AI 3곳이 말한 「이상한 변호사 우영우」를 혼자 골라 6점을 �
 |---|---|---|
 | `/q/<질문>/` 149개 | AI 6곳이 말한 이름과 순서, 최근 변화 | [글로벌하게 가장 인기 있는 K-드라마는?](https://ai-nunchi-game.hyunolike.dev/q/k-dramas-popular-globally-ko/) |
 | `/c/<분야>/` 46개 | 분야별로 자주 나온 이름 | [한국 영화](https://ai-nunchi-game.hyunolike.dev/c/content-film-korean/) |
+| `/gap/` | AI가 꼽은 한국 영화 최고작에서 비어 있는 시절 | [AI의 한국 영화 최고작에는 41년이 비어 있다](https://ai-nunchi-game.hyunolike.dev/gap/) |
 | `/tongues/` | 세 언어로 물었을 때 달라지는 답 | [묻는 말을 바꾸면 명작도 바뀐다](https://ai-nunchi-game.hyunolike.dev/tongues/) |
 | `/weekly/<주>/` | 일주일 사이에 달라진 답 | [12월 20일 주](https://ai-nunchi-game.hyunolike.dev/weekly/2026-12-20/) |
 
@@ -156,6 +157,12 @@ AI 3곳이 말한 「이상한 변호사 우영우」를 혼자 골라 6점을 �
 </details>
 
 ## AI의 답에서 찾은 것
+
+### 한국 영화 최고작에는 41년이 비어 있습니다
+
+AI 6곳에 「역대 최고의 한국 영화는?」을 물었더니 **1962년부터 2002년까지 나온 영화가 한 편도 없었습니다.** 1960년 「하녀」와 1961년 「오발탄」 다음이 2003년 「살인의 추억」입니다. 한국영상자료원이 영화인 240명에게 물어 뽑은 100선에서는 **100편 중 59편**이 바로 그 41년에 나왔습니다.
+
+2026년 12월 20일 주의 답입니다. 원문: [GenRank.com](https://www.genrank.com/ko-kr/q/korean-films-all-time-ko), [한국영화 100선(2024)](https://www.kmdb.or.kr/eng/list/detail/242/0003). AI는 한 곳이 2~10편만 말했으므로 그 시절 영화를 모른다는 뜻은 아니며, 다시 물으면 달라질 수 있습니다. [연도 띠로 보는 페이지](https://ai-nunchi-game.hyunolike.dev/gap/)가 있고, 세는 코드는 [`scripts/films.mjs`](scripts/films.mjs)입니다.
 
 ### 묻는 말을 바꾸면 명작도 바뀝니다
 

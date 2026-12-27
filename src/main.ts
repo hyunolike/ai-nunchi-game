@@ -5,11 +5,11 @@ import { bestLine, lesson, profiles, trait } from './insight'
 import { COLOR, MARK, esc, face, lessonText, link, recap, side, weekText } from './recap'
 import { STAGES, catFile, headFile, levelOf, type Mood } from './evolve'
 import { showGuide } from './guide'
-import { pickSpot, spotBox, tongueBox } from './spot'
+import { pickSpot, spotBox, gapBox } from './spot'
 import { nextStep, prize } from './prize'
 import { sampleBox } from './sample'
 import { together } from './together'
-import TONGUES from '../data/tongues.json'
+import FILMS from '../data/films.json'
 import { ABROAD, HINTS, LANG, others, t as L, s as many, shelf } from './lang'
 import { josa } from './words'
 import { album, confetti, count, fresh, goal, podium, wireAlbum, growing } from './album'
@@ -158,8 +158,8 @@ function home() {
   const stuck = book(store), mine = Object.keys(stuck.got).length > 0
   // 오늘 풀 문제의 답을 미리 알려 주지 않는다.
   const soon = new Set(IDS.flatMap(t => dailyRounds(pool(t), today, now.week, THEME_ROUNDS)).map(r => r.question.url ?? '')), spot = now === LATEST ? pickSpot(SPOTS, new Set(now.questions.map(q => q.url ?? '')), soon) : undefined
-  // 언어별 발견은 한국어판에서만 앞세우고, 그 질문이 오늘 문제로 나오는 날에는 이번 주 발견을 보인다.
-  const told = LANG === 'ko' && !TONGUES.questions.some(q => soon.has(q.asked.ko.slug))
+  // 한국 영화의 빈칸은 한국어판에서만 앞세우고, 그 질문이 오늘 문제로 나오는 날에는 이번 주 발견을 보인다.
+  const told = LANG === 'ko' && !soon.has(FILMS.slug)
   const front = LANG === 'ko' && !dare && !from
   app.innerHTML = `<section class="home">
     ${others('class="lang" ').join('').replace('English<', `English${HINTS.en}<`).replace('日本語<', `日本語${HINTS.ja}<`)}
@@ -175,7 +175,7 @@ function home() {
       ${any ? growing(stuck) + attendance() : ''}
       ${mine ? album(stuck) : ''}
     </div>
-    ${told ? tongueBox(TONGUES) : ''}
+    ${told ? gapBox(FILMS) : ''}
     ${!told && spot ? spotBox(spot, now.week, LANG) : ''}
     ${any ? '' : growing(stuck)}
     ${LANG === 'ko' && !dare && !from ? sampleBox(now.questions, now.week, AI_NAMES, soon) : ''}
