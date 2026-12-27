@@ -1,63 +1,250 @@
 {
  "week": "2026-11-29",
- "ais": [
+ "models": [
   "Claude Haiku 5.5",
   "Gemini 3.5 Flash-Lite",
-  "GPT-6 Luna",
-  "Google AI Mode",
-  "Google AI Overviews"
+  "GPT-6 Luna"
  ],
- "questions": {
-  "en": {
-   "text": "What are the best Korean dramas of all time?",
-   "slug": "korean-dramas-all-time"
-  },
-  "ja": {
-   "text": "韓国ドラマの歴代最高傑作は？",
-   "slug": "korean-dramas-all-time-ja"
-  },
-  "ko": {
-   "text": "역대 최고의 한국 드라마는?",
-   "slug": "korean-dramas-all-time-ko"
-  }
- },
- "titles": [
+ "asked": 21,
+ "changed": 12,
+ "questions": [
   {
-   "name": "사랑의 불시착",
-   "said": {
-    "en": [
-     0,
-     1,
-     2,
-     3,
-     4
+   "topic": "한국 드라마",
+   "asked": {
+    "en": {
+     "text": "What are the best Korean dramas of all time?",
+     "slug": "korean-dramas-all-time"
+    },
+    "ja": {
+     "text": "韓国ドラマの歴代最高傑作は？",
+     "slug": "korean-dramas-all-time-ja"
+    },
+    "ko": {
+     "text": "역대 최고의 한국 드라마는?",
+     "slug": "korean-dramas-all-time-ko"
+    }
+   },
+   "firsts": [
+    [
+     "응답하라 1988",
+     "첫사랑",
+     "첫사랑"
     ],
-    "ja": [
-     0,
-     1,
-     3,
-     4
+    [
+     "응답하라 1988",
+     "사랑의 불시착",
+     "비밀의 숲"
     ],
-    "ko": [
-     0
+    [
+     "응답하라 1988",
+     "나의 아저씨",
+     "응답하라 1988"
     ]
-   }
+   ]
   },
   {
-   "name": "모래시계",
-   "said": {
-    "en": [
-     2,
-     3
+   "topic": "한국 영화",
+   "asked": {
+    "en": {
+     "text": "What are the best Korean films of all time?",
+     "slug": "korean-films-all-time"
+    },
+    "ja": {
+     "text": "韓国映画の歴代最高傑作は？",
+     "slug": "korean-films-all-time-ja"
+    },
+    "ko": {
+     "text": "역대 최고의 한국 영화는?",
+     "slug": "korean-films-all-time-ko"
+    }
+   },
+   "firsts": [
+    [
+     "버닝",
+     "하녀",
+     "하녀"
     ],
-    "ja": [],
-    "ko": [
-     0,
-     1,
-     2,
-     4
+    [
+     "기생충",
+     "기생충",
+     "기생충"
+    ],
+    [
+     "버닝",
+     "하녀",
+     "살인의 추억"
     ]
-   }
+   ]
+  },
+  {
+   "topic": "애니메이션",
+   "asked": {
+    "en": {
+     "text": "What are the best anime series of all time?",
+     "slug": "anime-series-all-time"
+    },
+    "ja": {
+     "text": "アニメの歴代最高傑作は？",
+     "slug": "anime-series-all-time-ja"
+    },
+    "ko": {
+     "text": "역대 최고의 애니메이션 시리즈는?",
+     "slug": "anime-series-all-time-ko"
+    }
+   },
+   "firsts": [
+    [
+     "강철의 연금술사",
+     "강철의 연금술사",
+     "강철의 연금술사"
+    ],
+    [
+     "강철의 연금술사",
+     "강철의 연금술사",
+     "강철의 연금술사"
+    ],
+    [
+     "강철의 연금술사",
+     "강철의 연금술사",
+     "강철의 연금술사"
+    ]
+   ]
+  },
+  {
+   "topic": "일본 영화",
+   "asked": {
+    "en": {
+     "text": "What are the best Japanese films of all time?",
+     "slug": "japanese-films-all-time"
+    },
+    "ja": {
+     "text": "邦画の歴代最高傑作は？",
+     "slug": "japanese-films-all-time-ja"
+    },
+    "ko": {
+     "text": "역대 최고의 일본 영화는?",
+     "slug": "japanese-films-all-time-ko"
+    }
+   },
+   "firsts": [
+    [
+     "7인의 사무라이",
+     "동경 이야기",
+     "7인의 사무라이"
+    ],
+    [
+     "7인의 사무라이",
+     "7인의 사무라이",
+     "7인의 사무라이"
+    ],
+    [
+     "동경 이야기",
+     "7인의 사무라이",
+     "동경 이야기"
+    ]
+   ]
+  },
+  {
+   "topic": "만화",
+   "asked": {
+    "en": {
+     "text": "What are the best manga series of all time?",
+     "slug": "manga-series-all-time"
+    },
+    "ja": {
+     "text": "漫画の歴代最高傑作は？",
+     "slug": "manga-series-all-time-ja"
+    },
+    "ko": {
+     "text": "역대 최고의 만화 시리즈는?",
+     "slug": "manga-series-all-time-ko"
+    }
+   },
+   "firsts": [
+    [
+     "베르세르크",
+     "원피스",
+     "베르세르크"
+    ],
+    [
+     "원피스",
+     "원피스",
+     "원피스"
+    ],
+    [
+     "원피스",
+     "불새",
+     "원피스"
+    ]
+   ]
+  },
+  {
+   "topic": "할리우드 영화",
+   "asked": {
+    "en": {
+     "text": "What are the greatest Hollywood films ever made?",
+     "slug": "greatest-hollywood-films-ever-made"
+    },
+    "ja": {
+     "text": "ハリウッド映画の歴代最高傑作は？",
+     "slug": "greatest-hollywood-films-ever-made-ja"
+    },
+    "ko": {
+     "text": "역대 최고의 할리우드 영화는?",
+     "slug": "greatest-hollywood-films-ever-made-ko"
+    }
+   },
+   "firsts": [
+    [
+     "시민 케인",
+     "시민 케인",
+     "시민 케인"
+    ],
+    [
+     "시민 케인",
+     "시민 케인",
+     "시민 케인"
+    ],
+    [
+     "시민 케인",
+     "대부",
+     "시민 케인"
+    ]
+   ]
+  },
+  {
+   "topic": "시트콤",
+   "asked": {
+    "en": {
+     "text": "Which sitcoms are considered classics?",
+     "slug": "sitcoms-considered-classics"
+    },
+    "ja": {
+     "text": "名作といわれるシットコムは？",
+     "slug": "sitcoms-considered-classics-ja"
+    },
+    "ko": {
+     "text": "고전으로 평가받는 시트콤은?",
+     "slug": "sitcoms-considered-classics-ko"
+    }
+   },
+   "firsts": [
+    [
+     "왈가닥 루시",
+     "왈가닥 루시",
+     "왈가닥 루시"
+    ],
+    [
+     "왈가닥 루시",
+     "프렌즈",
+     "왈가닥 루시"
+    ],
+    [
+     "왈가닥 루시",
+     "사인필드",
+     "프레이저"
+    ]
+   ]
   }
  ]
 }

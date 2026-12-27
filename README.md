@@ -22,7 +22,7 @@ GenRank.com 개발, 영상 공모전 2027 개발 트랙 예선 통과작 (참가
 
 금요일 밤, 친구 셋이 모였는데 뭐 볼지 정하지 못하고 있을 때 여는 게임입니다.
 
-1. 첫 화면에서 **「여럿이 한 판」**을 누르고 폰을 가운데 놓습니다. 2명에서 4명까지 할 수 있습니다.
+1. 첫 화면에서 **「친구와 한 판」**을 누르고 폰을 가운데 놓습니다. 2명에서 4명까지 할 수 있습니다.
 2. 각자 자기 색 고양이를 작품 딱지로 끌어다 놓습니다. 셋을 세면 그 자리로 정해집니다.
 3. 친구와 겹쳐도, AI 로봇과 겹쳐도 점수를 나눕니다. **AI가 말했지만 아무도 안 고른 작품**을 혼자 고르면 2배입니다.
 4. 세 판이 끝나면 이긴 사람이 고른 작품이 **「오늘은 이거!」**로 나오고, 예고편을 찾아보거나 친구에게 보낼 수 있습니다.
@@ -108,7 +108,7 @@ AI 3곳이 말한 「이상한 변호사 우영우」를 혼자 골라 6점을 �
 
 ## 질문마다 주소가 있어요
 
-게임을 하지 않아도 AI의 답을 읽을 수 있습니다. 페이지마다 제목, 설명과 공유 그림이 다릅니다.
+게임을 하지 않아도 AI의 답을 읽을 수 있습니다. 페이지마다 제목, 설명과 공유 그림이 다르고, 답 옆에는 그 질문의 GenRank.com 원문 링크와 측정 주가 있습니다. 모두 [`scripts/build-pages.mjs`](scripts/build-pages.mjs)가 빌드할 때 HTML로 만들며, [자동 테스트](e2e/pages.spec.ts)가 제목과 설명이 겹치지 않는지와 링크를 확인합니다.
 
 | 페이지 | 볼 수 있는 것 | 예 |
 |---|---|---|
@@ -151,14 +151,15 @@ AI 3곳이 말한 「이상한 변호사 우영우」를 혼자 골라 6점을 �
 
 ### 묻는 말을 바꾸면 명작도 바뀝니다
 
-한국 드라마 역대 최고작을 **같은 주에 같은 AI 5곳**에 세 언어로 물은 답변 원문을 세었습니다.
+드라마, 영화, 만화의 역대 최고작을 **같은 주에 같은 AI에게** 영어, 일본어, 한국어로 물었습니다. **21번 중 12번은 언어만 바꿔도 맨 먼저 말한 작품이 달랐습니다.** 한국 드라마는 영어로 물으면 세 AI가 한목소리였지만, 한국어로 물으면 모두 달랐습니다.
 
-| 작품을 말한 AI | 영어로 물으면 | 일본어로 물으면 | 한국어로 물으면 |
+| 한국 드라마 최고작 | 영어로 물으면 | 일본어로 물으면 | 한국어로 물으면 |
 |---|---|---|---|
-| 사랑의 불시착 | **5곳** | 4곳 | **1곳** |
-| 모래시계 | 2곳 | **0곳** | **4곳** |
+| Claude | 응답하라 1988 | 첫사랑 | 첫사랑 |
+| Gemini | 응답하라 1988 | 사랑의 불시착 | 비밀의 숲 |
+| GPT-6 | 응답하라 1988 | 나의 아저씨 | 응답하라 1988 |
 
-2026년 11월 29일 주의 답입니다. 원문: [영어](https://www.genrank.com/en-us/q/korean-dramas-all-time), [일본어](https://www.genrank.com/ja-jp/q/korean-dramas-all-time-ja), [한국어](https://www.genrank.com/ko-kr/q/korean-dramas-all-time-ko). 세는 코드는 [`scripts/tongues.mjs`](scripts/tongues.mjs)에 있고, [먼저 맞혀 보는 페이지](https://ai-nunchi-game.hyunolike.dev/tongues/)도 있습니다. AI마다 한 언어로 한 번씩 물은 답이라 다시 물으면 달라질 수 있습니다.
+2026년 11월 29일 주의 답입니다. 원문: [영어](https://www.genrank.com/en-us/q/korean-dramas-all-time), [일본어](https://www.genrank.com/ja-jp/q/korean-dramas-all-time-ja), [한국어](https://www.genrank.com/ko-kr/q/korean-dramas-all-time-ko). 나머지 여섯 분야와 세는 법은 [먼저 맞혀 보는 페이지](https://ai-nunchi-game.hyunolike.dev/tongues/)에, 세는 코드는 [`scripts/tongues.mjs`](scripts/tongues.mjs)에 있습니다. 한 번씩 물은 답이라 같은 언어로 다시 물어도 달라질 수 있습니다.
 
 ### 일주일 만에 달라진 답
 
@@ -201,7 +202,7 @@ flowchart LR
 | `GET /questions/results?slugs=…&language=ko` | 이번 주 질문 149개의 답. 이름과 말한 순서가 로봇의 선택이 되고, 말한 AI 수가 별이 됩니다 |
 | `GET /questions/{slug}/results?language=ko&week=…` | 지난 주의 같은 질문. 주간 분석에서 달라진 답을 찾습니다. `language`를 `en`, `ja`로 바꿔 언어별 답도 견줍니다 |
 
-받는 코드는 [`scripts/genrank.mjs`](scripts/genrank.mjs)와 [`scripts/collect.mjs`](scripts/collect.mjs)에 있습니다.
+받는 코드는 [`scripts/genrank.mjs`](scripts/genrank.mjs)와 [`scripts/collect.mjs`](scripts/collect.mjs)에 있습니다. [`.github/workflows/weekly.yml`](.github/workflows/weekly.yml)이 매일 새 측정을 확인하고, 끝났으면 다시 읽어 저장합니다.
 
 ### 문제가 생기면
 
@@ -212,6 +213,8 @@ flowchart LR
 | 게임 파일을 받지 못할 때 | 한 번 저절로 다시 불러오고, 또 안 되면 "게임을 불러오지 못했어요."와 「다시 열기」 버튼을 보여 줍니다 |
 | 친구가 푼 문제를 5초 안에 받지 못할 때 | "친구가 푼 문제를 받지 못했어요."라고 알리고 새로 시작하게 합니다 |
 | 그림이 뜨지 않을 때 | 버튼만으로 끝까지 할 수 있습니다 |
+
+화면에 나오는 안내는 [연결을 일부러 끊거나 늦춰 보는 테스트](e2e/rescue.spec.ts)와 [게임 테스트](e2e/game.spec.ts)로 확인합니다.
 
 ### 실행하기
 

@@ -91,13 +91,14 @@ test('자동 재생이 막히면 소개 영상은 멈춘 채 소리가 켜져 �
 })
 
 test('묻는 말에 따라 달라지는 답을 먼저 맞히고 확인하며, 스크립트가 꺼져도 읽는다', async ({ page, browser }) => {
-  const d = JSON.parse(readFileSync('data/tongues.json', 'utf8')), ko = d.titles[0].said.ko.length
   await page.goto('/tongues/')
   await expect(page.locator('.told')).toBeHidden()
-  await page.locator(`.guess button[value="${ko + 1}"]`).tap()
-  await expect(page.locator('.guess .hint')).toHaveText(`${ko}곳이에요. 1곳 차이가 났어요.`)
+  await page.locator('.guess button', { hasText: '사랑의 불시착' }).tap()
+  await expect(page.locator('.guess .hint')).toHaveText('아쉬워요. 답은 「첫사랑」이에요.')
+  await expect(page.locator('.told table')).toHaveCount(7)
   await expect(page.locator('.told')).toBeVisible()
-  await expect(page.locator('.source a[href*="genrank.com"]')).toHaveCount(4)
+  // 표마다 세 언어의 원문으로 간다.
+  await expect(page.locator('.told a[href*="genrank.com"]')).toHaveCount(21)
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
   const plain = await (await browser.newContext({ javaScriptEnabled: false, baseURL: 'http://localhost:5182' })).newPage()
   await plain.goto('/tongues/')

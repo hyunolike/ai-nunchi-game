@@ -187,37 +187,38 @@ page({
   source: `<section class="source"><p>출처: ${ext(GENRANK, 'GenRank.com')} · 만든 방법과 코드: ${ext('https://github.com/hyunolike/ai-nunchi-game', 'GitHub')}</p></section>`,
 })
 
-// ── 묻는 말에 따라 달라지는 답. 수는 scripts/tongues.mjs가 답변 원문에서 센다. ──
+// ── 묻는 말에 따라 달라지는 답. 첫 작품은 scripts/tongues.mjs가 답변 원문에서 찾는다. ──
 const tongues = JSON.parse(readFileSync('data/tongues.json', 'utf8'))
 {
-  const { week, ais, questions, titles } = tongues, n = ais.length, [love, glass] = titles
-  const WORDS = { en: ['영어', 'en-us'], ja: ['일본어', 'ja-jp'], ko: ['한국어', 'ko-kr'] }, all = k => (k === n ? `${n}곳 모두` : `${k}곳`)
-  const bars = t => `<section class="tongue"><h2>${q(t.name)}${josa(t.name, '을', '를')} 말한 AI</h2><ul class="bars">${Object.entries(WORDS).map(([l, [name]]) => `<li><span>${name}로 물으면</span><i style="--w:${t.said[l].length / n}"></i><b>${t.said[l].length}곳</b><small>${t.said[l].map(k => esc(ais[k])).join(', ') || '없음'}</small></li>`).join('')}</ul></section>`
+  const { week, models, asked, changed, questions } = tongues, [drama] = questions, short3 = models.map(m => m.split(' ')[0])
+  const WORDS = { en: ['영어', 'en-us'], ja: ['일본어', 'ja-jp'], ko: ['한국어', 'ko-kr'] }, langs = Object.keys(WORDS)
+  const same = f => new Set(f).size === 1
+  // 첫 화면에서 이미 보여 준 AI의 답은 문제로 내지 않는다.
+  const shown = drama.firsts.findIndex(f => new Set(f).size === 3), three = drama.firsts.findIndex((f, k) => k !== shown && f[0] !== f[2])
+  const table = r => `<section class="tongue"><h2>${esc(r.topic)}</h2><table><caption>답에 맨 먼저 나온 작품</caption><thead><tr><th scope="col">AI</th>${langs.map(l => `<th scope="col">${WORDS[l][0]}</th>`).join('')}</tr></thead><tbody>${r.firsts.map((f, k) => `<tr${same(f) ? '' : ' class="moved"'}><th scope="row">${esc(short3[k])}</th>${same(f) ? `<td colspan="3">셋 다 ${q(f[0])}</td>` : f.map(n => `<td>${esc(n)}</td>`).join('')}</tr>`).join('')}</tbody></table><p class="hint">원문: ${langs.map(l => ext(`https://www.genrank.com/${WORDS[l][1]}/q/${r.asked[l].slug}`, WORDS[l][0])).join(', ')}</p></section>`
+  const moved = r => r.firsts.filter(f => !same(f)).length, all = questions.filter(r => moved(r) === models.length).map(r => r.topic), none = questions.filter(r => !moved(r)).map(r => r.topic)
   page({
-    path: '/tongues/', title: '한국 드라마 명작, 묻는 말을 바꾸면 AI의 답도 바뀐다', h1: '묻는 말을 바꾸면 명작도 바뀐다',
-    desc: `한국 드라마 역대 최고작을 AI ${n}곳에 영어, 일본어, 한국어로 물었습니다. 「${love.name}」을 말한 AI는 영어 ${love.said.en.length}곳, 일본어 ${love.said.ja.length}곳, 한국어 ${love.said.ko.length}곳. ${day(week)} 주 측정, 출처 GenRank.com.`,
-    lead: `한국 드라마 역대 최고작을 같은 AI ${n}곳에 세 언어로 물었어요. 영어로 물으면 ${all(love.said.en.length)} ${q(love.name)}을 말했지만, 한국어로 물으면 ${love.said.ko.length}곳뿐이었어요.`,
-    card: { id: 'tongues', small: `${short(week)} 주 · 같은 AI ${n}곳에 세 언어로`, text: '묻는 말을 바꾸면 명작도 바뀐다', note: `${love.name}: 영어 ${love.said.en.length}곳, 한국어 ${love.said.ko.length}곳` },
-    body: `<section class="guess" hidden><h2>먼저 맞혀 보세요</h2><p>한국어로 물었을 때 ${q(love.name)}을 말한 AI는 ${n}곳 중 몇 곳일까요?</p><p class="weeknav">${Array.from({ length: n + 1 }, (_, i) => `<button type="button" value="${i}">${i}곳</button>`).join('')}</p><p class="hint" role="status"></p></section>
-<div class="told">${bars(love)}
-${bars(glass)}
-<section><h2>거꾸로인 작품도 있어요</h2><p>${q(glass.name)}를 말한 AI는 한국어로 물으면 ${all(glass.said.ko.length)}, 영어로는 ${all(glass.said.en.length)}, 일본어로는 ${glass.said.ja.length ? all(glass.said.ja.length) : '한 곳도 없음'}이에요.</p><p>외국인 친구에게 볼 만한 한국 드라마를 물어본다면, 우리가 떠올린 명작과 다른 이름이 나올 수 있어요.</p></section></div>
-<p><a class="play" href="/">AI의 답 맞히러 가기</a></p>
+    path: '/tongues/', title: `언어만 바꿔 물어도 AI의 첫 추천은 ${asked}번 중 ${changed}번 달랐다`, h1: '묻는 말을 바꾸면 명작도 바뀐다',
+    desc: `드라마, 영화, 만화의 역대 최고작을 같은 AI에게 영어, 일본어, 한국어로 물었습니다. ${asked}번 중 ${changed}번은 맨 먼저 말한 작품이 달랐습니다. ${day(week)} 주 측정, 출처 GenRank.com.`,
+    lead: `같은 AI에게 역대 최고작을 세 언어로 물었어요. ${asked}번 중 ${changed}번은 언어만 바꿔도 맨 먼저 말한 작품이 달랐어요.`,
+    card: { id: 'tongues', small: `${short(week)} 주 · 같은 AI에게 세 언어로`, text: '묻는 말을 바꾸면 명작도 바뀐다', note: `${asked}번 중 ${changed}번은 첫 추천이 달랐다` },
+    body: `<section class="guess" hidden><h2>먼저 맞혀 보세요</h2><p>${esc(short3[three])}에게 한국 드라마 최고작을 영어로 물었더니 ${q(drama.firsts[three][0])}이라고 했어요. 한국어로 물으면 무엇을 먼저 말했을까요?</p><p class="weeknav">${[...new Set(drama.firsts.flat())].sort().map(n => `<button type="button" value="${esc(n)}">${esc(n)}</button>`).join('')}</p><p class="hint" role="status"></p></section>
+<div class="told"><section><h2>영어로는 한마음, 한국어로는 제각각</h2><p>한국 드라마 최고작을 영어로 물으면 세 AI가 모두 ${q(drama.firsts[0][0])}부터 말했어요. 한국어로 물으면 ${drama.firsts.map((f, k) => `${esc(short3[k])}는 ${q(f[2])}`).join(', ')}로 모두 달랐어요.</p><p>일곱 분야 가운데 세 AI가 모두 답을 바꾼 것은 ${all.join(', ')}이고, 아무도 바꾸지 않은 것은 ${none.join(', ')}이에요.</p></section>
+${questions.map(table).join('\n')}</div>
+<p><a class="play" href="/?together">친구와 AI의 답 맞히기</a></p>
 <script>
 // 스크립트가 켜져 있을 때만 답을 가리고 먼저 맞히게 한다.
 (() => {
-  const guess = document.querySelector('.guess'), told = document.querySelector('.told'), line = guess.querySelector('.hint')
+  const guess = document.querySelector('.guess'), told = document.querySelector('.told'), line = guess.querySelector('.hint'), answer = ${JSON.stringify(drama.firsts[three][2])}
   guess.hidden = false; told.hidden = true
-  document.querySelector('.lead').hidden = true
   guess.querySelectorAll('button').forEach(b => { b.onclick = () => {
-    const gap = Math.abs(b.value - ${love.said.ko.length})
     guess.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b))
-    line.textContent = gap ? '${love.said.ko.length}곳이에요. ' + gap + '곳 차이가 났어요.' : '맞혔어요! ${love.said.ko.length}곳이에요.'
-    told.hidden = false; document.querySelector('.lead').hidden = false
+    line.textContent = (b.value === answer ? '맞혔어요! ' : '아쉬워요. ') + '답은 「' + answer + '」이에요.'
+    told.hidden = false
   } })
 })()
 </script>`,
-    source: `<section class="source"><h2>출처와 세는 법</h2><ul><li><b>측정 주:</b> ${day(week)}에 시작한 주. 세 언어 모두 같은 주의 답입니다.</li><li><b>견준 AI:</b> 세 언어에서 모두 답한 ${ais.map(esc).join(', ')}. 한 언어에서만 물은 AI는 뺐습니다.</li><li><b>원문:</b> ${Object.entries(WORDS).map(([l, [name, at]]) => `${ext(`https://www.genrank.com/${at}/q/${questions[l].slug}`, esc(questions[l].text))} (${name})`).join(', ')}</li><li>답변 원문에서 작품 이름을 언어별 표기로 찾아 셌습니다. 세는 코드는 ${ext('https://github.com/hyunolike/ai-nunchi-game/blob/main/scripts/tongues.mjs', 'scripts/tongues.mjs')}에 있습니다.</li><li>AI마다 한 언어로 한 번씩 물은 답이라 다시 물으면 달라질 수 있습니다. 작품의 순위나 품질을 뜻하지 않습니다.</li></ul><p>출처: ${ext(GENRANK, 'GenRank.com')}</p></section>`,
+    source: `<section class="source"><h2>출처와 세는 법</h2><ul><li><b>측정 주:</b> ${day(week)}에 시작한 주. 세 언어 모두 같은 주의 답입니다.</li><li><b>물은 것:</b> 뜻이 같은 질문 ${questions.length}개를 ${models.map(esc).join(', ')}에게 세 언어로 한 번씩 물은 답 ${asked * 3}개입니다.</li><li><b>첫 작품만 본 이유:</b> 영어 답이 가장 길어서, 말한 작품의 수를 견주면 언어가 아니라 답의 길이를 재게 됩니다.</li><li><b>세는 법:</b> 답변 본문에 맨 먼저 나온 작품을 견줍니다. 본문 대신 GenRank가 매긴 1위로 견줘도 ${changed}번으로 같습니다. 세는 코드는 ${ext('https://github.com/hyunolike/ai-nunchi-game/blob/main/scripts/tongues.mjs', 'scripts/tongues.mjs')}에 있습니다.</li><li><b>뺀 것:</b> Google의 두 검색 AI는 저장된 답에서 목록이 빠진 것이 있어 견주지 않았습니다.</li><li><b>조심할 점:</b> 한 번씩 물은 답이라 같은 언어로 다시 물어도 달라질 수 있습니다. 한국어 질문을 일주일 뒤 다시 물었을 때도 첫 이름의 31%가 달랐으므로, 차이가 모두 언어 때문이라고 말할 수는 없습니다. 작품의 순위나 품질을 뜻하지 않습니다.</li></ul><p>출처: ${ext(GENRANK, 'GenRank.com')}</p></section>`,
   })
 }
 
@@ -287,7 +288,7 @@ for (const [lang, w] of Object.entries(WORLDS)) {
   ])))
   for (const week of game.weeks) out(`data/${lang}-${week}.json`, readFileSync(`src/data.${lang}.json`, 'utf8'))
 }
-out('index.html', home.replace('</head>', () => packOf('ko')).replace(slot, `<main id="app"><section class="home"><div class="sheet"><h1>AI 눈치게임</h1><p class="when">뭐 볼지 못 정했다면, <b>여럿이 한 판 ▶</b></p><p class="lead">AI들이 <b>뭐라고 답했을지</b> 맞히는 게임.<br>로봇과 안 겹치면 <b>점수 두 배!</b></p><p class="lead">${Object.values(pool.themes).map(esc).join(', ')} 가운데 하나를 골라 시작해요.</p></div>${tongueBox(tongues)}${spot ? spotBox(spot, LATEST) : ''}${abroad}<div class="sheet"><div class="guide">${GUIDE}</div></div></section><footer>AI 답변 측정 주 ${LATEST} · 출처: ${ext(GENRANK, 'GenRank.com')}<nav aria-label="더 보기"><a href="/weekly/">이번 주 AI 분석</a><a href="/questions/">질문 모아 보기</a><a href="/about-data/">데이터와 계산식</a>${cats.map(c => `<a href="/c/${c.k}/">${esc(c.name)}</a>`).join('')}</nav></footer></main>`))
+out('index.html', home.replace('</head>', () => packOf('ko')).replace(slot, `<main id="app"><section class="home"><div class="sheet"><h1>AI 눈치게임</h1><p class="when">뭐 볼지 모를 금요일 밤, <b>친구와 한 판</b></p><p class="lead">AI들이 <b>뭐라고 답했을지</b> 맞히는 게임.<br>로봇과 안 겹치면 <b>점수 두 배!</b></p><p class="lead">${Object.values(pool.themes).map(esc).join(', ')} 가운데 하나를 골라 시작해요.</p></div>${tongueBox(tongues)}${spot ? spotBox(spot, LATEST) : ''}${abroad}<div class="sheet"><div class="guide">${GUIDE}</div></div></section><footer>AI 답변 측정 주 ${LATEST} · 출처: ${ext(GENRANK, 'GenRank.com')}<nav aria-label="더 보기"><a href="/weekly/">이번 주 AI 분석</a><a href="/questions/">질문 모아 보기</a><a href="/about-data/">데이터와 계산식</a>${cats.map(c => `<a href="/c/${c.k}/">${esc(c.name)}</a>`).join('')}</nav></footer></main>`))
 
 // ── 나머지 파일 ──
 for (const f of readdirSync('data/games').filter(f => /^\d.*json$/.test(f))) { mkdirSync('dist/data', { recursive: true }); copyFileSync(`data/games/${f}`, `dist/data/${f}`) }
