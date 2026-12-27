@@ -1,6 +1,6 @@
-import { colorOf, isDud, type Round } from './rules'
-import { lesson } from './insight'
-import { LANG, t as L } from './lang'
+import { colorOf, isDud, type Round } from './rules.ts'
+import { lesson } from './insight.ts'
+import { LANG, t as L } from './lang.ts'
 
 /** 결과에서 "오늘은 이거"로 내미는 이름 하나. stars는 그 이름을 말한 AI 수다. */
 export type Prize = { name: string; stars: number; alone: boolean; round: Round }

@@ -1,4 +1,4 @@
-import { aiPicks, isDud, seeded, share, shuffle, type Question, type Round } from './rules'
+import { aiPicks, isDud, seeded, share, shuffle, type Question, type Round } from './rules.ts'
 
 /** 여럿이 휴대폰 하나로 하는 판. 한 판에 한 번만 고르고, 세 판째는 점수가 두 배다. */
 export const PARTY_ROUNDS = 3

@@ -44,7 +44,8 @@ node film/capture.mjs stills                  # 결과, 분석 화면 찍기
 node film/capture.mjs play 60                 # 첫 판을 한 장면씩 멈춰 가며 찍기
 node film/capture.mjs next 60                 # 2등 결과, 고양이 진화, 「다르게 골라 보기」로 뒤집는 장면 찍기
 node film/capture.mjs world                   # 영어판, 일본어판 README 화면 찍기
-uv run --with pillow python film/screens.py   # README 그림 docs/images/screens*.jpg 만들기
+node film/together.mjs                        # 여럿이 하는 화면 찍기
+uv run --with pillow python film/screens.py   # README 그림 docs/images/screens*.jpg, together.jpg 만들기. 이름을 붙이면 그것만 만든다
 node film/render.mjs thumb                    # 썸네일 film/poster.jpg와 링크 미리보기 public/og.jpg
 node film/render.mjs gif                      # docs/images/play.gif 만들기
 node film/render.mjs all                      # 음악을 만들고 합쳐 film/work/v3/film.mp4 저장

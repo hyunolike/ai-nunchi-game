@@ -13,7 +13,7 @@ const cat = (p: number) => `<img src="${art}${CATS[p][2]}.webp" alt="" draggable
 const tag = (p: number) => `<span class="who p${p}">${CATS[p][1]} ${CATS[p][0]}</span>`
 const wait = (ms: number) => new Promise(done => setTimeout(done, ms))
 
-type Options = { set: GameSet; skip: Set<string>; muted: () => boolean; send: (told: HTMLElement, text: string, url: string) => Promise<void>; home: () => void }
+type Options = { set: GameSet; skip: Set<string>; muted: () => boolean; send: (told: HTMLElement, text: string, url: string) => Promise<void>; home: () => void; star: { box: () => string; wire: () => void } }
 
 /** 휴대폰 하나로 2~4명이 함께 하는 게임. 혼자 하는 게임의 기록과 스티커는 건드리지 않는다. */
 export function together(app: HTMLElement, o: Options) {
@@ -134,7 +134,8 @@ export function together(app: HTMLElement, o: Options) {
       <section class="gift"><h2>오늘은 이거!</h2><b>${esc(pick.name)}</b><p>${pick.by === null ? '' : `${CATS[pick.by][0]} 고양이가 골랐고, `}${said.join(', ')}${josa(said.at(-1)!, '이', '가')} 말했어요</p><div>${link(go.url, go.label)}<button id="ask">친구에게 보내기</button></div><p id="asked" role="status"></p></section>
       <ol class="gains">${totals.map((t, p) => ({ t, p })).sort((a, b) => b.t - a.t).map(({ t, p }) => `<li>${tag(p)}<b>${t}점</b></li>`).join('')}</ol>
       <p class="note">AI가 말한 이름일 뿐 작품의 순위가 아니에요. ${weekText(o.set.week)} 답변, 출처: ${link(pageOf(pick.question), 'GenRank.com 원문')}</p>
-      <button id="more" class="main">한 번 더</button><button id="quit" class="line">처음으로</button></div></section>`)
+      <button id="more" class="main">한 번 더</button><button id="quit" class="line">처음으로</button></div>${o.star.box()}</section>`)
+    o.star.wire()
     sfx('win', o.muted())
     $('#ask').onclick = () => void o.send($('#asked'), `우리 오늘은 「${pick.name}」 보자!\nAI 눈치게임에서 정했어.`, `${location.origin}/?together`)
     $('#more').onclick = () => { list = partyQuestions(o.set.questions.filter(q => q.theme === 'drama'), `${Date.now()}`, new Set([...o.skip, ...list.map(q => q.url ?? '')])); setup() }

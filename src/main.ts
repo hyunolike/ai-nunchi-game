@@ -7,13 +7,14 @@ import { STAGES, catFile, headFile, levelOf, type Mood } from './evolve'
 import { showGuide } from './guide'
 import { pickSpot, spotBox, tongueBox } from './spot'
 import { nextStep, prize } from './prize'
+import { sampleBox } from './sample'
 import { together } from './together'
 import TONGUES from '../data/tongues.json'
 import { ABROAD, HINTS, LANG, others, t as L, s as many, shelf } from './lang'
 import { josa } from './words'
 import { album, confetti, count, fresh, goal, podium, wireAlbum, growing } from './album'
 import { sfx, wake } from './sfx'
-import { footer } from './foot'
+import { footer, starBox, wireStar } from './foot'
 import { book, collect, hot } from './stickers'
 import type { mount } from './scene'
 
@@ -120,7 +121,7 @@ function arena(): [Round[], Round[] | null] {
 /** 휴대폰 하나로 여럿이 한다. 오늘의 드라마 문제는 혼자 할 때를 위해 남겨 둔다. */
 function party() {
   set = now
-  together(app, { set: now, skip: new Set(dailyRounds(pool('drama'), today, now.week, THEME_ROUNDS).map(r => r.question.url ?? '')), muted: () => muted, send, home })
+  together(app, { set: now, skip: new Set(dailyRounds(pool('drama'), today, now.week, THEME_ROUNDS).map(r => r.question.url ?? '')), muted: () => muted, send, home, star: { box: () => starBox(store), wire: () => wireStar(app, store) } })
 }
 /** 친구가 푼 문제 그대로 겨룬다. 테마가 없는 예전 도전장은 다섯 판이다. */
 function duel() {
@@ -174,6 +175,7 @@ function home() {
     ${told ? tongueBox(TONGUES) : ''}
     ${!told && spot ? spotBox(spot, now.week, LANG) : ''}
     ${any ? '' : growing(stuck)}
+    ${LANG === 'ko' && !dare && !from ? sampleBox(now.questions, now.week, AI_NAMES, soon) : ''}
     ${told && spot ? spotBox(spot, now.week, LANG) : ''}
     ${ABROAD}
     ${any ? '<p id="left"></p>' : ''}
@@ -636,6 +638,7 @@ function result(back?: { i: number; tried: Round[]; label: string }) {
       ${attendance()}
       ${top ? `<p class="best">${L(`최고 기록 ${top}점`, `Best score: ${top}`, `最高記録 ${top}点`)}</p>` : ''}
     </div>
+    ${back ? '' : starBox(store)}
     <section class="again">${goal(stuck)}<h2>${L('한 판 더, 어떤 이야기로?', 'One more? Pick a country', 'もう1回、どのテーマで？')}</h2>${picker()}</section>
     <div class="next"><button id="retry" class="line">${L('같은 문제 다시', 'Same questions again', '同じ問題をもう一度')}</button>${L('<a class="line" href="/weekly/">이번 주 AI 분석</a>', '', '')}</div>
     <details><summary>${L('나온 질문과 AI 답변 원문', 'Questions and original answers', '出た質問とAIの回答の原文')}</summary><ul>${rounds.map(r => `<li><span>${LANG !== 'ko' ? link(pageOf(r.question), esc(r.question.text)) : `<a href="/q/${r.question.url}/">${esc(r.question.text)}</a> ${link(pageOf(r.question), '원문')}`}</span><b>${busted(r) ? L('꽝', 'Dud', 'ハズレ') : L(`${points(r)}점`, `${points(r)}`, `${points(r)}点`)}</b></li>`).join('')}</ul></details>
@@ -648,6 +651,7 @@ function result(back?: { i: number; tried: Round[]; label: string }) {
   requestAnimationFrame(() => scrollTo({ top: 0, behavior: 'instant' }))
   countdown()
   wireAlbum(app)
+  wireStar(app, store)
   if (place === 1 && !back) sfx('win', muted)
   // 화면에서 붙는 때에 맞춰 소리를 낸다.
   const shown = $('.result')

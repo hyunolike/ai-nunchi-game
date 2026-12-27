@@ -50,6 +50,16 @@ The six robots do not pick at random. Each one follows **the order in which a re
 
 A game has three rounds, and the last one counts double.
 
+## After the game
+
+The result puts one name first: **"How about this one?"** It is the name you alone guessed. From there you can look it up on YouTube, a map or the web, or ask a friend about it.
+
+## Ask in another language, get another classic
+
+We compared the same three AIs, in the same week, on seven "best of all time" questions asked in English, Japanese and Korean. **In 12 of 21 cases the first title changed with the language.** Asked in English for the best Korean drama, all three started with _Reply 1988_. Asked in Korean, all three differed.
+
+Each AI answered once, so some of the difference may be chance. The [full tables and method](https://ai-nunchi-game.hyunolike.dev/tongues/) are in Korean, and the counting code is [`scripts/tongues.mjs`](scripts/tongues.mjs).
+
 ## Why play again?
 
 - **Your cat grows up.** Collect 18 stickers and it evolves through five stages. Only its looks change, so every match stays fair.
@@ -125,7 +135,7 @@ All paths start with `https://www.genrank.com/api/v2`. The key is used only when
 |---|---|
 | `GET /runs` | Checking whether a new measurement is finished |
 | `GET /questions/results?slugs=…` | Each AI's answers. The order of names drives the robots, and the number of AIs is the star count |
-| `GET /questions/{slug}/results?week=…` | The same question in an earlier week |
+| `GET /questions/{slug}/results?language=…&week=…` | The same question in an earlier week or another language |
 
 ### When something goes wrong
 
@@ -133,6 +143,8 @@ All paths start with `https://www.genrank.com/api/v2`. The key is used only when
 - **The game does not load:** it reloads once by itself, then shows "The game didn't load." with a "Try again" button.
 - **A friend's questions do not arrive within 5 seconds:** the game says so and lets you start fresh.
 - **Graphics do not appear:** you can finish the game with the buttons alone.
+
+If you enjoyed the game, a star on this repository would mean a lot.
 
 ## Credits
 

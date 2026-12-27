@@ -44,6 +44,7 @@ for (const [w, h] of [[320, 568], [360, 640], [390, 844]]) test(`${w}×${h}에�
   await expect(page.locator('.gift h2')).toHaveText('오늘은 이거!')
   await expect(page.locator('.gift a')).toHaveAttribute('href', /youtube\.com\/results/)
   for (const s of ['.gift', '#ask']) await expect(page.locator(s)).toBeInViewport({ ratio: 1 })
+  await expect(page.locator('.star a')).toHaveAttribute('href', 'https://github.com/hyunolike/ai-nunchi-game')
   // 혼자 하는 기록에는 아무것도 남지 않는다.
   expect(await page.evaluate(() => Object.keys(localStorage))).toEqual([])
   await page.locator('#quit').tap()
@@ -72,7 +73,7 @@ test('세는 중에 그만하면 처음 화면에 머문다', async ({ page }) =
   await page.locator('#quit').tap()
   await page.waitForTimeout(3500)
   await expect(page.locator('.themes button')).toHaveCount(6)
-  await expect(page.locator('.flipped')).toHaveCount(0)
+  await expect(page.locator('.party')).toHaveCount(0)
 })
 test('손가락으로 누를 수 없는 기기에서는 키보드로 돌려 가며 고른다', async ({ browser }) => {
   const page = await (await browser.newContext({ viewport: { width: 1200, height: 800 }, hasTouch: false, isMobile: false, baseURL: 'http://localhost:5182', reducedMotion: 'reduce' })).newPage()
@@ -92,4 +93,28 @@ test('손가락으로 누를 수 없는 기기에서는 키보드로 돌려 가�
     await page.locator('#on').press('Enter')
   }
   await expect(page.locator('.gift')).toBeVisible()
+})
+
+test('별 부탁은 게임을 막지 않고, 저장소를 열어 본 뒤에는 다시 보이지 않는다', async ({ page }) => {
+  await page.context().route('https://github.com/**', r => r.fulfill({ body: 'ok' }))
+  const play = async () => {
+    await page.goto('/?together')
+    await page.locator('[data-n="2"]').tap()
+    await page.locator('[data-way=secret]').tap()
+    await page.locator('#go').tap()
+    for (let n = 0; n < 3; n++) {
+      for (let p = 0; p < 2; p++) { await page.locator('#look').tap(); await page.locator('.choices button').nth(p).tap() }
+      await page.locator('#on').tap()
+    }
+    await expect(page.locator('.gift')).toBeVisible()
+  }
+  await play()
+  await expect(page.locator('.star')).toContainText('재미있었나요?')
+  // 별 말고 다음에 할 일이 먼저 온다.
+  expect((await page.locator('.star').boundingBox())!.y).toBeGreaterThan((await page.locator('#more').boundingBox())!.y)
+  const opened = page.waitForEvent('popup')
+  await page.locator('.star a').tap()
+  await (await opened).close()
+  await play()
+  await expect(page.locator('.star')).toHaveCount(0)
 })

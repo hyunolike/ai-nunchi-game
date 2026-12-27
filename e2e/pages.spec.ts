@@ -105,3 +105,18 @@ test('묻는 말에 따라 달라지는 답을 먼저 맞히고 확인하며, �
   await expect(plain.locator('.told')).toBeVisible()
   await expect(plain.locator('.guess')).toBeHidden()
 })
+
+test('시작하기 전에도 한 판의 결과와 다음에 할 일을 보고, 스크립트가 없어도 같다', async ({ browser }) => {
+  for (const javaScriptEnabled of [true, false]) {
+    const page = await (await browser.newContext({ viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true, locale: 'ko-KR', baseURL: 'http://localhost:5182', javaScriptEnabled })).newPage()
+    await page.goto('/')
+    const box = page.locator('.sample')
+    await expect(box.locator('.gift h2')).toHaveText('오늘은 이거!')
+    await expect(box.locator('.gift a').first()).toHaveAttribute('href', /youtube\.com\/results/)
+    await expect(box.locator('.gift a').last()).toHaveAttribute('href', '/?together')
+    await expect(box.locator('.note')).toContainText('보기예요')
+    await expect(box.locator('.note a')).toHaveAttribute('href', /genrank\.com\/ko-kr\/q\//)
+    expect(await box.evaluate(e => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0)
+    await page.close()
+  }
+})
