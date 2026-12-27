@@ -30,6 +30,8 @@ for (const [w, h] of [[320, 568], [360, 640], [390, 844]]) test(`${w}×${h}에�
   // 나온 순서는 넓은 순서다.
   const lands = (await page.locator('.land .gains em').allTextContents()).map(t => parseInt(t))
   expect(lands).toEqual([...lands].sort((a, b) => b - a))
+  await expect(page.locator('.land .found')).toContainText('가장 먼저 말')
+  await expect(page.locator('.land .found')).toContainText(/AI [1-6]곳이 말했어요/)
   await expect(page.locator('.land .note')).toContainText('달리는 방법은 게임이 정했어요')
   await expect(page.locator('.land .note a')).toHaveAttribute('href', /genrank\.com/i)
   await expect(page.locator('.land .note')).toContainText('출처: GenRank.com')

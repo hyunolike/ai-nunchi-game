@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { LATEST } from './data'
-import { H, SPEED, TICKS, W, at, field, flagFor, share, step, think, usable, type Dir, type Land } from './land'
+import { H, SPEED, TICKS, W, at, burst, field, finding, flagFor, share, step, think, usable, type Dir, type Land } from './land'
 
 const pool = LATEST.questions.filter(usable), q = pool[0]
 /** 로봇을 치우고 고양이만 둔다. */
@@ -75,6 +75,30 @@ describe('땅따먹기의 규칙', () => {
       })
     }
   })
+  it('깃발에는 그 이름을 말한 AI의 수가 적히고, 많이 말한 깃발일수록 보너스 땅이 넓다', () => {
+    for (const x of pool) for (const f of field(x, 'a').flags) expect(f.ais).toBe(x.said!.filter(l => l?.includes(f.name)).length)
+    const size = [1, 2, 3, 4, 5, 6].map(burst)
+    expect(size).toEqual([...size].sort((a, b) => a - b))
+    expect(size[5]).toBeGreaterThan(size[0])
+  })
+  it('깃발을 새로 차지하면 둘레까지 내 땅이 되고, 이미 가진 깃발로는 다시 받지 않는다', () => {
+    const w = alone(), { x, y } = w.bodies[0]
+    w.flags = [{ name: '가', ais: 6, x: x + 4, y: y - 6 }]
+    const loop = () => { const seen = []; for (const [d, n] of [['up', 7], ['right', 5], ['down', 7], ['left', 5]] as [Dir, number][]) for (let i = 0; i < n; i++) { w.bodies[0].dir = d; seen.push(...step(w)) } return seen }
+    const got = loop().filter(e => e.kind === 'take')
+    expect(got.flatMap(e => e.flags)).toEqual([0])
+    const r = burst(6)
+    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) expect(w.owner[at(x + 4 + dx, y - 6 + dy)]).toBe(1)
+    expect(loop().filter(e => e.kind === 'take').flatMap(e => e.flags)).toEqual([])
+  })
+  it('발견 한 줄은 AI가 실제로 가장 먼저 말한 이름만 말한다', () => {
+    for (const x of pool) {
+      const w = field(x, 'a'), f = finding(x, w)
+      expect(f.firsts.map(t => t.ai)).toEqual(w.bodies.slice(1).map(b => b.ai))
+      for (const t of f.firsts) expect(t.name).toBe(x.said![t.ai]![0])
+      expect(f.most.ais).toBe(Math.max(...w.flags.map(t => t.ais)))
+    }
+  })
   it('60초가 지나면 끝나고, 땅의 주인은 늘 넷 중 하나거나 비어 있다', () => {
     const w = field(q, 'a')
     for (let i = 0; i < TICKS + 5; i++) step(w)
@@ -86,26 +110,44 @@ describe('땅따먹기의 규칙', () => {
 
 describe('모의 대결', () => {
   const N = 60
-  const play = (style: { depth: number; care: number; hunt: number } | null, i: number, level: number) => {
+  type Style = { depth: number; care: number; hunt: number; read?: boolean }
+  /** 내 땅에서 가까운 깃발 가운데, 로봇이 먼저 닿을 것은 빼고 값진 것을 고른다. */
+  const pick = (w: Land) => {
+    const gap = w.flags.map(() => 99)
+    w.owner.forEach((o, c) => { if (o === 1) w.flags.forEach((f, k) => { gap[k] = Math.min(gap[k], Math.abs((c % W) - f.x) + Math.abs(Math.floor(c / W) - f.y)) }) })
+    const near = gap.map((d, f) => ({ f, d })).filter(({ f, d }) => d > 0 && d <= 6 && w.bodies.every((b, k) => !k || b.wait || flagFor(w, k) !== f || Math.abs(b.x - w.flags[f].x) + Math.abs(b.y - w.flags[f].y) > d))
+    return near.sort((a, b) => burst(w.flags[b.f].ais) ** 2 / (b.d + 4) - burst(w.flags[a.f].ais) ** 2 / (a.d + 4)).slice(0, 1).map(x => x.f)
+  }
+  const play = (s: Style | null, i: number, level: number) => {
     const w = field(pool[i % pool.length], `${i}`, level)
     let cuts = 0
-    while (!w.over) { if (style) w.bodies[0].dir = think(w, 0, style); for (const e of step(w)) if (e.kind === 'cut' && !e.who) cuts++ }
+    while (!w.over) {
+      if (s?.read && w.tick % 3 === 0) w.bodies[0].order = pick(w)
+      if (s) w.bodies[0].dir = think(w, 0, s)
+      for (const e of step(w)) if (e.kind === 'cut' && !e.who) cuts++
+    }
     const all = w.bodies.map((_, k) => share(w, k))
     return { land: all[0], first: all.every((n, k) => !k || n < all[0]), cuts }
   }
-  const styles = { 가만히: null, '조금씩, 조심': { depth: 3, care: 1, hunt: 0 }, '알맞게, 조심': { depth: 7, care: 1, hunt: 0 }, '알맞게, 공격': { depth: 7, care: 1, hunt: 1 }, '크게, 조심': { depth: 14, care: 1, hunt: 0 }, '크게, 막무가내': { depth: 14, care: 0, hunt: 0 } }
-  const table = (level: number) => Object.fromEntries(Object.entries(styles).map(([n, s]) => { const a = Array.from({ length: N }, (_, i) => play(s, i, level)); return [n, { land: Math.round(a.reduce((t, x) => t + x.land, 0) / N / 12.6), first: a.filter(x => x.first).length / N, cuts: a.reduce((t, x) => t + x.cuts, 0) / N }] }))
-  const easy = table(1), hard = table(4), best = (t: typeof easy) => Math.max(...Object.values(t).map(x => x.first))
-  if (import.meta.env.VITE_SHOW) { console.table(easy); console.table(hard) }
-  it('막무가내로 크게 돌면 거의 진다', () => {
-    expect(easy['가만히'].first).toBeLessThan(0.05)
-    expect(easy['크게, 막무가내'].first).toBeLessThan(0.25)
+  const styles: Record<string, Style | null> = { 가만히: null, '크게, 막무가내': { depth: 14, care: 0, hunt: 0 }, '깃발 무시, 조심': { depth: 7, care: 1, hunt: 0 }, '깃발 무시, 공격': { depth: 7, care: 1, hunt: 1 }, '깃발 읽기, 공격': { depth: 7, care: 1, hunt: 1, read: true } }
+  const table = (level: number) => Object.fromEntries(Object.entries(styles).map(([n, s]) => { const a = Array.from({ length: N }, (_, i) => play(s, i, level)); return [n, { land: Math.round(a.reduce((t, x) => t + x.land, 0) / N / 12.6), first: Math.round((a.filter(x => x.first).length / N) * 100), cuts: Math.round((a.reduce((t, x) => t + x.cuts, 0) / N) * 10) / 10 }] }))
+  const easy = table(1), hard = table(4)
+  if (import.meta.env.VITE_SHOW) { console.table(easy); console.table(table(2)); console.table(table(3)); console.table(hard) }
+  it('가만히 있거나 막무가내로 크게 돌면 거의 진다', () => {
+    expect(easy['가만히'].first).toBeLessThan(5)
+    expect(easy['크게, 막무가내'].first).toBeLessThan(25)
     expect(easy['크게, 막무가내'].cuts).toBeGreaterThan(2)
   })
-  it('살피면서 하면 이길 수 있고, 단계가 오르면 더 어렵다', () => {
-    expect(best(easy)).toBeGreaterThan(0.4)
-    expect(best(easy)).toBeLessThan(0.8)
-    expect(best(hard)).toBeLessThan(best(easy))
-    expect(best(hard)).toBeGreaterThan(0.15)
+  it('깃발을 읽는 쪽이 무시하는 쪽보다 넓은 땅을 얻고 더 자주 이긴다', () => {
+    for (const t of [easy, hard]) {
+      expect(t['깃발 읽기, 공격'].land).toBeGreaterThan(t['깃발 무시, 공격'].land)
+      expect(t['깃발 읽기, 공격'].first).toBeGreaterThan(t['깃발 무시, 공격'].first)
+    }
+  })
+  it('잘하면 1단계는 절반 넘게 이기고, 4단계는 더 어렵지만 이길 수 있다', () => {
+    expect(easy['깃발 읽기, 공격'].first).toBeGreaterThan(50)
+    expect(easy['깃발 읽기, 공격'].first).toBeLessThan(85)
+    expect(hard['깃발 읽기, 공격'].first).toBeLessThan(easy['깃발 읽기, 공격'].first)
+    expect(hard['깃발 읽기, 공격'].first).toBeGreaterThan(20)
   })
 })

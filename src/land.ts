@@ -4,15 +4,16 @@ import { seeded, shuffle, type Question } from './rules.ts'
 export const W = 30, H = 42, SPEED = 9, SECONDS = 60, TICKS = SPEED * SECONDS
 const BOTS = 3, FLAGS = 7, START = 2, REST = SPEED * 2
 /** 단계마다 로봇의 버릇: 한 번에 나가는 거리, 위험을 살피는 정도, 남의 선을 노리는 정도와 거리. 이길 때마다 한 단계 오른다. */
-export const LEVELS = [{ depth: 7, care: 0.7, hunt: 0.6, reach: 10 }, { depth: 8, care: 0.85, hunt: 0.8, reach: 13 }, { depth: 9, care: 1, hunt: 1, reach: 17 }, { depth: 10, care: 1, hunt: 1, reach: 24 }]
+export const LEVELS = [{ depth: 6, care: 0.4, hunt: 0.4, reach: 8 }, { depth: 7, care: 0.7, hunt: 0.6, reach: 10 }, { depth: 8, care: 0.85, hunt: 0.8, reach: 14 }, { depth: 10, care: 1, hunt: 1, reach: 22 }]
 
 export type Dir = 'up' | 'down' | 'left' | 'right'
 const MOVE: Record<Dir, [number, number]> = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }
-export type Flag = { name: string; x: number; y: number }
+/** ais는 그 이름을 말한 AI의 수다. */
+export type Flag = { name: string; ais: number; x: number; y: number }
 /** bodies[0]은 고양이다. i번의 땅은 owner에 i + 1로 적는다. chase는 지금 선을 끊으러 쫓는 상대다. ai는 어느 AI인지, order는 그 AI가 말한 순서의 깃발이다. */
 export type Body = { ai: number; x: number; y: number; dir: Dir | null; out: number[]; wait: number; order: number[]; plan: { x: number; y: number }[]; chase: number | null }
 export type Land = { owner: number[]; trail: number[]; bodies: Body[]; flags: Flag[]; tick: number; over: boolean; level: number; random: () => number }
-export type Happen = { kind: 'take'; who: number; gain: number } | { kind: 'cut'; who: number; by: number; lost: number }
+export type Happen = { kind: 'take'; who: number; gain: number; flags: number[] } | { kind: 'cut'; who: number; by: number; lost: number }
 type Style = { depth: number; care: number; hunt: number; reach?: number }
 
 export const at = (x: number, y: number) => y * W + x
@@ -25,17 +26,19 @@ const lists = (q: Question) => (q.said ?? q.answers).map(l => [...new Set(l ?? [
 function top(q: Question) {
   const seen = new Map<string, number>()
   lists(q).flat().forEach(n => seen.set(n, (seen.get(n) ?? 0) + 1))
-  return [...seen].filter(([n]) => n.length <= 8).sort((a, b) => b[1] - a[1]).slice(0, FLAGS).map(([n]) => n)
+  return [...seen].filter(([n]) => n.length <= 8).sort((a, b) => b[1] - a[1]).slice(0, FLAGS)
 }
+/** 깃발을 새로 차지하면 둘레로 이만큼이 함께 내 땅이 된다. 여섯 곳이 모두 말한 이름이 가장 넓다. */
+export const burst = (ais: number) => (ais >= 5 ? 6 : ais >= 3 ? 4 : 2)
 /** 깃발을 많이 말한 AI부터 셋이 나온다. */
-const cast = (q: Question) => { const names = top(q); return lists(q).map((l, ai) => ({ ai, said: l.filter(n => names.includes(n)) })).sort((a, b) => b.said.length - a.said.length || a.ai - b.ai).slice(0, BOTS) }
+const cast = (q: Question) => { const names = top(q).map(([n]) => n); return lists(q).map((l, ai) => ({ ai, said: l.filter(n => names.includes(n)) })).sort((a, b) => b.said.length - a.said.length || a.ai - b.ai).slice(0, BOTS) }
 export const usable = (q: Question) => top(q).length === FLAGS && cast(q).length === BOTS && cast(q).every(c => c.said.length >= 3)
 
 const HOMES = [[15, 35], [15, 6], [5, 18], [24, 18]]
 const SPOTS = [[7, 7], [22, 6], [15, 14], [15, 24], [6, 28], [24, 28], [6, 37], [24, 37]]
 export function field(q: Question, seed: string, level = 1): Land {
-  const random = seeded(seed), spots = shuffle(SPOTS, random), names = top(q)
-  const flags = names.map((name, i) => ({ name, x: spots[i][0], y: spots[i][1] }))
+  const random = seeded(seed), spots = shuffle(SPOTS, random), names = top(q).map(([n]) => n)
+  const flags = top(q).map(([name, ais], i) => ({ name, ais, x: spots[i][0], y: spots[i][1] }))
   const w: Land = { owner: Array(W * H).fill(0), trail: Array(W * H).fill(0), bodies: [], flags, tick: 0, over: false, level: Math.min(LEVELS.length, level), random }
   const who = [{ ai: -1, said: [] as string[] }, ...cast(q)]
   who.forEach(({ ai, said }, i) => { const [x, y] = HOMES[i]; w.bodies.push({ ai, x, y, dir: null, out: [], wait: 0, order: said.map(n => names.indexOf(n)), plan: [], chase: null }); patch(w, i, x, y) })
@@ -48,9 +51,15 @@ export const share = (w: Land, i: number) => w.owner.reduce((n, o) => n + (o ===
 /** 로봇이 다음에 향할 깃발. 이미 가진 것은 건너뛴다. */
 export const flagFor = (w: Land, i: number) => w.bodies[i].order.find(f => w.owner[at(w.flags[f].x, w.flags[f].y)] !== i + 1) ?? null
 
+/** 한 판 뒤에 보여 줄 발견: 겨룬 AI 셋이 가장 먼저 말한 이름과, 가장 많은 AI가 말한 깃발 */
+export function finding(q: Question, w: Land) {
+  const all = lists(q)
+  return { firsts: w.bodies.slice(1).map(b => ({ ai: b.ai, name: all[b.ai][0] })), most: w.flags.reduce((p, f) => (f.ais > p.ais ? f : p)) }
+}
+
 /** 선을 땅으로 바꾸고, 바깥에서 닿지 않는 칸을 모두 채운다. */
 function take(w: Land, i: number) {
-  const me = i + 1, b = w.bodies[i], before = share(w, i)
+  const me = i + 1, b = w.bodies[i], before = share(w, i), had = w.flags.map(f => w.owner[at(f.x, f.y)] === me)
   for (const c of b.out) { w.owner[c] = me; w.trail[c] = 0 }
   b.out = []
   const open = new Uint8Array(W * H), stack: number[] = []
@@ -59,7 +68,9 @@ function take(w: Land, i: number) {
   for (let y = 0; y < H; y++) { visit(0, y); visit(W - 1, y) }
   while (stack.length) { const c = stack.pop()!, x = c % W, y = Math.floor(c / W); visit(x + 1, y); visit(x - 1, y); visit(x, y + 1); visit(x, y - 1) }
   for (let c = 0; c < open.length; c++) if (!open[c]) w.owner[c] = me
-  return share(w, i) - before
+  const flags = w.flags.flatMap((f, k) => (!had[k] && w.owner[at(f.x, f.y)] === me ? [k] : []))
+  for (const k of flags) { const f = w.flags[k], r = burst(f.ais); for (let y = f.y - r; y <= f.y + r; y++) for (let x = f.x - r; x <= f.x + r; x++) if (inside(x, y)) w.owner[at(x, y)] = me }
+  return { gain: share(w, i) - before, flags }
 }
 /** 선이 끊긴다. 그 선과, 끊긴 자리에서 가까운 땅의 절반이 밟은 쪽의 땅이 된다. */
 function fall(w: Land, i: number, by: number, x: number, y: number) {
@@ -93,7 +104,7 @@ export function step(w: Land, bots = true): Happen[] {
     b.x = x; b.y = y
     const c = at(x, y), line = w.trail[c]
     if (line && line !== i + 1) seen.push({ kind: 'cut', who: line - 1, by: i, lost: fall(w, line - 1, i, x, y) })
-    if (w.owner[c] === i + 1) { if (b.out.length) seen.push({ kind: 'take', who: i, gain: take(w, i) }) }
+    if (w.owner[c] === i + 1) { if (b.out.length) seen.push({ kind: 'take', who: i, ...take(w, i) }) }
     else if (w.trail[c] !== i + 1) { w.trail[c] = i + 1; b.out.push(c) }
   }
   if (++w.tick >= TICKS) w.over = true
