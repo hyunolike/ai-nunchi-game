@@ -1,6 +1,6 @@
 import { AIS, BONUS, THEME_ROUNDS, TURNS, aiTotals, aims, busted, colorOf, dailyRounds, ghost, isDud, isLate, nickname, opened, packPicks, play, points, practiceRounds, rank, readChallenge, reward, stop, weekFor, total, twin, type Round, type Turn } from './rules'
 import { keep, keepTheme, load, shift, streak, themes, type Result } from './save'
-import { AI_NAMES, HOME, LATEST, OLD_WEEKS, SPOTS, THEMES, WEEKS, loadWeek, pageOf, type GameSet } from './data'
+import { AI_NAMES, HOME, LATEST, OLD_WEEKS, REAL, SPOTS, THEMES, WEEKS, loadWeek, pageOf, type GameSet } from './data'
 import { bestLine, lesson, profiles, trait } from './insight'
 import { COLOR, MARK, esc, face, lessonText, link, recap, side, weekText } from './recap'
 import { STAGES, catFile, headFile, levelOf, type Mood } from './evolve'
@@ -123,6 +123,23 @@ function party() {
   set = now
   together(app, { set: now, skip: new Set(dailyRounds(pool('drama'), today, now.week, THEME_ROUNDS).map(r => r.question.url ?? '')), muted: () => muted, send, home, star: { box: () => starBox(store), wire: () => wireStar(app, store) } })
 }
+/** 오늘 풀 문제. 답을 미리 알려 주지 않으려고 다른 놀이에서 뺀다. */
+const todays = () => new Set(IDS.flatMap(t => dailyRounds(now.questions.filter(q => q.theme === t), today, now.week, THEME_ROUNDS)).map(r => r.question.url ?? ''))
+/** 공공데이터로 채점하는 놀이로 가는 버튼. 오늘 문제를 빼고 세 판이 안 되면 보이지 않는다. */
+const realButton = (label = '매장 진짜 1위는? <b>로봇보다 먼저 맞히기</b>') => { const soon = todays(); return REAL.filter(u => !soon.has(u)).length < 3 ? '' : `<button id="real" class="when">${label}</button>` }
+function wireReal() {
+  const go = app.querySelector<HTMLButtonElement>('#real')
+  if (go) go.onclick = async () => {
+    wake()
+    go.disabled = true
+    try {
+      const [{ realGame }, { default: records }] = await Promise.all([import('./real-view'), import('./records.json')])
+      if (!go.isConnected) return
+      set = now
+      realGame(app, { set: now, records, skip: todays(), muted: () => muted, home, star: { box: () => starBox(store), wire: () => wireStar(app, store) } })
+    } catch { go.disabled = false; go.textContent = '다시 눌러 주세요'; go.focus() }
+  }
+}
 /** 친구가 푼 문제 그대로 겨룬다. 테마가 없는 예전 도전장은 다섯 판이다. */
 function duel() {
   ;({ day, theme, rival } = invited)
@@ -135,7 +152,7 @@ const EXAMPLE: Record<string, string> = { korea: 'K-pop, K-dramas', japan: 'Anim
 /** 테마 고르기. 오늘 끝낸 테마에는 등수를 찍는다. */
 const picker = (home = false) => {
   const { done } = themes(store, today)
-  return `<div class="themes">${IDS.map((t, i) => `<button data-t="${t}" class="c${i % 4}">${THEMES[t]}<small>${done[t] ? L(`오늘 ${done[t].place}등, 다른 문제로`, `#${done[t].place} today. Play more`, `今日は${done[t].place}位。別の問題へ`) : EXAMPLE[t] ?? ''}</small></button>`).join('')}</div>${home ? '<div class="pair">' : ''}<button id="any" class="line">${L('아무거나 골라 줘', 'Surprise me', 'おまかせ')}</button>${home ? `<button id="how" class="line">${L('게임 방법', 'How to play', 'あそびかた')}</button></div>` : ''}`
+  return `<div class="themes">${IDS.map((t, i) => `<button data-t="${t}" class="c${i % 4}">${THEMES[t]}<small>${done[t] ? L(`오늘 ${done[t].place}등, 다른 문제로`, `#${done[t].place} today. Play more`, `今日は${done[t].place}位。別の問題へ`) : EXAMPLE[t] ?? ''}</small></button>`).join('')}</div>${home ? '<div class="pair">' : ''}<button id="any" class="line">${home && REAL.length ? '아무거나' : L('아무거나 골라 줘', 'Surprise me', 'おまかせ')}</button>${home ? `<button id="how" class="line">${L('게임 방법', 'How to play', 'あそびかた')}</button>${realButton('<b>진짜 1위 맞히기</b>')}</div>` : ''}`
 }
 const guideAgain = () => showGuide(LANG)
 function wire() {
@@ -155,7 +172,7 @@ function home() {
   const from = wanted(), dare = !!friend && invited.rival !== null, any = Object.keys(load(store)).length > 0
   const stuck = book(store), mine = Object.keys(stuck.got).length > 0
   // 오늘 풀 문제의 답을 미리 알려 주지 않는다.
-  const soon = new Set(IDS.flatMap(t => dailyRounds(pool(t), today, now.week, THEME_ROUNDS)).map(r => r.question.url ?? '')), spot = now === LATEST ? pickSpot(SPOTS, new Set(now.questions.map(q => q.url ?? '')), soon) : undefined
+  const soon = todays(), spot = now === LATEST ? pickSpot(SPOTS, new Set(now.questions.map(q => q.url ?? '')), soon) : undefined
   // 언어별 발견은 한국어판에서만 앞세우고, 그 질문이 오늘 문제로 나오는 날에는 이번 주 발견을 보인다.
   const told = LANG === 'ko' && !TONGUES.questions.some(q => soon.has(q.asked.ko.slug))
   app.innerHTML = `<section class="home">
@@ -186,6 +203,7 @@ function home() {
   scrollTo({ top: 0, behavior: 'instant' })
   if (any) countdown()
   if ($('#party')) $('#party').onclick = party
+  wireReal()
   if ($('#start')) $('#start').onclick = () => (dare ? duel() : practice(from!.theme!, from!.url))
   $('#how').onclick = guideAgain
 }
@@ -639,7 +657,7 @@ function result(back?: { i: number; tried: Round[]; label: string }) {
       ${top ? `<p class="best">${L(`최고 기록 ${top}점`, `Best score: ${top}`, `最高記録 ${top}点`)}</p>` : ''}
     </div>
     ${back ? '' : starBox(store)}
-    <section class="again">${goal(stuck)}<h2>${L('한 판 더, 어떤 이야기로?', 'One more? Pick a country', 'もう1回、どのテーマで？')}</h2>${picker()}</section>
+    <section class="again">${goal(stuck)}<h2>${L('한 판 더, 어떤 이야기로?', 'One more? Pick a country', 'もう1回、どのテーマで？')}</h2>${picker()}${realButton()}</section>
     <div class="next"><button id="retry" class="line">${L('같은 문제 다시', 'Same questions again', '同じ問題をもう一度')}</button>${L('<a class="line" href="/weekly/">이번 주 AI 분석</a>', '', '')}</div>
     <details><summary>${L('나온 질문과 AI 답변 원문', 'Questions and original answers', '出た質問とAIの回答の原文')}</summary><ul>${rounds.map(r => `<li><span>${LANG !== 'ko' ? link(pageOf(r.question), esc(r.question.text)) : `<a href="/q/${r.question.url}/">${esc(r.question.text)}</a> ${link(pageOf(r.question), '원문')}`}</span><b>${busted(r) ? L('꽝', 'Dud', 'ハズレ') : L(`${points(r)}점`, `${points(r)}`, `${points(r)}点`)}</b></li>`).join('')}</ul></details>
     <p id="left"></p>
@@ -652,6 +670,7 @@ function result(back?: { i: number; tried: Round[]; label: string }) {
   countdown()
   wireAlbum(app)
   wireStar(app, store)
+  wireReal()
   if (place === 1 && !back) sfx('win', muted)
   // 화면에서 붙는 때에 맞춰 소리를 낸다.
   const shown = $('.result')

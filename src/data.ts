@@ -8,7 +8,7 @@ type Raw = { week: string; names: string[]; questions: { slug: string; theme?: s
 const parse = (r: Raw): GameSet => ({ week: r.week, names: r.names, questions: r.questions.map(q => ({ ...question(q.text, q.answers, q.duds, q.slug), said: q.said, links: q.links, theme: q.theme })) })
 
 // 쓰는 언어의 문제만 받는다. 기다리지 않게 첫 HTML이 미리 부른다(scripts/build-pages.mjs).
-const raw = (LANG === 'en' ? (await import('./data.en.json')).default : LANG === 'ja' ? (await import('./data.ja.json')).default : (await import('./data.json')).default) as unknown as Raw & { weeks: string[]; old: string[]; themes: Record<string, string>; spots: { slug: string; text: string; of: number }[] }
+const raw = (LANG === 'en' ? (await import('./data.en.json')).default : LANG === 'ja' ? (await import('./data.ja.json')).default : (await import('./data.json')).default) as unknown as Raw & { weeks: string[]; old: string[]; themes: Record<string, string>; real?: string[]; spots: { slug: string; text: string; of: number }[] }
 
 /** 테마 문제가 있는 측정 주와, 테마가 없던 때의 도전장에 쓰는 주 */
 export const WEEKS = raw.weeks
@@ -19,6 +19,8 @@ export const THEMES = raw.themes
 export const LATEST = parse(raw)
 export const AI_NAMES = ['Claude', 'Gemini', 'GPT-6', ...t(['구글', '네이버', '브리핑'], ['Google', 'AI Mode', 'Copilot'], ['Google', 'AIモード', 'Yahoo!'])]
 export const SPOTS = raw.spots
+/** 「진짜 1등 찾기」에 낼 수 있는 질문의 주소. 한국어판에만 있다. 기록 자체는 누를 때 받는다. */
+export const REAL = raw.real ?? []
 
 /** 다른 주의 문제를 받는다. 느리거나 비었거나 모양이 다르면 실패로 친다. */
 export async function loadWeek(week: string, old = false): Promise<GameSet> {

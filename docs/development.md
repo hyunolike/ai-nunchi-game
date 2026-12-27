@@ -21,6 +21,7 @@ pnpm e2e      # 빌드한 파일을 Chrome으로 시험 (먼저 pnpm build)
 ```bash
 pnpm collect   # 새로 끝난 주가 있으면 받아서 검사하고 저장 (질문 149개 몫을 쓴다)
 pnpm data      # 게임이 쓸 파일로 옮기기
+pnpm records   # 공공데이터의 매장 수를 다시 받기 (.env의 DATA_GO_KR_KEY가 필요하고, 1년에 한 번이면 된다)
 pnpm world     # 새 영어, 일본어 측정이 있으면 받아 문제 만들기 (이름을 훑어본 뒤 올리기)
 ```
 

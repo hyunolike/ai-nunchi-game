@@ -39,10 +39,11 @@ test('안쪽 링크는 모두 살아 있고, 데이터가 있는 페이지에는
 test('robots.txt와 sitemap이 이어지고, 배포 파일에 키나 원문 저장소가 없다', () => {
   expect(readFileSync('dist/robots.txt', 'utf8')).toContain(`Sitemap: ${SITE}/sitemap.xml`)
   const files = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap(f => (f.isDirectory() ? files(`${dir}/${f.name}`) : [`${dir}/${f.name}`]))
-  const key = existsSync('.env') ? pick(readFileSync('.env', 'utf8'), /GENRANK_API_KEY\s*=\s*"?([^"\s]+)/) : ''
+  // .env의 모든 키를, 주소에 넣을 때 바뀌는 모양까지 본다. 실패해도 키는 출력하지 않는다.
+  const keys = existsSync('.env') ? [...readFileSync('.env', 'utf8').matchAll(/^\w*_KEY\s*=\s*"?([^"\s]+)/gm)].flatMap(m => [m[1], encodeURIComponent(m[1])]) : []
   for (const f of files('dist').filter(f => /\.(html|js|json|css|xml|txt)$/.test(f))) {
     const s = readFileSync(f, 'utf8')
-    expect(/grk_[A-Za-z0-9]{8,}/.test(s) || (key !== '' && s.includes(key)), f).toBe(false)
+    expect(/grk_[A-Za-z0-9]{8,}/.test(s) || keys.some(k => s.includes(k)), f).toBe(false)
     expect(s.includes('response_text'), f).toBe(false)
   }
 })

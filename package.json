@@ -9,6 +9,7 @@
     "test": "vitest run",
     "data": "node scripts/build-data.mjs",
     "world": "node --env-file-if-exists=.env scripts/world.mjs",
+    "records": "node --env-file-if-exists=.env scripts/records.mjs",
     "collect": "node --env-file-if-exists=.env scripts/collect.mjs",
     "e2e": "playwright test"
   },

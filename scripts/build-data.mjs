@@ -1,16 +1,27 @@
-// 가장 최근에 완성된 테마 문제(data/themes)를 게임이 쓰는 src/data.json으로 옮긴다. API를 부르지 않는다.
+// 가장 최근에 완성된 테마 문제(data/themes)를 게임이 쓰는 src/data.json과 src/records.json으로 옮긴다. API를 부르지 않는다.
 // --check 는 파일을 바꾸지 않고 둘이 같은지만 본다.
-import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { realQuestion } from '../src/real.ts'
+import { question } from '../src/rules.ts'
 import { spots } from './facts.mjs'
+import { buildRecords, unknownNames } from './records.mjs'
 
 const list = dir => readdirSync(dir).filter(f => /^\d.*json$/.test(f)).map(f => f.slice(0, 10)).sort()
 // data/games는 테마가 없던 때의 도전장을 여는 데만 쓴다.
 const weeks = list('data/themes'), old = list('data/games')
 const game = JSON.parse(readFileSync(`data/themes/${weeks.at(-1)}.json`, 'utf8'))
-const text = JSON.stringify({ weeks, old, themes: JSON.parse(readFileSync('data/pool.json', 'utf8')).themes, spots: spots(weeks.at(-1)), ...game }) + '\n'
+// 「진짜 1등 찾기」의 채점 기록. 사람이 확인한 연결만 싣고, 이번 주에 낼 수 있는 문제의 주소를 data.json에 함께 적는다.
+const match = JSON.parse(readFileSync('data/records/match.json', 'utf8'))
+const records = buildRecords(match, { ftc: JSON.parse(readFileSync('data/records/ftc.json', 'utf8')) })
+const real = game.questions.filter(q => realQuestion({ ...question(q.text, q.answers, q.duds, q.slug), said: q.said }, records)).map(q => q.slug)
+const outs = { 'src/records.json': JSON.stringify(records) + '\n', 'src/data.json': JSON.stringify({ weeks, old, real, themes: JSON.parse(readFileSync('data/pool.json', 'utf8')).themes, spots: spots(weeks.at(-1)), ...game }) + '\n' }
 if (process.argv.includes('--check')) {
-  if (readFileSync('src/data.json', 'utf8') !== text) { console.error('src/data.json이 최신 문제와 다릅니다. pnpm data를 실행하세요.'); process.exit(1) }
+  for (const [file, text] of Object.entries(outs)) if (!existsSync(file) || readFileSync(file, 'utf8') !== text) { console.error(`${file}이 최신 문제와 다릅니다. pnpm data를 실행하세요.`); process.exit(1) }
 } else {
-  writeFileSync('src/data.json', text)
+  for (const [file, text] of Object.entries(outs)) writeFileSync(file, text)
   console.log(`${game.week} 주: 문제 ${game.questions.length}개, 가지고 있는 주 ${weeks.length}개`)
+  console.log(`진짜 1등 찾기: 낼 수 있는 문제 ${real.length}개`)
+  // 새 이름이 있어도 멈추지 않는다. 그 이름만 빠지고, 문제가 모자라면 버튼이 사라진다.
+  for (const [slug, names] of Object.entries(unknownNames(match, game.questions))) console.warn(`확인하지 않은 이름: ${slug}: ${names.join(', ')}`)
+  if (real.length < 6) console.warn('진짜 1등 찾기의 문제가 모자랍니다. data/records/match.json을 확인하세요.')
 }
