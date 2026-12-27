@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { question, play, stop, type Round } from './rules'
-import { GOALS, IDS, book, collect, earned, hot, next, run } from './stickers'
+import { GOALS, IDS, award, book, collect, earned, hot, next, run } from './stickers'
 
 const box = (start: Record<string, string> = {}) => ({ data: start, getItem(k: string) { return this.data[k] ?? null }, setItem(k: string, v: string) { this.data[k] = v } })
 // 로봇 여섯이 모두 가부터 말한다. 마는 한 명, 바는 두 명만 말했고 꽝은 둘이다.
@@ -48,10 +48,24 @@ it('다음 목표는 쉬운 것부터이고, 다 모으면 없다', () => {
   expect(next({ got: rest, themes: [] })?.id).toBe(GOALS[2].id)
   expect(next({ got: robots, themes: [] })?.id).toBe('robot-3')
   expect(next({ got: all, themes: [] })).toBeNull()
-  expect(new Set(IDS).size).toBe(18)
+  expect(new Set(IDS).size).toBe(24)
 })
 it('망가진 기록이나 막힌 저장소에서도 멈추지 않는다', () => {
   for (const bad of ['{oops', 'null', '[]', '{"got":[],"themes":3}', '{"got":{"paw":1,"없는것":"d"}}']) expect(book(box({ 'ai-nunchi.stickers.v1': bad }))).toEqual({ got: {}, themes: [] })
   const locked = { getItem: () => null, setItem: () => { throw new Error('막힘') } }, r = round(['가'])
   expect(collect(locked, '2026-12-25', 'food', { rounds: [r, r, r], peeked: false, all: 6 }).fresh).toContain('paw')
+})
+it('다른 게임도 끝까지 하면 스티커를 주고, 같은 것을 다시 주지 않는다', () => {
+  const s = box(), one = award(s, '2026-12-27', ['finger']), two = award(s, '2026-12-28', ['finger', 'solo'])
+  expect([one.fresh, two.fresh]).toEqual([['finger'], ['solo']])
+  expect(book(s).got).toEqual({ finger: '2026-12-27', solo: '2026-12-28' })
+  expect(award(s, '2026-12-28', ['없는것']).fresh).toEqual([])
+})
+it('다른 게임의 스티커는 오늘의 문제로는 받지 못한다', () => {
+  const r = round(['나', '다', '라'])
+  expect(earned(game(r, r, r)).filter(id => ['finger', 'solo', 'shop', 'crown', 'soil', 'lord'].includes(id))).toEqual([])
+})
+it('스티커마다 그림이 있다', () => {
+  const files = Object.keys(import.meta.glob('../public/art/st-*.webp'))
+  for (const id of IDS) expect(files).toContain(`../public/art/st-${id}.webp`)
 })

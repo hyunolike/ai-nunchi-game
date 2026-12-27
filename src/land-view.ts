@@ -5,9 +5,9 @@ import { sfx, wake } from './sfx'
 import { offWall, queue, stick } from './steer'
 import { josa } from './words'
 
-type Options = { set: GameSet; skip: Set<string>; muted: () => boolean; home: () => void }
+type Options = { set: GameSet; skip: Set<string>; muted: () => boolean; home: () => void; reward: (won: string[]) => string }
 
-/** 로봇 셋과 하는 60초 땅따먹기. 깃발과 로봇이 향하는 순서는 AI의 답에서 오고, 달리는 방법은 규칙(land.ts)이 정한다. 기록과 스티커는 건드리지 않는다. */
+/** 로봇 셋과 하는 60초 땅따먹기. 깃발과 로봇이 향하는 순서는 AI의 답에서 오고, 달리는 방법은 규칙(land.ts)이 정한다. 하루 기록은 건드리지 않고 스티커만 준다. */
 export function landGame(app: HTMLElement, o: Options) {
   const $ = <T extends HTMLElement>(s: string) => app.querySelector<T>(s)!
   /** 그만두면 화면 전체에 건 입력을 모두 푼다. */
@@ -38,6 +38,9 @@ export function landGame(app: HTMLElement, o: Options) {
   const color = (i: number) => (i ? COLOR[w.bodies[i].ai] : MINE), name = (i: number) => (i ? AI_NAMES[w.bodies[i].ai] : '나')
   const percent = (i: number) => Math.round((share(w, i) / (W * H)) * 100)
 
+  /** 처음 생긴 일만 그때 한 번 말해 준다. */
+  const told = new Set<string>()
+  const tip = (id: string, line: string) => { if (told.has(id)) return; told.add(id); news = { text: line, color: '#fff3cf', life: 2.6 } }
   function text(s: string, x: number, y: number, size: number, fill: string, edge = '') {
     g.font = `700 ${size}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'
     if (edge) { g.lineWidth = 3; g.strokeStyle = edge; g.lineJoin = 'round'; g.strokeText(s, x, y) }
@@ -102,12 +105,12 @@ export function landGame(app: HTMLElement, o: Options) {
       if (d) { const [dx, dy] = MOVE[d], ax = x + dx * 26, ay = y - 6 + dy * 28; g.fillStyle = '#fff'; g.strokeStyle = '#2a1713'; g.lineWidth = 2; g.beginPath(); g.moveTo(ax + dx * 7, ay + dy * 7); g.lineTo(ax - dy * 7, ay + dx * 7); g.lineTo(ax + dy * 7, ay - dx * 7); g.closePath(); g.stroke(); g.fill() }
     })
     if (!started) {
-      g.fillStyle = '#2a1713'; g.fillRect(12, 156, W * C - 24, 152)
-      text(`${level}단계  땅을 제일 넓게!`, W * C / 2, 182, 22, '#ffd84d'); text('선을 그리고 내 땅으로 돌아오면 내 땅', W * C / 2, 212, 14, '#fff3cf'); text('선을 밟히면 땅의 절반을 뺏겨요!', W * C / 2, 230, 14, '#fff3cf'); text('깃발의 숫자는 그 이름을 말한 AI 수', W * C / 2, 252, 14, '#ffd84d'); text('클수록 보너스 땅이 넓어요', W * C / 2, 270, 14, '#ffd84d')
-      text(matchMedia('(pointer: coarse)').matches ? '화면을 밀어서 시작' : '화살표 키를 눌러 시작', W * C / 2, 294, 14, '#fff')
+      g.fillStyle = '#2a1713'; g.fillRect(12, 156, W * C - 24, 88)
+      text(`${level}단계  땅을 제일 넓게!`, W * C / 2, 186, 22, '#ffd84d')
+      text(matchMedia('(pointer: coarse)').matches ? '화면을 밀어서 시작' : '화살표 키를 눌러 시작', W * C / 2, 220, 16, '#fff')
     }
     if (after.length && !calm) { g.globalAlpha = beat * 0.7; g.strokeStyle = '#ff2f2f'; g.lineWidth = 10; g.strokeRect(0, 0, W * C, H * C); g.globalAlpha = 1 }
-    if (news) { g.globalAlpha = Math.min(1, news.life * 2); text(news.text, W * C / 2, 40, 18, news.color, '#2a1713'); g.globalAlpha = 1 }
+    if (news) { g.globalAlpha = Math.min(1, news.life * 2); const { text: line, color: tone } = news; const rows = line.split('\n'); g.font = `700 18px ${FONT}`; const broad = Math.max(...rows.map(x => g.measureText(x).width)) + 20; g.fillStyle = '#2a1713d9'; g.fillRect(W * C / 2 - broad / 2, 26, broad, rows.length * 22 + 6); rows.forEach((x, i) => text(x, W * C / 2, 40 + i * 22, 18, tone, '#2a1713')); g.globalAlpha = 1 }
     if (hold && started) {
       const r = canvas.getBoundingClientRect(), z = Math.min(r.width / (W * C), r.height / (H * C)), px = (v: number, o: number, size: number, full: number) => (v - o - (size - full * z) / 2) / z
       const x = px(hold.at.x, r.x, r.width, W * C), y = px(hold.at.y, r.y, r.height, H * C), [dx, dy] = MOVE[turns.at(-1) ?? w.bodies[0].dir ?? 'up']
@@ -128,7 +131,7 @@ export function landGame(app: HTMLElement, o: Options) {
     // 쉬는 동안 민 방향은 남겨 두었다가 다시 시작할 때 쓴다.
     if (!me.wait) me.dir = turns.shift() ?? offWall(w) ?? me.dir
     for (const e of step(w)) {
-      if (e.kind === 'take' && !e.who) { sfx('solo', o.muted(), Math.min(8, Math.floor(e.gain / 12)), 0.7); if (e.flags.length) { const f = w.flags[e.flags.reduce((p, k) => (w.flags[k].ais > w.flags[p].ais ? k : p))]; news = { text: `${f.name} 깃발! 보너스 땅`, color: '#ffd84d', life: 1.3 } } else if (e.gain >= 30) news = { text: `+${e.gain}칸!`, color: '#ffd84d', life: 1 } }
+      if (e.kind === 'take' && !e.who) { sfx('solo', o.muted(), Math.min(8, Math.floor(e.gain / 12)), 0.7); if (e.flags.length) { const f = w.flags[e.flags.reduce((p, k) => (w.flags[k].ais > w.flags[p].ais ? k : p))]; news = { text: `${f.name} 깃발!\nAI ${f.ais}곳이 말해 보너스 땅`, color: '#ffd84d', life: 1.8 } } else if (e.gain >= 30) news = { text: `+${e.gain}칸!`, color: '#ffd84d', life: 1 } }
       if (e.kind === 'cut' && !e.who) { news = { text: `${name(e.by)}에게 땅 절반을 뺏겼다!`, color: '#ff9a84', life: 1.8 }; shake = 0.6; turns = []; hold = null; held = null; sfx('dud', o.muted()); if (!calm) navigator.vibrate?.(60) }
       if (e.kind === 'cut' && !e.by) { news = { text: `${name(e.who)} 땅 ${e.lost}칸을 빼앗았다!`, color: '#ffd84d', life: 1.5 }; sfx('stick', o.muted(), 4) }
     }
@@ -136,6 +139,8 @@ export function landGame(app: HTMLElement, o: Options) {
     // 새로 쫓기기 시작할 때만 소리로 알린다.
     const many = hunters().length
     if (many > alarm) { sfx('stick', o.muted(), 7, 0.9); if (!calm) navigator.vibrate?.(30) }
+    if (many) tip('hunt', '로봇이 내 선을 노려요!\n밟히면 땅 절반을 뺏겨요')
+    else if (me.out.length >= 3) tip('out', '내 땅으로 돌아오면\n그 안이 모두 내 땅!')
     alarm = many
     rank()
     if (w.over && !ended) { ended = true; setTimeout(finish, 500) }
@@ -172,9 +177,10 @@ export function landGame(app: HTMLElement, o: Options) {
     games++; if (place === 1) { wins++; level = Math.min(LEVELS.length, level + 1) }
     sfx(place === 1 ? 'win' : 'dud', o.muted())
     panel.innerHTML = `<h1 tabindex="-1">${place === 1 ? `${done}단계 승리!` : `${done}단계 ${place}등`}</h1>
-      <ol class="gains">${all.map(x => `<li${x.i ? '' : ' class="mine"'} style="--c:${color(x.i)}">${face(x.i ? w.bodies[x.i].ai : -1)}<span>${esc(name(x.i))}</span><em>${percent(x.i)}%</em></li>`).join('')}</ol>
       <p class="found">${found()}</p>
+      ${o.reward(['soil', ...(place === 1 ? ['lord'] : [])])}
       <button id="again" class="main">${level > done ? `${level}단계 도전` : place === 1 ? '한 판 더' : '다시 도전'}</button><div class="pair"><button id="other" class="line">다른 질문으로</button><button id="home" class="line">처음으로</button></div>
+      <details class="rest"><summary>더 보기</summary><ol class="gains">${all.map(x => `<li${x.i ? '' : ' class="mine"'} style="--c:${color(x.i)}">${face(x.i ? w.bodies[x.i].ai : -1)}<span>${esc(name(x.i))}</span><em>${percent(x.i)}%</em></li>`).join('')}</ol></details>
       <p class="note">${games}판 ${wins}승. 깃발은 “${esc(q.text)}”에 AI가 답한 이름이에요. 로봇은 AI가 말한 순서대로 깃발을 향하고, 달리는 방법은 게임이 정했어요.<br>${weekText(o.set.week)} 답변, 출처: ${link(pageOf(q), 'GenRank.com 원문')}</p>`
     panel.hidden = false
     $('#again').onclick = () => begin(true); $('#other').onclick = () => begin(false); $('#home').onclick = quit

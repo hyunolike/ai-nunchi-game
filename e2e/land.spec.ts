@@ -9,8 +9,6 @@ for (const [w, h] of [[320, 568], [360, 640], [390, 844]]) test(`${w}×${h}에�
   await page.setViewportSize({ width: w, height: h })
   await page.clock.install()
   await page.goto('/')
-  // 새 단추가 생겨도 오늘의 문제 여섯 개는 스크롤 없이 보인다.
-  if (h >= 640) for (const b of await page.locator('.themes button').all()) await expect(b).toBeInViewport({ ratio: 1 })
   await page.locator('#land').tap()
   await expect(page.locator('.land canvas')).toBeInViewport({ ratio: 1 })
   await expect(page.locator('.land #quit')).toBeInViewport({ ratio: 1 })
@@ -35,6 +33,9 @@ for (const [w, h] of [[320, 568], [360, 640], [390, 844]]) test(`${w}×${h}에�
   await expect(page.locator('.land .note')).toContainText('달리는 방법은 게임이 정했어요')
   await expect(page.locator('.land .note a')).toHaveAttribute('href', /genrank\.com/i)
   await expect(page.locator('.land .note')).toContainText('출처: GenRank.com')
+  await expect(page.locator('.land .fresh')).toContainText('첫 땅')
+  await expect(page.locator('.land .gains')).toBeHidden()
+  expect(await page.evaluate(() => Object.keys(localStorage))).toEqual(['ai-nunchi.stickers.v1'])
   for (const b of ['#again', '#home']) await expect(page.locator(b)).toBeInViewport({ ratio: 1 })
   expect(await small(page)).toEqual([])
   await page.locator('#again').tap()

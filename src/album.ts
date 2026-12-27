@@ -45,7 +45,7 @@ export function wireAlbum(root: HTMLElement) {
 }
 export function goal(b: Book) {
   const n = next(b)
-  return n ? `<div class="goal">${sticker(n.id)}<p><small>${t('다음에 노릴 스티커', 'Next sticker', '次にねらうシール')}</small><b>${n.name}</b>${n.how}<em>${growth(b)}</em></p></div>` : `<p class="goal all">${t('스티커 18장을 모두 모았어요!', 'You have all 18 stickers!', 'シール18枚をぜんぶ集めました！')}</p>`
+  return n ? `<div class="goal">${sticker(n.id)}<p><small>${t('다음에 노릴 스티커', 'Next sticker', '次にねらうシール')}</small><b>${n.name}</b>${n.how}<em>${growth(b)}</em></p></div>` : `<p class="goal all">${t(`스티커 ${IDS.length}장을 모두 모았어요!`, `You have all ${IDS.length} stickers!`, `シール${IDS.length}枚をぜんぶ集めました！`)}</p>`
 }
 /** 1등부터 3등까지 서는 시상대 */
 export const podium = (top: { k: number }[], level = 0) => `<div class="podium" aria-hidden="true"><img class="steps" src="${art}podium.webp" alt="">${top.slice(0, 3).map((x, n) => `<img class="p${n + 1}${x.k < 0 ? ' cat' : ''}" src="${art}${x.k < 0 ? catFile(level, 'happy') : `robot-${x.k}${n ? '' : '-up'}.webp`}" alt="">`).join('')}</div>`

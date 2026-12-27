@@ -7,8 +7,10 @@ for (const [w, h] of [[320, 568], [360, 740], [390, 844], [430, 932]]) test(`${w
   await page.setViewportSize({ width: w, height: h })
   await page.goto('/')
   await expect(page.locator('#party')).toBeVisible()
-  await expect(page.locator('.themes button')).toHaveCount(6)
   expect(await over(page), '첫 화면').toBeLessThanOrEqual(0)
+  await page.locator('#quiz').tap()
+  await expect(page.locator('.themes button')).toHaveCount(6)
+  expect(await over(page), '이야기 고르기').toBeLessThanOrEqual(0)
   await page.locator('.themes [data-t=drama]').tap()
   await expect(page.locator('.cards button:enabled')).toHaveCount(8)
   expect(await over(page), '게임판').toBeLessThanOrEqual(0)
@@ -23,6 +25,8 @@ for (const [w, h] of [[320, 568], [360, 740], [390, 844], [430, 932]]) test(`${w
   }
   await expect(page.locator('.result')).toBeVisible()
   expect(await over(page), '결과').toBeLessThanOrEqual(0)
+  await page.locator('.rest > summary').tap()
+  expect(await over(page), '펼친 결과').toBeLessThanOrEqual(0)
   for (const path of ['/q/k-dramas-popular-globally-ko/', '/c/content-film-korean/', '/weekly/', '/questions/']) {
     await page.goto(path)
     await expect(page.locator('h1')).toBeVisible()

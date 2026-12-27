@@ -16,7 +16,7 @@ import { josa } from './words'
 import { album, confetti, count, fresh, goal, podium, wireAlbum, growing } from './album'
 import { sfx, wake } from './sfx'
 import { footer, starBox, wireStar } from './foot'
-import { book, collect, hot } from './stickers'
+import { award, book, collect, hot } from './stickers'
 import type { mount } from './scene'
 
 document.documentElement.lang = LANG
@@ -119,17 +119,23 @@ function arena(): [Round[], Round[] | null] {
   const list = dailyRounds(all.filter(q => q.theme === theme), day, week, THEME_ROUNDS), them = picks && ghost(list, picks)
   return them ? [list, them] : [list.map(r => ({ ...r, bonus: 0 })), null]
 }
-/** 첫 화면에서 고른 인원 */
-let crew = navigator.maxTouchPoints > 1 ? 3 : 1
-/** 휴대폰 하나로 여럿이 한다. 오늘의 드라마 문제는 혼자 할 때를 위해 남겨 둔다. */
-function party(people?: number) {
-  set = now
-  together(app, { set: now, skip: new Set(dailyRounds(pool('drama'), today, now.week, THEME_ROUNDS).map(r => r.question.url ?? '')), muted: () => muted, send, home, star: { box: () => starBox(store), wire: () => wireStar(app, store) } }, people)
+/** 다른 세 게임이 끝났을 때 스티커를 주고, 결과에 넣을 조각을 만든다. 어느 게임을 해도 같은 고양이가 자란다. */
+function prizes(won: string[]) {
+  const before = level(), { book: stuck, fresh: got } = award(store, today, won), grown = levelOf(count(stuck)), name = STAGES[grown].name
+  got.forEach((_, i) => setTimeout(() => sfx('stick', muted, i, 0.6), calm ? 0 : 500 + i * STICK_GAP))
+  return `${fresh(got)}${grown > before ? `<p class="evolve done" role="status"><b>${name}</b>${josa(name, '으로', '로')} 진화했어요!</p>` : ''}${growing(stuck)}`
 }
+/** 휴대폰 하나로 여럿이 한다. 오늘의 드라마 문제는 혼자 할 때를 위해 남겨 둔다. */
+function party() {
+  set = now
+  together(app, { set: now, skip: new Set(dailyRounds(pool('drama'), today, now.week, THEME_ROUNDS).map(r => r.question.url ?? '')), muted: () => muted, send, home, reward: prizes, star: { box: () => starBox(store), wire: () => wireStar(app, store) } })
+}
+/** 첫 화면의 게임 카드. 목표를 한 줄로 말한다. */
+const card = (id: string, picture: string, name: string, goal: string) => `<button id="${id}"><img src="${art}st-${picture}.webp" alt="" width="96" height="96"><span><b>${name}</b><small>${goal}</small></span></button>`
 /** 오늘 풀 문제. 답을 미리 알려 주지 않으려고 다른 놀이에서 뺀다. */
 const todays = () => new Set(IDS.flatMap(t => dailyRounds(now.questions.filter(q => q.theme === t), today, now.week, THEME_ROUNDS)).map(r => r.question.url ?? ''))
 /** 공공데이터로 채점하는 놀이로 가는 버튼. 오늘 문제를 빼고 세 판이 안 되면 보이지 않는다. */
-const realButton = (label = '매장 진짜 1위는? <b>로봇보다 먼저 맞히기</b>') => { const soon = todays(); return REAL.filter(u => !soon.has(u)).length < 3 ? '' : `<button id="real" class="when">${label}</button>` }
+const realButton = () => { const soon = todays(); return REAL.filter(u => !soon.has(u)).length < 3 ? '' : card('real', 'shop', '진짜 1위 맞히기', '매장이 가장 많은 곳을 맞혀요') }
 function wireReal() {
   const go = app.querySelector<HTMLButtonElement>('#real')
   if (go) go.onclick = async () => {
@@ -139,12 +145,12 @@ function wireReal() {
       const [{ realGame }, { default: records }] = await Promise.all([import('./real-view'), import('./records.json')])
       if (!go.isConnected) return
       set = now
-      realGame(app, { set: now, records, skip: todays(), muted: () => muted, home, star: { box: () => starBox(store), wire: () => wireStar(app, store) } })
+      realGame(app, { set: now, records, skip: todays(), muted: () => muted, home, reward: prizes, star: { box: () => starBox(store), wire: () => wireStar(app, store) } })
     } catch { go.disabled = false; go.textContent = '다시 눌러 주세요'; go.focus() }
   }
 }
 /** 로봇 셋과 하는 땅따먹기로 가는 버튼. 깃발의 이름이 답을 알려 주므로 오늘 문제는 뺀다. */
-const landButton = () => { const soon = todays(); return LANG !== 'ko' || now.questions.filter(q => usable(q) && !soon.has(q.url ?? '')).length < 3 ? '' : '<button id="land"><b>AI와 땅따먹기</b> <small>60초 한 판</small></button>' }
+const landButton = () => { const soon = todays(); return LANG !== 'ko' || now.questions.filter(q => usable(q) && !soon.has(q.url ?? '')).length < 3 ? '' : card('land', 'soil', 'AI와 땅따먹기', '60초 동안 땅을 제일 넓게 차지해요') }
 function wireLand() {
   const go = app.querySelector<HTMLButtonElement>('#land')
   if (go) go.onclick = async () => {
@@ -154,7 +160,7 @@ function wireLand() {
       const { landGame } = await import('./land-view')
       if (!go.isConnected) return
       set = now
-      landGame(app, { set: now, skip: todays(), muted: () => muted, home })
+      landGame(app, { set: now, skip: todays(), muted: () => muted, home, reward: prizes })
     } catch { go.disabled = false; go.textContent = '다시 눌러 주세요'; go.focus() }
   }
 }
@@ -168,15 +174,16 @@ function duel() {
 
 const EXAMPLE: Record<string, string> = { korea: 'K-pop, K-dramas', japan: 'Anime, manga', usa: 'Movies, sitcoms', latin: 'Music, telenovelas', food: '치킨, 떡볶이, 커피', drama: '사극, 로코, 천만 영화', variety: '연애, 여행, 추리', travel: '첫 해외여행, 야경', apps: 'OTT, 음악, 쇼핑', play: '웹툰, 만화, PC방', ...L<Record<string, string>>({}, {}, { drama: '韓ドラ、邦画、名作', anime: '漫画、ゲームも', music: 'K-POP、J-POP', food: 'グミ、アイス、パン', travel: '島、世界遺産', shop: '100均、配信アプリ' }) }
 /** 테마 고르기. 오늘 끝낸 테마에는 등수를 찍는다. */
-const picker = (home = false, front = false) => {
+const picker = () => {
   const { done } = themes(store, today)
-  return `<div class="themes${front ? ' trio' : ''}">${IDS.map((t, i) => `<button data-t="${t}" class="c${i % 4}">${THEMES[t]}<small>${front && !done[t] ? '' : done[t] ? L(`오늘 ${done[t].place}등, 다른 문제로`, `#${done[t].place} today. Play more`, `今日は${done[t].place}位。別の問題へ`) : EXAMPLE[t] ?? ''}</small></button>`).join('')}</div>${home ? '<div class="pair">' : ''}<button id="any" class="line">${home && REAL.length ? '아무거나' : L('아무거나 골라 줘', 'Surprise me', 'おまかせ')}</button>${home ? `<button id="how" class="line">${L('게임 방법', 'How to play', 'あそびかた')}</button>${realButton('<b>진짜 1위 맞히기</b>')}</div>` : ''}`
+  return `<div class="themes">${IDS.map((t, i) => `<button data-t="${t}" class="c${i % 4}">${THEMES[t]}<small>${done[t] ? L(`오늘 ${done[t].place}등, 다른 문제로`, `#${done[t].place} today. Play more`, `今日は${done[t].place}位。別の問題へ`) : EXAMPLE[t] ?? ''}</small></button>`).join('')}</div><div class="pair"><button id="any" class="line">${L('아무거나', 'Surprise me', 'おまかせ')}</button><button id="how" class="line">${L('게임 방법', 'How to play', 'あそびかた')}</button></div>`
 }
 const guideAgain = () => showGuide(LANG)
 function wire() {
   app.querySelectorAll<HTMLElement>('.themes button').forEach(b => { b.onclick = () => choose(b.dataset.t!) })
   const { done } = themes(store, today), left = IDS.filter(t => !done[t]), from = left.length ? left : IDS
   $('#any').onclick = () => choose(from[Math.floor(Math.random() * from.length)])
+  $('#how').onclick = guideAgain
 }
 
 /** 분석 페이지에서 고른 질문으로 들어왔는지 본다. */
@@ -193,7 +200,8 @@ function home() {
   const soon = todays(), spot = now === LATEST ? pickSpot(SPOTS, new Set(now.questions.map(q => q.url ?? '')), soon) : undefined
   // 한국 영화의 빈칸은 한국어판에서만 앞세우고, 그 질문이 오늘 문제로 나오는 날에는 이번 주 발견을 보인다.
   const told = LANG === 'ko' && !soon.has(FILMS.slug)
-  const front = LANG === 'ko' && !dare && !from
+  // 도전장이나 질문을 보고 온 사람에게는 오늘의 문제를 바로 보인다.
+  const front = LANG === 'ko' && invited.rival === null && !invited.broken && !from
   app.innerHTML = `<section class="home">
     ${others('class="lang" ').join('').replace('English<', `English${HINTS.en}<`).replace('日本語<', `日本語${HINTS.ja}<`)}
     <div class="crew">${[0, 1, 2].map(face).join('')}${cat('bored')}${[3, 4, 5].map(face).join('')}</div>
@@ -202,34 +210,41 @@ function home() {
       ${trouble ? `<p class="trouble" role="status">${trouble}</p>` : ''}
       ${dare ? `<p class="rival">${L(`친구가 ${invited.theme ? `「${THEMES[invited.theme]}」에서 ` : ''}${dareScore()}점을 냈어요!`, `Your friend scored ${dareScore()}${invited.theme ? ` in ${THEMES[invited.theme]}` : ''}!`, `友だちが${invited.theme ? `「${THEMES[invited.theme]}」で` : ''}${dareScore()}点を出しました！`)}</p><button id="start" class="main">${L('도전 받기', 'Accept the challenge', '挑戦を受ける')}</button>`
         : from ? `<p class="lead">${L(`「${esc(from.text)}」<br>AI들은 뭐라고 답했을까요?`, `“${esc(from.text)}”<br>What did the AIs say?`, `「${esc(from.text)}」<br>AIは何と答えた？`)}</p><button id="start" class="main">${L('이 질문으로 시작', 'Start with this question', 'この質問で始める')}</button>`
-        : L(`<p class="when">뭐 볼지 모를 금요일 밤, <b>폰 하나로 한 판</b></p><p class="lead">AI 추천작이 지나갈 때 <b>손을 떼요.</b><br>로봇과 안 겹치면 <b>점수 두 배!</b></p><div class="many" role="group" aria-label="몇 명이서 해요?">${[1, 2, 3, 4].map(n => `<button data-n="${n}" aria-pressed="${n === crew}">${n}명</button>`).join('')}</div><div class="go"><button id="party" class="main">${navigator.maxTouchPoints > 1 ? '손가락 올리고 시작' : '바로 시작'}</button>${landButton()}</div>`, '<p class="lead">Guess <b>what AIs said</b><br>about K-pop, anime and more.<br>Dodge robots, <b>score double!</b></p>', '<p class="lead">AIが<b>何と答えたか</b>を当てるゲーム。<br>ロボットとかぶらなければ<b>2倍！</b></p>')}
-      <h2 class="ask">${dare || from ? L('다른 이야기로 하기', 'Or pick a country', '別のテーマで遊ぶ') : L('혼자 푸는 오늘의 문제', 'Today’s quiz: where to?', '今日の問題、どれで遊ぶ？')}</h2>
-      ${picker(true, front)}
-      ${any ? growing(stuck) + attendance() : ''}
+        : front ? `<p class="lead">AI 6곳이 <b>진짜로 한 답</b>으로 놀아요</p><div class="games">${card('party', 'finger', '손가락 눈치게임', '작품이 지나갈 때 손을 떼요.<br>로봇과 안 겹치면 <em>두 배!</em>')}${card('quiz', 'star', '오늘의 문제', '로봇 여섯보다 높은 점수를 내요')}${landButton()}${realButton()}</div>`
+        : L('', '<p class="lead">Guess <b>what AIs said</b><br>about K-pop, anime and more.<br>Dodge robots, <b>score double!</b></p>', '<p class="lead">AIが<b>何と答えたか</b>を当てるゲーム。<br>ロボットとかぶらなければ<b>2倍！</b></p>')}
+      ${front ? growing(stuck) : `<h2 class="ask">${dare || from ? L('다른 이야기로 하기', 'Or pick a country', '別のテーマで遊ぶ') : L('혼자 푸는 오늘의 문제', 'Today’s quiz: where to?', '今日の問題、どれで遊ぶ？')}</h2>${picker()}${any ? growing(stuck) + attendance() : ''}`}
       ${mine ? album(stuck) : ''}
     </div>
     ${told ? gapBox(FILMS) : ''}
     ${!told && spot ? spotBox(spot, now.week, LANG) : ''}
-    ${any ? '' : growing(stuck)}
-    ${LANG === 'ko' && !dare && !from ? sampleBox(now.questions, now.week, AI_NAMES, soon) : ''}
+    ${any || front ? '' : growing(stuck)}
+    ${front ? sampleBox(now.questions, now.week, AI_NAMES, soon) : ''}
     ${told && spot ? spotBox(spot, now.week, LANG) : ''}
     ${ABROAD}
     ${any ? '<p id="left"></p>' : ''}
     ${L('', `<p class="nunchi"><b>Nunchi</b> (noon-chee) is Korean for reading the room.<br>${now.questions.length} questions asked in English, not a translation.</p>`, `<p class="nunchi"><b>ヌンチ</b>は韓国語で「空気を読む力」のこと。<br>翻訳ではなく、日本語で聞いた${now.questions.length}問です。</p>`)}
   </section>${foot()}`
-  wire()
   wireAlbum(app)
   scrollTo({ top: 0, behavior: 'instant' })
   if (any) countdown()
-  if (front) {
-    const many = app.querySelectorAll<HTMLElement>('.many button')
-    many.forEach(b => { b.onclick = () => { crew = Number(b.dataset.n); many.forEach(x => x.setAttribute('aria-pressed', `${x === b}`)) } })
-    $('#party').onclick = () => party(crew)
-  }
+  if (front) { $('#party').onclick = () => { wake(); party() }; $('#quiz').onclick = quiz }
+  else wire()
   wireReal()
   wireLand()
   if ($('#start')) $('#start').onclick = () => (dare ? duel() : practice(from!.theme!, from!.url))
-  $('#how').onclick = guideAgain
+}
+/** 오늘의 문제에서 이야기를 고르는 화면. 한국어판의 첫 화면에서 들어온다. */
+function quiz() {
+  const any = Object.keys(load(store)).length > 0
+  app.innerHTML = `<section class="home quiz"><div class="crew">${[0, 1, 2].map(face).join('')}${cat('bored')}${[3, 4, 5].map(face).join('')}</div>
+    <div class="sheet"><h1 tabindex="-1">오늘의 문제</h1><p class="lead">AI가 말했을 이름을 골라요.<br>로봇과 안 겹치면 <b>두 배!</b></p>
+      <h2 class="ask">어떤 이야기로 할까요?</h2>${picker()}${any ? attendance() : ''}<button id="back" class="line">처음으로</button></div>
+    ${any ? '<p id="left"></p>' : ''}</section>${foot()}`
+  wire()
+  scrollTo({ top: 0, behavior: 'instant' })
+  $('h1').focus({ preventScroll: true })
+  if (any) countdown()
+  $('#back').onclick = home
 }
 
 async function begin(list: Round[], them: Round[] | null = null, repeat = false, what: Redo | null = null) {
@@ -655,6 +670,11 @@ function result(back?: { i: number; tried: Round[]; label: string }) {
   const { done } = themes(store, today), after = [...IDS.filter(t => !done[t]), ...IDS].find(t => t !== theme)!
   const gift = prize(rounds), step = gift && nextStep(theme, gift.name)
   const lost = rounds.indexOf(worst.r), better = worst.x!.missed > 0
+  /** 가장 아까운 순간. 다르게 골라 보고 돌아왔을 때는 이것이 맨 앞에 온다. */
+  const miss = `<section class="missed"><h2>${L('가장 아까운 순간', 'The one that got away', 'いちばん惜しかった回')}</h2>
+        <p><small>${esc(worst.r.question.text)}</small>${lessonText(worst.r)}</p>
+        ${back ? whatIf(rounds, back.tried, back.i) : ''}
+        <p class="note">${L(`답을 다 알았다면 ${most}점까지 낼 수 있었어요.`, `A perfect game was worth ${most}.`, `答えをぜんぶ知っていれば、${most}点まで取れました。`)}</p></section>`
   stage?.game.destroy(true)
   stage = undefined
   app.innerHTML = `<section class="result${place <= 3 ? ' top' : ''}">
@@ -666,24 +686,23 @@ function result(back?: { i: number; tried: Round[]; label: string }) {
       <p class="score">${L(`${place}<small>등</small>`, `<small>#</small>${place}`, `${place}<small>位</small>`)}</p>
       <h1>${mine.name}</h1>
       ${versus ? `<p class="rival">${versus}</p>` : ''}
-      ${gift ? `<section class="gift"><h2>${L('오늘은 이거 어때요?', 'How about this one?', '今日はこれにする？')}</h2><b>${esc(gift.name)}</b><p>${gift.alone ? L(`AI ${gift.stars}곳이 말했고, 나만 골랐어요`, `${many(gift.stars, 'AI')} said it, and only you picked it`, `AI${gift.stars}つが挙げて、選んだのは自分だけ`) : L(`AI ${gift.stars}곳이 말했는데 놓친 이름이에요`, `${many(gift.stars, 'AI')} said it, but you missed it`, `AI${gift.stars}つが挙げたのに、見逃した名前`)}</p><div>${link(step!.url, step!.label)}<button id="ask">${L('친구에게 묻기', 'Ask a friend', '友だちに聞く')}</button></div><p id="asked" role="status"></p></section>` : ''}
+      ${back || !gift ? miss : `<section class="gift"><h2>${L('오늘은 이거 어때요?', 'How about this one?', '今日はこれにする？')}</h2><b>${esc(gift.name)}</b><p>${gift.alone ? L(`AI ${gift.stars}곳이 말했고, 나만 골랐어요`, `${many(gift.stars, 'AI')} said it, and only you picked it`, `AI${gift.stars}つが挙げて、選んだのは自分だけ`) : L(`AI ${gift.stars}곳이 말했는데 놓친 이름이에요`, `${many(gift.stars, 'AI')} said it, but you missed it`, `AI${gift.stars}つが挙げたのに、見逃した名前`)}</p><div>${link(step!.url, step!.label)}<button id="ask">${L('친구에게 묻기', 'Ask a friend', '友だちに聞く')}</button></div><p id="asked" role="status"></p></section>`}
       ${official ? '<button id="share" class="main">' + L('친구에게 도전장 보내기', 'Challenge a friend', '友だちに挑戦状を送る') + '</button><p id="told" role="status"></p>' : ''}
       ${fresh(got)}
-      <details class="ranks"><summary>${L('전체 순위 보기', 'Full ranking', '全体の順位を見る')}</summary><ol class="table">${table.map((t, n) => `<li style="--p:${n + 1}"${t.k < 0 ? ' class="me"' : ''}>${t.k < 0 ? `<img class="head" src="${art}${headFile(before)}" alt="${L('나', 'Me', 'わたし')}">` : face(t.k)}<span>${esc(t.name)}</span><b>${L(`${t.score}점`, `${t.score}`, `${t.score}点`)}</b></li>`).join('')}</ol></details>
-      ${theirs ? `<section class="duels"><h2>${L('친구와 나란히', 'Side by side', '友だちとくらべる')}</h2>${rounds.map((r, i) => `<p>${esc(r.question.text)}</p><div class="duel">${side(L('나', 'You', 'わたし'), r, points(r) >= points(theirs![i]))}${side(L('친구', 'Friend', '友だち'), theirs![i], points(theirs![i]) >= points(r))}</div>`).join('')}</section>` : ''}
-      <section class="missed"><h2>${L('가장 아까운 순간', 'The one that got away', 'いちばん惜しかった回')}</h2>
-        <p><small>${esc(worst.r.question.text)}</small>${lessonText(worst.r)}</p>
-        ${back ? whatIf(rounds, back.tried, back.i) : ''}
-        <p class="note">${L(`답을 다 알았다면 ${most}점까지 낼 수 있었어요.`, `A perfect game was worth ${most}.`, `答えをぜんぶ知っていれば、${most}点まで取れました。`)}</p></section>
-      ${mate(table.find(t => t.k >= 0)!.k)}
-      ${album(stuck)}
-      ${attendance()}
-      ${top ? `<p class="best">${L(`최고 기록 ${top}점`, `Best score: ${top}`, `最高記録 ${top}点`)}</p>` : ''}
+      <details class="rest"${theirs ? ' open' : ''}><summary>${L('더 보기', 'More', 'もっと見る')}</summary>
+        ${theirs ? `<section class="duels"><h2>${L('친구와 나란히', 'Side by side', '友だちとくらべる')}</h2>${rounds.map((r, i) => `<p>${esc(r.question.text)}</p><div class="duel">${side(L('나', 'You', 'わたし'), r, points(r) >= points(theirs![i]))}${side(L('친구', 'Friend', '友だち'), theirs![i], points(theirs![i]) >= points(r))}</div>`).join('')}</section>` : ''}
+        <ol class="table">${table.map((t, n) => `<li style="--p:${n + 1}"${t.k < 0 ? ' class="me"' : ''}>${t.k < 0 ? `<img class="head" src="${art}${headFile(before)}" alt="${L('나', 'Me', 'わたし')}">` : face(t.k)}<span>${esc(t.name)}</span><b>${L(`${t.score}점`, `${t.score}`, `${t.score}点`)}</b></li>`).join('')}</ol>
+        ${back || !gift ? '' : miss}
+        ${mate(table.find(t => t.k >= 0)!.k)}
+        ${goal(stuck)}
+        ${album(stuck)}
+        ${attendance()}
+        ${top ? `<p class="best">${L(`최고 기록 ${top}점`, `Best score: ${top}`, `最高記録 ${top}点`)}</p>` : ''}
+        <div class="next"><button id="retry" class="line">${L('같은 문제 다시', 'Same questions again', '同じ問題をもう一度')}</button>${L('<a class="line" href="/weekly/">이번 주 AI 분석</a>', '', '')}</div>
+        <details><summary>${L('나온 질문과 AI 답변 원문', 'Questions and original answers', '出た質問とAIの回答の原文')}</summary><ul>${rounds.map(r => `<li><span>${LANG !== 'ko' ? link(pageOf(r.question), esc(r.question.text)) : `<a href="/q/${r.question.url}/">${esc(r.question.text)}</a> ${link(pageOf(r.question), '원문')}`}</span><b>${busted(r) ? L('꽝', 'Dud', 'ハズレ') : L(`${points(r)}점`, `${points(r)}`, `${points(r)}点`)}</b></li>`).join('')}</ul></details>
+      </details>
     </div>
     ${back ? '' : starBox(store)}
-    <section class="again">${goal(stuck)}<h2>${L('한 판 더, 어떤 이야기로?', 'One more? Pick a country', 'もう1回、どのテーマで？')}</h2>${picker()}${realButton()}${landButton()}</section>
-    <div class="next"><button id="retry" class="line">${L('같은 문제 다시', 'Same questions again', '同じ問題をもう一度')}</button>${L('<a class="line" href="/weekly/">이번 주 AI 분석</a>', '', '')}</div>
-    <details><summary>${L('나온 질문과 AI 답변 원문', 'Questions and original answers', '出た質問とAIの回答の原文')}</summary><ul>${rounds.map(r => `<li><span>${LANG !== 'ko' ? link(pageOf(r.question), esc(r.question.text)) : `<a href="/q/${r.question.url}/">${esc(r.question.text)}</a> ${link(pageOf(r.question), '원문')}`}</span><b>${busted(r) ? L('꽝', 'Dud', 'ハズレ') : L(`${points(r)}점`, `${points(r)}`, `${points(r)}点`)}</b></li>`).join('')}</ul></details>
     <p id="left"></p>
     <button id="again" class="line">${L('처음으로', 'Home', '最初に戻る')}</button>
     <div class="todo">${better ? `<button id="redo" class="main">${back ? L('또 골라 보기', 'Try again', 'また選び直す') : L(`놓친 ${worst.x!.missed}점 되찾기`, `Win back ${worst.x!.missed}`, `${worst.x!.missed}点を取り返す`)}</button>` : ''}<button id="more" class="main">${L(`${THEMES[after]} 한 판`, `Play ${THEMES[after]}`, `${THEMES[after]}へ`)}</button></div>
@@ -694,8 +713,6 @@ function result(back?: { i: number; tried: Round[]; label: string }) {
   countdown()
   wireAlbum(app)
   wireStar(app, store)
-  wireReal()
-  wireLand()
   if (place === 1 && !back) sfx('win', muted)
   // 화면에서 붙는 때에 맞춰 소리를 낸다.
   const shown = $('.result')
@@ -724,9 +741,8 @@ function result(back?: { i: number; tried: Round[]; label: string }) {
   $('#more').onclick = () => choose(after)
   // 다른 판은 그대로 두고 아까운 판만 비워서 다시 고른다.
   if (better) $('#redo').onclick = () => void begin(rounds.map((r, i) => (i === lost ? fromTop[i] : r)), null, true, { i: lost, was: rounds, them, again, label })
-  wire()
   if (official) share(mine, day, picks)
-  if (gift) $('#ask').onclick = () => void send($('#asked'), L(`「${gift.round.question.text}」\nAI ${gift.stars}곳이 말한 「${gift.name}」 어때?`, `${gift.round.question.text}\n${many(gift.stars, 'AI')} said “${gift.name}”. What do you think?`, `「${gift.round.question.text}」\nAI${gift.stars}つが挙げた「${gift.name}」、どう？`), `${location.origin}${location.pathname}`)
+  if (gift && !back) $('#ask').onclick = () => void send($('#asked'), L(`「${gift.round.question.text}」\nAI ${gift.stars}곳이 말한 「${gift.name}」 어때?`, `${gift.round.question.text}\n${many(gift.stars, 'AI')} said “${gift.name}”. What do you think?`, `「${gift.round.question.text}」\nAI${gift.stars}つが挙げた「${gift.name}」、どう？`), `${location.origin}${location.pathname}`)
 }
 
 function share(mine: Result, date: string, picks: string) {

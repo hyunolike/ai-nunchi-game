@@ -16,10 +16,8 @@ for (const [w, h] of [[320, 568], [360, 640], [390, 844]]) test(`${w}×${h}에�
   const errors = problems(page)
   await page.setViewportSize({ width: w, height: h })
   await page.goto('/')
-  // 새 버튼이 생겨도 테마 여섯 개는 스크롤 없이 보인다.
-  if (h >= 640) for (const b of await page.locator('.themes button').all()) await expect(b).toBeInViewport({ ratio: 1 })
+  await expect(page.locator('#real')).toBeInViewport({ ratio: h >= 640 ? 1 : 0.1 })
   expect(await small(page)).toEqual([])
-  if (w >= 360) expect((await page.locator('#real').boundingBox())!.height).toBeLessThanOrEqual(46)
   await page.locator('#real').tap()
   let sum = 0
   for (let n = 1; n <= 3; n++) {
@@ -65,17 +63,20 @@ for (const [w, h] of [[320, 568], [360, 640], [390, 844]]) test(`${w}×${h}에�
   }
   await expect(page.locator('.versus')).toHaveText(/^로봇 여섯과 겨뤄 [1-7]등$/)
   await expect(page.locator('h1')).toHaveText(`${sum}점`)
+  await expect(page.locator('.gains')).toBeHidden()
+  await page.locator('.rest summary').tap()
   await expect(page.locator('.gains li')).toHaveCount(7)
   await expect(page.locator('.gift a')).toHaveAttribute('href', /google\.com\/maps/)
   expect(await claims(page)).toBeNull()
   expect(await over(page)).toBeLessThanOrEqual(0)
   expect(await small(page)).toEqual([])
-  // 혼자 하는 기록과 스티커에는 아무것도 남지 않는다.
-  expect(await page.evaluate(() => Object.keys(localStorage))).toEqual([])
+  // 스티커만 남고 하루 기록은 그대로다.
+  await expect(page.locator('.fresh')).toContainText('가게 탐방')
+  expect(await page.evaluate(() => Object.keys(localStorage))).toEqual(['ai-nunchi.stickers.v1'])
   await page.locator('#more').tap()
   await expect(page.locator('.versus')).toContainText('1 / 3판')
   await page.locator('#quit').tap()
-  await expect(page.locator('.themes button')).toHaveCount(6)
+  await expect(page.locator('.games button')).toHaveCount(4)
   expect(errors).toEqual([])
 })
 test('키보드만으로 고르고 다음 판으로 간다', async ({ browser }) => {
@@ -102,15 +103,16 @@ test('기록은 누른 뒤에 받고, 받지 못하면 알려 주며 다시 누�
   await page.locator('#real').tap()
   await expect(page.locator('#real')).toContainText('다시')
   await expect(page.locator('#real')).toBeEnabled()
-  await expect(page.locator('.themes button')).toHaveCount(6)
+  await expect(page.locator('.games button')).toHaveCount(4)
 })
-test('결과 화면에서도 갈 수 있고, 다른 언어판에는 없다', async ({ page }) => {
+test('오늘의 문제를 끝낸 뒤 처음으로 돌아가서도 하고, 다른 언어판에는 없다', async ({ page }) => {
   for (const u of ['/en/', '/ja/']) {
     await page.goto(u)
     await expect(page.locator('.themes button').first()).toBeVisible()
     await expect(page.locator('#real')).toHaveCount(0)
   }
   await page.goto('/')
+  await page.locator('#quiz').tap()
   await page.locator('.themes [data-t=food]').tap()
   const act = page.locator('#act')
   for (let n = 0; n < 3; n++) {
@@ -120,6 +122,7 @@ test('결과 화면에서도 갈 수 있고, 다른 언어판에는 없다', asy
     if (/멈추기/.test((await act.textContent())!)) { await act.tap(); await expect(act).toHaveText(/다음 판|결과 보기/, { timeout: 15_000 }) }
     await act.tap()
   }
-  await page.locator('.result #real').tap()
+  await page.locator('#again').tap()
+  await page.locator('#real').tap()
   await expect(page.locator('h1')).toHaveText('이 여섯 곳 중 매장이 가장 많은 곳은?')
 })

@@ -63,9 +63,9 @@ def smoke(w=60, h=50):
     hi = np.zeros_like(a); hi[:, :] = nd.shift(inner, (-3, -2), order=0) & inner; o[hi] = (190, 214, 222, 255); return Image.fromarray(o, 'RGBA')
 save(smoke(), 'smoke')
 
-def snap(im, tall, colors=40):
+def snap(im, tall, colors=40, pink=22):
     """그림의 칸 크기를 맞춰 진짜 픽셀로 옮긴다. 칸마다 가장 많은 색 하나만 남긴다."""
-    a = np.asarray(im.convert('RGB')).astype(int); mag = np.minimum(a[..., 0], a[..., 2]) - a[..., 1] > 22
+    a = np.asarray(im.convert('RGB')).astype(int); mag = np.minimum(a[..., 0], a[..., 2]) - a[..., 1] > pink
     ys, xs = np.where(~mag); a, mag = a[ys.min():ys.max() + 1, xs.min():xs.max() + 1], mag[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
     H, W = mag.shape; q = Image.fromarray(a.astype('uint8')).quantize(colors, dither=0); pal = np.array(q.getpalette()[:colors * 3]).reshape(-1, 3); idx = np.asarray(q)
     # 그림의 칸이 고르지 않아, 색이 바뀌는 자리에 가깝게 줄마다 칸의 경계를 맞춘다.
@@ -163,10 +163,12 @@ def sticker(im, size=58):
     o.paste(im, ((size - im.width) // 2, (size - im.height) // 2)); a = np.asarray(o).copy(); m = a[..., 3] > 0
     solid = nd.binary_fill_holes(nd.binary_dilation(m, nd.generate_binary_structure(2, 1), iterations=2)); a[solid & ~m] = (255, 248, 226, 255); return Image.fromarray(a, 'RGBA')
 
-sheet = Image.open(SRC / 'stickers.png').convert('RGB'); w, h = sheet.width / 4, sheet.height / 3
-for i, name in enumerate(['paw', 'hug', 'star', 'clover', 'umbrella', 'flame', 'trophy', 'blindfold', 'rocket', 'suitcase', 'coins', 'ticket']):
-    cell = sheet.crop((round(i % 4 * w), round(i // 4 * h), round((i % 4 + 1) * w), round((i // 4 + 1) * h))); a = np.asarray(cell).astype(int); ys = np.where((np.minimum(a[..., 0], a[..., 2]) - a[..., 1] <= 22).any(1))[0]
-    save(sticker(snap(cell, round((ys.max() - ys.min() + 1) / 5.6))), f'st-{name}')
+# 둘째 시트에는 보라색 땅이 있어, 배경인 자홍색을 더 좁게 본다.
+for file, cols, rows, pink, names in (('stickers', 4, 3, 22, ['paw', 'hug', 'star', 'clover', 'umbrella', 'flame', 'trophy', 'blindfold', 'rocket', 'suitcase', 'coins', 'ticket']), ('stickers-2', 3, 2, 170, ['finger', 'solo', 'shop', 'crown', 'soil', 'lord'])):
+    sheet = Image.open(SRC / f'{file}.png').convert('RGB'); w, h = sheet.width / cols, sheet.height / rows
+    for i, name in enumerate(names):
+        cell = sheet.crop((round(i % cols * w), round(i // cols * h), round((i % cols + 1) * w), round((i // cols + 1) * h))); a = np.asarray(cell).astype(int); ys = np.where((np.minimum(a[..., 0], a[..., 2]) - a[..., 1] <= pink).any(1))[0]
+        save(sticker(snap(cell, round((ys.max() - ys.min() + 1) / 5.6), pink=pink)), f'st-{name}')
 for k in range(6): save(sticker(got[f'robot-{k}']), f'st-robot-{k}')
 
 def podium():

@@ -8,7 +8,7 @@ test('게임 파일을 한 번 받지 못해도 저절로 다시 불러와 켜�
   await page.route(GAME, r => (failed++ ? r.continue() : r.abort()))
   const n = visits(page, '/')
   await page.goto('/')
-  await expect(page.locator('.themes button')).toHaveCount(6)
+  await expect(page.locator('.games button')).toHaveCount(4)
   expect(n.count).toBe(2)
   await expect(page.locator('#stuck')).toHaveCount(0)
   expect(await page.evaluate(() => sessionStorage.getItem('ai-nunchi.reload'))).toBeNull()
@@ -27,7 +27,7 @@ for (const [path, label] of [['/', '다시 열기'], ['/en/', 'Try again'], ['/j
   await expect(page.locator('.spot:not(.gap) a[href*="genrank.com"]')).toHaveCount(1)
   await page.unroute(GAME)
   await again.click()
-  await expect(page.locator('.themes button').first()).toBeVisible()
+  await expect(page.locator('.games button, .themes button').first()).toBeVisible()
   await expect(page.locator('#stuck')).toHaveCount(0)
 })
 test('오류 없이 멈춰 있어도 10초 뒤 다시 불러온다', async ({ page }) => {
@@ -39,7 +39,7 @@ test('오류 없이 멈춰 있어도 10초 뒤 다시 불러온다', async ({ pa
   await page.clock.fastForward(9_000)
   expect(held).toBe(1)
   await page.clock.fastForward(1_500)
-  await expect(page.locator('.themes button')).toHaveCount(6)
+  await expect(page.locator('.games button')).toHaveCount(4)
 })
 test('문제 묶음만 받지 못해도 다시 불러와 켜진다', async ({ page }) => {
   await page.route(/\/assets\/data\.en-[^/]+\.js$/, r => r.abort())

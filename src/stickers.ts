@@ -1,4 +1,4 @@
-import { t } from './lang'
+import { LANG, t } from './lang'
 import { AIS, THEME_ROUNDS, TURNS, aiTotals, busted, isDud, rank, total, type Round } from './rules'
 
 /** 한 게임을 끝냈을 때 스티커를 줄지 보는 데 필요한 것 */
@@ -21,10 +21,21 @@ export function hot(rounds: Round[]) {
   return now
 }
 
+/** 오늘의 문제가 아닌 세 게임에서 받는 것. 게임마다 끝까지 하면 하나, 잘하면 하나다. 세 게임은 한국어판에만 있다. */
+const OTHERS: Goal[] = LANG !== 'ko' ? [] : ([
+  ['finger', '손끝 눈치', '손가락 눈치게임을 끝까지 하면 받아요'],
+  ['soil', '첫 땅', 'AI와 땅따먹기를 끝까지 하면 받아요'],
+  ['shop', '가게 탐방', '진짜 1위 맞히기를 끝까지 하면 받아요'],
+  ['solo', '나만의 선택', '손가락 눈치게임에서 AI가 말한 작품을 혼자 고르면 받아요'],
+  ['crown', '진짜 1위', '진짜 1위 맞히기에서 1위를 한 번 맞히면 받아요'],
+  ['lord', '땅 주인', 'AI와 땅따먹기에서 1등 하면 받아요'],
+] as const).map(([id, name, how]) => ({ id, name, how, won: () => false }))
+
 /** 쉬운 것부터. 결과 화면의 다음 목표도 이 순서로 고른다. */
 export const GOALS: Goal[] = [
   { id: 'paw', name: t('첫 발도장', 'Paw Print', 'はじめの一歩'), how: t('세 판을 끝까지 하면 받아요', 'Finish all three rounds', '3回戦を最後まで遊ぶともらえます'), won: () => true },
   { id: 'hug', name: t('독차지', 'All Mine', 'ひとりじめ'), how: t('로봇과 안 겹치고 혼자 맞히면 받아요', 'Pick a right card no robot picks', 'ロボットとかぶらずに当てるともらえます'), won: g => g.rounds.some(r => r.turns.some((_, n) => alone(r, n))) },
+  ...OTHERS,
   { id: 'clover', name: t('세 장 성공', 'Triple', '3枚成功'), how: t('한 판에서 세 장을 꽝 없이 고르면 받아요', 'Pick three cards in one round with no dud', '1回戦でハズレなしに3枚選ぶともらえます'), won: g => g.rounds.some(r => r.turns.length === TURNS && !busted(r)) },
   { id: 'star', name: t('왕별', 'Big Star', '大きな星'), how: t('딱지 하나로 10점 이상 얻으면 받아요', 'Score 10 or more with a single card', '札1枚で10点以上取るともらえます'), won: g => turns(g).some(({ t, r }) => t.gain >= 10 && !busted(r)) },
   { id: 'umbrella', name: t('꽝 피하기', 'Dud Dodger', 'ハズレよけ'), how: t('판마다 두 장 이상 고르고도 꽝이 없으면 받아요', 'Pick two or more every round and never hit a dud', '毎回2枚以上選んで、ハズレなしならもらえます'), won: g => g.rounds.every(r => !busted(r) && r.turns.length > 1) },
@@ -62,12 +73,19 @@ export function book(store: Pick<Storage, 'getItem'> | undefined): Book {
 }
 
 /** 새로 받은 스티커를 붙이고 알려 준다. 이미 있는 것은 그대로 둔다. */
-export function collect(store: Store, day: string, theme: string | null, game: Omit<Game, 'themes'>) {
-  const was = book(store), themes = [...new Set([...was.themes, ...(theme ? [theme] : [])])]
-  const fresh = earned({ ...game, themes }, id => !!was.got[id])
+function put(store: Store, day: string, was: Book, themes: string[], fresh: string[]) {
   const next: Book = { got: { ...was.got, ...Object.fromEntries(fresh.map(id => [id, day])) }, themes }
   try { store?.setItem(KEY, JSON.stringify(next)) } catch { /* 저장 공간이 막혀 있으면 이번만 보여 준다 */ }
   return { book: next, fresh }
+}
+/** 다른 세 게임에서 이룬 것으로 스티커를 받는다. */
+export function award(store: Store, day: string, won: string[]) {
+  const was = book(store)
+  return put(store, day, was, was.themes, OTHERS.map(g => g.id).filter(id => won.includes(id) && !was.got[id]))
+}
+export function collect(store: Store, day: string, theme: string | null, game: Omit<Game, 'themes'>) {
+  const was = book(store), themes = [...new Set([...was.themes, ...(theme ? [theme] : [])])]
+  return put(store, day, was, themes, earned({ ...game, themes }, id => !!was.got[id]))
 }
 
 /** 다음에 노려 볼 목표. 쉬운 목표부터, 목표를 다 이뤘으면 남은 로봇이다. */

@@ -5,9 +5,9 @@ import { esc, face, link, weekText } from './recap'
 import { sfx } from './sfx'
 import { josa } from './words'
 
-type Options = { set: GameSet; records: Records; skip: Set<string>; muted: () => boolean; home: () => void; star: { box: () => string; wire: () => void } }
+type Options = { set: GameSet; records: Records; skip: Set<string>; muted: () => boolean; home: () => void; reward: (won: string[]) => string; star: { box: () => string; wire: () => void } }
 
-/** 로봇보다 먼저 진짜 1위 맞히기. 문제와 로봇의 선택은 AI의 답에서, 순위는 공공데이터에서 온다. 기록과 스티커는 건드리지 않는다. */
+/** 로봇보다 먼저 진짜 1위 맞히기. 문제와 로봇의 선택은 AI의 답에서, 순위는 공공데이터에서 온다. 하루 기록은 건드리지 않고 스티커만 준다. */
 export function realGame(app: HTMLElement, o: Options) {
   const $ = <T extends HTMLElement>(s: string) => app.querySelector<T>(s)!
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -47,8 +47,9 @@ export function realGame(app: HTMLElement, o: Options) {
     const table = [{ k: -1, n: sum.me }, ...sum.ais.map((n, k) => ({ k, n }))].sort((a, b) => b.n - a.n || a.k - b.k)
     draw(`<section class="party real end"><div class="sheet"><p class="versus">로봇 여섯과 겨뤄 ${sum.place}등</p><h1 tabindex="-1">${sum.me}점</h1>
       <section class="gift"><h2>오늘은 여기 어때요?</h2><b>${esc(pick.name)}</b><p>${s.measure} 여섯 곳 중 ${pick.place}위${pick.alone ? ', 로봇은 아무도 고르지 않았어요' : ''}</p><div>${link(go.url, go.label)}</div></section>
-      <ol class="gains">${table.map(({ k, n }) => `<li${k < 0 ? ' class="mine"' : ''}>${face(k)}<span>${k < 0 ? '나' : esc(AI_NAMES[k])}</span><em>${n}점</em></li>`).join('')}</ol>
+      ${o.reward(['shop', ...(turns.some((t, i) => t.me !== null && list[i].facts[t.me].place === 1) ? ['crown'] : [])])}
       <button id="more" class="main">한 번 더</button><button id="quit" class="line">처음으로</button>
+      <details class="rest"><summary>더 보기</summary><ol class="gains">${table.map(({ k, n }) => `<li${k < 0 ? ' class="mine"' : ''}>${face(k)}<span>${k < 0 ? '나' : esc(AI_NAMES[k])}</span><em>${n}점</em></li>`).join('')}</ol></details>
       <p class="note">${s.measure}만 견준 순위예요. 출처: ${link(s.url, s.provider)}, AI 답변은 ${link(pageOf(pick.real.question), 'GenRank.com 원문')}</p></div>${o.star.box()}</section>`)
     o.star.wire()
     if (sum.place === 1) sfx('win', o.muted())

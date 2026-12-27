@@ -13,6 +13,7 @@ for (const [w, h] of [[320, 568], [360, 640], [390, 844]]) test(`${w}×${h}에�
   await page.setViewportSize({ width: w, height: h })
   await page.goto('/?together')
   await page.locator('[data-n="4"]').tap()
+  await page.locator('.other summary').tap()
   await page.locator('[data-way=tap]').tap()
   await page.locator('#go').tap()
   for (let n = 0; n < 3; n++) {
@@ -38,34 +39,41 @@ for (const [w, h] of [[320, 568], [360, 640], [390, 844]]) test(`${w}×${h}에�
   await expect(page.locator('.gift a')).toHaveAttribute('href', /youtube\.com\/results/)
   for (const s of ['.gift', '#ask']) await expect(page.locator(s)).toBeInViewport({ ratio: 1 })
   await expect(page.locator('.star a')).toHaveAttribute('href', 'https://github.com/hyunolike/ai-nunchi-game')
-  // 혼자 하는 기록에는 아무것도 남지 않는다.
-  expect(await page.evaluate(() => Object.keys(localStorage))).toEqual([])
+  // 스티커만 남고 하루 기록은 그대로다.
+  await expect(page.locator('.fresh')).toContainText('손끝 눈치')
+  await expect(page.locator('.growing-bar')).toBeVisible()
+  expect(await page.evaluate(() => Object.keys(localStorage))).toEqual(['ai-nunchi.stickers.v1'])
   await page.locator('#quit').tap()
-  await expect(page.locator('.themes button')).toHaveCount(6)
+  await expect(page.locator('.games button')).toHaveCount(4)
   expect(errors).toEqual([])
 })
-test('첫 화면의 큰 버튼은 고른 인원으로 바로 시작하고, 세는 중에 그만하면 처음 화면에 머문다', async ({ page }) => {
+test('첫 화면의 큰 카드로 들어가 인원을 고르고, 질문이 화면 안에 크게 보이며, 세는 중에 그만하면 처음 화면에 머문다', async ({ page }) => {
   // 시험용 브라우저는 손가락 하나짜리 기기로 알려져서 휴대폰처럼 다섯으로 맞춘다.
   await page.addInitScript(() => Object.defineProperty(navigator, 'maxTouchPoints', { get: () => 5 }))
   await page.setViewportSize({ width: 360, height: 640 })
   await page.goto('/')
   await expect(page.locator('#party')).toBeInViewport({ ratio: 1 })
-  await page.locator('.home [data-n="2"]').tap()
   await page.locator('#party').tap()
+  await page.locator('[data-n="2"]').tap()
+  await expect(page.locator('#go')).toBeInViewport({ ratio: 1 })
+  await page.locator('#go').tap()
   await expect(page.locator('.lift .paw')).toHaveCount(2)
+  await expect(page.locator('.film .q')).toBeInViewport({ ratio: 1 })
+  expect(await page.locator('.film .q').evaluate(e => parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(16)
   const cdp = await page.context().newCDPSession(page), at = await Promise.all([0, 1].map(async id => ({ ...(await middle(page, `[data-p="${id}"]`)), id })))
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at })
   await expect(page.locator('#call')).toContainText('셋')
   await page.locator('#quit').evaluate(b => (b as HTMLElement).click())
   await page.waitForTimeout(3500)
-  await expect(page.locator('.themes button')).toHaveCount(6)
+  await expect(page.locator('.games button')).toHaveCount(4)
   await expect(page.locator('.party')).toHaveCount(0)
 })
 test('여러 손가락을 못 쓰는 컴퓨터에서는 숫자 키로 함께 고른다', async ({ browser }) => {
   const page = await (await browser.newContext({ viewport: { width: 1200, height: 800 }, hasTouch: false, isMobile: false, baseURL: 'http://localhost:5182', reducedMotion: 'reduce' })).newPage()
   await page.goto('/')
-  await page.locator('.home [data-n="2"]').click()
   await page.locator('#party').press('Enter')
+  await page.locator('[data-n="2"]').click()
+  await page.locator('#go').press('Enter')
   await page.locator('#count').press('Enter')
   await expect(title(page)).not.toHaveText('?', { timeout: 6000 })
   const first = (await title(page).textContent())!
@@ -77,6 +85,7 @@ test('손가락으로 누를 수 없는 기기에서는 키보드로 돌려 가�
   await page.goto('/?together')
   await page.locator('[data-n="2"]').press('Enter')
   await expect(page.locator('[data-way=tap]')).toHaveAttribute('aria-pressed', 'true')
+  await page.locator('.other summary').press('Enter')
   await page.locator('[data-way=secret]').press('Enter')
   await page.locator('#go').press('Enter')
   for (let n = 0; n < 3; n++) {
@@ -98,6 +107,7 @@ test('별 부탁은 게임을 막지 않고, 저장소를 열어 본 뒤에는 �
   const play = async () => {
     await page.goto('/?together')
     await page.locator('[data-n="2"]').tap()
+    await page.locator('.other summary').tap()
     await page.locator('[data-way=secret]').tap()
     await page.locator('#go').tap()
     for (let n = 0; n < 3; n++) {
@@ -115,4 +125,14 @@ test('별 부탁은 게임을 막지 않고, 저장소를 열어 본 뒤에는 �
   await (await opened).close()
   await play()
   await expect(page.locator('.star')).toHaveCount(0)
+})
+
+test('혼자면 질문이 20px 이상으로 크고, 들어가자마자 시작할 수 있다', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 })
+  await page.goto('/')
+  await page.locator('#party').tap()
+  await page.locator('#go').tap()
+  await expect(page.locator('.lift .paw')).toHaveCount(1)
+  await expect(page.locator('.film .q')).toBeInViewport({ ratio: 1 })
+  expect(await page.locator('.film .q').evaluate(e => parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(20)
 })

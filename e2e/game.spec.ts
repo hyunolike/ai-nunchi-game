@@ -4,8 +4,12 @@ import data from '../src/data.json' with { type: 'json' }
 const problems = (page: Page) => { const list: string[] = []; page.on('pageerror', e => list.push(e.message)); page.on('console', m => { if (m.type() === 'error') list.push(m.text()) }); return list }
 const wide = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
 const THEMES = Object.keys(data.themes)
-/** 첫 화면에서 테마를 골라 시작한다. */
-const begin = (page: Page, theme = 'food') => page.locator(`.themes [data-t=${theme}]`).tap()
+/** 첫 화면에서 오늘의 문제를 누르고 이야기를 고르는 화면으로 간다. 이미 이야기가 보이면 그대로 둔다. */
+const topics = async (page: Page) => { await page.locator('.home').waitFor(); await page.waitForFunction(() => document.querySelector('#quiz, .themes')); if (await page.locator('#quiz').count()) await page.locator('#quiz').tap() }
+/** 이야기를 골라 시작한다. */
+const begin = async (page: Page, theme = 'food') => { await topics(page); await page.locator(`.themes [data-t=${theme}]`).tap() }
+/** 결과의 접어 둔 부분을 연다. */
+const more = (page: Page) => page.locator('.rest > summary').tap()
 const act = (page: Page) => page.locator('#act')
 
 /** 한 장 고르고, 더 고를 수 있으면 멈춰서 판을 끝낸다. */
@@ -24,6 +28,14 @@ for (const [w, h] of [[360, 640], [390, 844], [430, 932]]) test(`${w}×${h}에�
   const errors = problems(page)
   await page.setViewportSize({ width: w, height: h })
   await page.goto('/')
+  // 게임 넷과 저마다의 목표가 스크롤 없이 보인다.
+  await expect(page.locator('.games button')).toHaveCount(4)
+  for (const b of await page.locator('.games button').all()) { await expect(b).toBeInViewport({ ratio: 1 }); await expect(b.locator('small')).not.toBeEmpty() }
+  const tall = await page.locator('.games button').evaluateAll(l => l.map(b => b.getBoundingClientRect().height))
+  expect(tall[0]).toBeGreaterThan(Math.max(...tall.slice(1)))
+  expect(await wide(page)).toBeLessThanOrEqual(0)
+  expect(await small(page)).toEqual([])
+  await topics(page)
   // 테마 여섯 개가 스크롤 없이 보인다.
   for (const t of THEMES) await expect(page.locator(`.themes [data-t=${t}]`)).toBeInViewport({ ratio: 1 })
   expect(await wide(page)).toBeLessThanOrEqual(0)
@@ -62,10 +74,19 @@ for (const [w, h] of [[360, 640], [390, 844], [430, 932]]) test(`${w}×${h}에�
   }
   await expect(page.locator('.score')).toContainText('등')
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(0)
-  await expect(page.locator('.missed')).toContainText('가장 아까운 순간')
+  // 먼저 보이는 것은 등수, 발견 하나, 새 스티커, 도전장뿐이다.
+  await expect(page.locator('.gift')).toHaveCount(1)
+  for (const s of ['.table', '.missed', '.mate', '.album', '.attend', '#retry']) await expect(page.locator(s).first()).toBeHidden()
   await expect(page.locator('#share')).toBeVisible()
+  await more(page)
+  await expect(page.locator('.missed')).toContainText('가장 아까운 순간')
+  // 전체 순위를 펼쳐도 화면을 덮지 않는다.
+  expect((await page.locator('.table').boundingBox())!.width).toBeLessThan(w)
+  await expect(page.locator('.table')).toHaveCSS('position', 'static')
+  // 밝은 종이 위에 밝은 글자가 없다.
+  const pale = await page.locator('.rest').evaluate(root => [...root.querySelectorAll('*')].filter(e => (e as HTMLElement).checkVisibility() && [...e.childNodes].some(n => n.nodeType === 3 && n.textContent!.trim())).filter(e => { const [r, g, b] = getComputedStyle(e).color.match(/[\d.]+/g)!.map(Number); return r * .299 + g * .587 + b * .114 > 160 }).map(e => `${e.tagName} ${e.textContent!.trim().slice(0, 20)}`))
+  expect(pale).toEqual([])
   await expect(page.locator('#retry')).toBeVisible()
-  await expect(page.locator('.themes [data-t=food]')).toContainText('다른 문제로')
   expect(await wide(page)).toBeLessThanOrEqual(0)
   expect(await small(page)).toEqual([])
   await page.locator('.next a').tap()
@@ -100,6 +121,7 @@ test('같은 문제를 다시 하면 딱지 여덟 장이 모두 덮여 있다',
   await page.goto('/')
   await begin(page)
   for (let n = 1; n <= 3; n++) { await round(page); await act(page).tap() }
+  await more(page)
   await page.locator('#retry').tap()
   await expect(page.locator('.cards button:enabled')).toHaveCount(8)
   await expect(page.locator('#peek')).toBeEnabled()
@@ -242,11 +264,13 @@ test('오늘 끝낸 테마는 등수가 찍히고, 다시 누르면 다른 문�
   const seen: string[] = []
   for (let n = 1; n <= 3; n++) { seen.push((await page.locator('#question').textContent())!); await round(page); await act(page).tap() }
   await page.locator('#again').tap()
+  await topics(page)
   await expect(page.locator('.themes [data-t=travel]')).toContainText('등')
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(0)
   await begin(page, 'travel')
   expect(seen).not.toContain(await page.locator('#question').textContent())
   await page.goto('/')
+  await topics(page)
   await page.locator('#any').tap()
   await expect(page.locator('.cards button:enabled')).toHaveCount(8)
 })
@@ -277,10 +301,11 @@ test('게임을 끝내면 스티커를 받고, 다시 열어도 남으며, 같�
   const n = await page.locator('.fresh li').count()
   expect(n).toBeGreaterThan(0)
   expect(await got()).toBe(n)
-  await expect(page.locator('.album summary')).toContainText(`${n} / 18`)
+  await more(page)
+  await expect(page.locator('.album summary')).toContainText(`${n} / 24`)
   await expect(page.locator('.goal')).toContainText('받아요')
   await page.locator('.album summary').tap()
-  await expect(page.locator('.album ul li')).toHaveCount(18)
+  await expect(page.locator('.album ul li')).toHaveCount(24)
   await page.locator('.album button').first().tap()
   await expect(page.locator('.album .how')).toContainText('첫 발도장')
   // 그림이 하나도 깨지지 않았다.
@@ -293,7 +318,7 @@ test('게임을 끝내면 스티커를 받고, 다시 열어도 남으며, 같�
   await expect(page.locator('.fresh')).toHaveCount(0)
   expect(await got()).toBe(n)
   await page.reload()
-  await expect(page.locator('.album summary')).toContainText(`${n} / 18`)
+  await expect(page.locator('.album summary')).toContainText(`${n} / 24`)
   expect(errors).toEqual([])
 })
 
@@ -342,7 +367,7 @@ test('결과에서 아까운 판만 다르게 골라 보고, 기록은 그대로
   // 할 일 두 가지가 스크롤하지 않아도 보인다.
   await expect(page.locator('#redo')).toBeInViewport({ ratio: 1 })
   await expect(page.locator('#more')).toBeInViewport({ ratio: 1 })
-  const before = await saved(), score = await page.locator('.result li.me b').textContent(), lost = await page.locator('.missed small').first().textContent()
+  const before = await saved(), score = await page.locator('.table li.me b').textContent(), lost = await page.locator('.missed small').first().textContent()
   await page.locator('#redo').tap()
   await expect(page.locator('#step')).toContainText('다르게 골라 보기')
   await expect(page.locator('#question')).toHaveText(lost!)
@@ -375,7 +400,9 @@ test('이야기를 누르면 팝업 없이 바로 시작하고, 첫 판에서 �
   const errors = problems(page), guide = page.locator('#guide'), say = page.locator('#say')
   await page.setViewportSize({ width: 360, height: 640 })
   await page.goto('/')
-  await expect(page.locator('.ask')).toContainText('오늘의 문제')
+  await page.locator('#quiz').tap()
+  await expect(page.locator('h1')).toHaveText('오늘의 문제')
+  await expect(page.locator('h1')).toBeFocused()
   await page.locator('.themes [data-t=food]').tap()
   await expect(guide).toHaveCount(0)
   await expect(page.locator('#step')).toContainText('1 / 3판')
@@ -410,6 +437,7 @@ test('결과에서 도전장, 놓친 점수, 닮은 AI의 성향과 원문을 �
   await expect(page.locator('#share')).toBeInViewport({ ratio: 1 })
   await expect(page.locator('#redo')).toHaveText(/^놓친 \d+점 되찾기$/)
   const mate = page.locator('.mate')
+  await more(page)
   await expect(mate).toContainText(/나와 가장 닮은 AI|오늘의 1등 로봇/)
   await expect(mate).toContainText(/답 \d+개를 직접 셌어요/)
   await expect(mate.locator('a[href^="https://www.genrank.com/ko-kr/q/"]')).toHaveCount(1)
@@ -454,6 +482,7 @@ test('스티커가 모이면 결과 맨 위의 고양이가 그 자리에서 자
   // 스크롤하지 않아도 보인다.
   await expect(me).toBeInViewport({ ratio: 0.9 })
   await expect(page.locator('.evolve')).toBeInViewport({ ratio: 1 })
+  await more(page)
   await expect(page.locator('.goal em')).toHaveText(/^도사냥까지 스티커 [1-5]장$/)
   expect(await wide(page)).toBeLessThanOrEqual(0)
   await page.locator('.album summary').tap()
@@ -483,6 +512,8 @@ for (const n of [3, 8, 13, 18]) test(`스티커 ${n}장의 고양이로도 작�
   await played(page)
   await holding(page, n)
   await page.goto('/')
+  for (const b of await page.locator('.games button').all()) await expect(b).toBeInViewport({ ratio: 1 })
+  await topics(page)
   for (const t of THEMES) await expect(page.locator(`.themes [data-t=${t}]`)).toBeInViewport({ ratio: 1 })
   expect(await wide(page)).toBeLessThanOrEqual(0)
   await begin(page)

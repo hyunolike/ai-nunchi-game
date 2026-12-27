@@ -9,6 +9,7 @@ for (const [w, h] of [[320, 568], [360, 640], [390, 844]]) test(`${w}×${h}에�
   await page.setViewportSize({ width: w, height: h })
   await page.goto('/?together')
   await page.locator('[data-n="4"]').tap()
+  await page.locator('.other summary').tap()
   await page.locator('[data-way=lift]').tap()
   if (S) await page.screenshot({ path: `${S}/setup-${w}.png` })
   await page.locator('#go').tap()
