@@ -123,3 +123,33 @@ it('바뀌지 않은 응답은 저장해 둔 것을 쓴다', async () => {
   expect(await a.get('/x', 'x')).toEqual({ hello: 1 })
   expect(seen).toHaveLength(2)
 })
+/** 하루에 정해진 몫만 답하는 서버. 묶음은 질문 수만큼 센다. */
+const daily = (limit: number) => { let used = 0; return { next: () => { used = 0 }, handler: ((req, res, n) => { const cost = req.url!.startsWith('/runs') ? 1 : asked(req).length; if (used + cost > limit) return send(res, 429, { code: 'QUOTA_EXCEEDED' }); used += cost; good(req, res, n) }) as Handler } }
+it('하루 100번이어도 받은 묶음은 다시 묻지 않고 다음 날 이어 받아 이틀에 끝낸다', async () => {
+  const day = daily(100), a = await api(day.handler)
+  expect(await run(a)).toMatchObject({ status: 'kept', code: 'QUOTA_EXCEEDED' })
+  untouched()
+  const first = seen.filter(u => u.includes('slugs=') ).slice(0, 3)
+  day.next()
+  seen.length = 0
+  expect(await run(a)).toEqual({ status: 'new', week: NEW })
+  for (const u of first) expect(seen).not.toContain(u)
+  expect(Object.keys(JSON.parse(readFileSync(join(dir, `${NEW}.json`), 'utf8')).questions)).toHaveLength(pool.length)
+})
+it('검사를 통과하지 못한 묶음은 버리고 다음에 새로 받는다', async () => {
+  let bad = true
+  const a = await api((req, res, n) => (bad && !req.url!.startsWith('/runs') ? send(res, 200, { results: asked(req).map(s => result(s, { empty: true })) }) : good(req, res, n)))
+  expect(await run(a)).toMatchObject({ status: 'kept', code: 'BAD_DATA' })
+  bad = false
+  expect((await run(a)).status).toBe('new')
+})
+it('질문 목록이 바뀌면 전에 받은 묶음을 잘못 쓰지 않는다', async () => {
+  const day = daily(60), a = await api(day.handler)
+  expect((await run(a)).status).toBe('kept')
+  day.next()
+  const other = [...pool].reverse(), b = daily(1000)
+  stop()
+  const c = await api(b.handler)
+  expect(await collect({ api: c, dir, games: join(root, 'games'), changed: join(root, 'changes'), raw: join(root, 'cache'), pool: other, log: () => {} })).toEqual({ status: 'new', week: NEW })
+  expect(Object.keys(JSON.parse(readFileSync(join(dir, `${NEW}.json`), 'utf8')).questions)).toHaveLength(pool.length)
+})

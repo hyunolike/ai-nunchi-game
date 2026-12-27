@@ -2,7 +2,8 @@
 //   pnpm collect            가장 최근에 끝난 주
 //   pnpm collect 2026-12-13 지난 주 하나
 // 끝난 상태: 0 새로 받음 또는 이미 있음, 2 받지 못해 마지막 정상 데이터를 유지함
-import { existsSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
 import { pathToFileURL } from 'node:url'
 import { ApiError, client } from './genrank.mjs'
 import { check, makeGame, themed } from './game.mjs'
@@ -23,8 +24,10 @@ export async function collect({ api, week, dir = 'data/weeks', games = 'data/the
 
     const results = new Map()
     if (target === newest) {
-      for (const [i, part] of chunks(pool, 25).entries()) {
-        const body = await api.get(`/questions/results?slugs=${part.map(q => encodeURIComponent(q.slug)).join(',')}&language=ko`, `${target}/bulk-${i}`)
+      // 하루 한도에 걸려 멈춰도 받은 묶음은 남겨 두고, 다음 실행은 남은 묶음만 묻는다. 이름에 질문 목록을 담아 목록이 바뀌면 새로 받는다.
+      for (const part of chunks(pool, 25)) {
+        const mark = createHash('sha256').update(part.map(q => q.slug).join()).digest('hex').slice(0, 12)
+        const body = await api.get(`/questions/results?slugs=${part.map(q => encodeURIComponent(q.slug)).join(',')}&language=ko`, `${target}/bulk-${mark}`, { keep: true })
         for (const r of body.results ?? []) results.set(r.question.slug, r)
       }
     } else {
@@ -37,6 +40,8 @@ export async function collect({ api, week, dir = 'data/weeks', games = 'data/the
     const snap = snapshot(target, pool, results, { before: before ? json(`${dir}/${before}.json`).questions : {} })
     // 지난 주는 비교에만 쓰므로 게임 문제 수를 묻지 않는다.
     const wrong = target === newest ? check(snap, pool.filter(q => results.get(q.slug)?.question.status !== 'retired'), target) : Object.keys(snap.questions).length ? null : '답변이 없습니다.'
+    // 못 쓰는 답을 붙들고 있지 않게, 다음에는 처음부터 다시 받는다.
+    if (wrong && target === newest) rmSync(`${raw}/${target}`, { recursive: true, force: true })
     if (wrong) throw new ApiError(wrong, { code: 'BAD_DATA' })
     // 쓰다가 멈춰도 반쪽 파일이 남지 않게 이름을 나중에 바꾼다. 완성된 문제는 한 번만 만든다.
     const save = (to, value, space) => { writeFileSync(`${to}.tmp`, JSON.stringify(value, null, space) + '\n'); renameSync(`${to}.tmp`, to) }

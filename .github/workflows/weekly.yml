@@ -25,7 +25,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       # 받다가 멈춘 응답을 다음 실행에서 이어 쓴다.
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
         with:
           path: cache/api
           key: genrank-${{ github.run_id }}
@@ -38,6 +38,12 @@ jobs:
           GENRANK_API_KEY: ${{ secrets.GENRANK_API_KEY }}
           GENRANK_PER_MINUTE: '9'
         run: pnpm collect
+      # 하루 한도에 걸려 실패로 끝나도 받은 만큼은 보관한다.
+      - uses: actions/cache/save@v4
+        if: always() && hashFiles('cache/api/**') != ''
+        with:
+          path: cache/api
+          key: genrank-${{ github.run_id }}-${{ github.run_attempt }}
       - run: pnpm data
       - run: pnpm test
       - run: pnpm build
