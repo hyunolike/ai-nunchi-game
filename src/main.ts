@@ -9,6 +9,7 @@ import { pickSpot, spotBox, gapBox } from './spot'
 import { nextStep, prize } from './prize'
 import { sampleBox } from './sample'
 import { together } from './together'
+import { usable } from './land'
 import FILMS from '../data/films.json'
 import { ABROAD, HINTS, LANG, others, t as L, s as many, shelf } from './lang'
 import { josa } from './words'
@@ -142,6 +143,21 @@ function wireReal() {
     } catch { go.disabled = false; go.textContent = '다시 눌러 주세요'; go.focus() }
   }
 }
+/** 로봇 셋과 하는 땅따먹기로 가는 버튼. 깃발의 이름이 답을 알려 주므로 오늘 문제는 뺀다. */
+const landButton = () => { const soon = todays(); return LANG !== 'ko' || now.questions.filter(q => usable(q) && !soon.has(q.url ?? '')).length < 3 ? '' : '<button id="land"><b>AI와 땅따먹기</b> <small>60초 한 판</small></button>' }
+function wireLand() {
+  const go = app.querySelector<HTMLButtonElement>('#land')
+  if (go) go.onclick = async () => {
+    wake()
+    go.disabled = true
+    try {
+      const { landGame } = await import('./land-view')
+      if (!go.isConnected) return
+      set = now
+      landGame(app, { set: now, skip: todays(), muted: () => muted, home })
+    } catch { go.disabled = false; go.textContent = '다시 눌러 주세요'; go.focus() }
+  }
+}
 /** 친구가 푼 문제 그대로 겨룬다. 테마가 없는 예전 도전장은 다섯 판이다. */
 function duel() {
   ;({ day, theme, rival } = invited)
@@ -186,7 +202,7 @@ function home() {
       ${trouble ? `<p class="trouble" role="status">${trouble}</p>` : ''}
       ${dare ? `<p class="rival">${L(`친구가 ${invited.theme ? `「${THEMES[invited.theme]}」에서 ` : ''}${dareScore()}점을 냈어요!`, `Your friend scored ${dareScore()}${invited.theme ? ` in ${THEMES[invited.theme]}` : ''}!`, `友だちが${invited.theme ? `「${THEMES[invited.theme]}」で` : ''}${dareScore()}点を出しました！`)}</p><button id="start" class="main">${L('도전 받기', 'Accept the challenge', '挑戦を受ける')}</button>`
         : from ? `<p class="lead">${L(`「${esc(from.text)}」<br>AI들은 뭐라고 답했을까요?`, `“${esc(from.text)}”<br>What did the AIs say?`, `「${esc(from.text)}」<br>AIは何と答えた？`)}</p><button id="start" class="main">${L('이 질문으로 시작', 'Start with this question', 'この質問で始める')}</button>`
-        : L(`<p class="when">뭐 볼지 모를 금요일 밤, <b>폰 하나로 한 판</b></p><p class="lead">AI 추천작이 지나갈 때 <b>손을 떼요.</b><br>로봇과 안 겹치면 <b>점수 두 배!</b></p><div class="many" role="group" aria-label="몇 명이서 해요?">${[1, 2, 3, 4].map(n => `<button data-n="${n}" aria-pressed="${n === crew}">${n}명</button>`).join('')}</div><button id="party" class="main">${navigator.maxTouchPoints > 1 ? '손가락 올리고 시작' : '바로 시작'}</button>`, '<p class="lead">Guess <b>what AIs said</b><br>about K-pop, anime and more.<br>Dodge robots, <b>score double!</b></p>', '<p class="lead">AIが<b>何と答えたか</b>を当てるゲーム。<br>ロボットとかぶらなければ<b>2倍！</b></p>')}
+        : L(`<p class="when">뭐 볼지 모를 금요일 밤, <b>폰 하나로 한 판</b></p><p class="lead">AI 추천작이 지나갈 때 <b>손을 떼요.</b><br>로봇과 안 겹치면 <b>점수 두 배!</b></p><div class="many" role="group" aria-label="몇 명이서 해요?">${[1, 2, 3, 4].map(n => `<button data-n="${n}" aria-pressed="${n === crew}">${n}명</button>`).join('')}</div><div class="go"><button id="party" class="main">${navigator.maxTouchPoints > 1 ? '손가락 올리고 시작' : '바로 시작'}</button>${landButton()}</div>`, '<p class="lead">Guess <b>what AIs said</b><br>about K-pop, anime and more.<br>Dodge robots, <b>score double!</b></p>', '<p class="lead">AIが<b>何と答えたか</b>を当てるゲーム。<br>ロボットとかぶらなければ<b>2倍！</b></p>')}
       <h2 class="ask">${dare || from ? L('다른 이야기로 하기', 'Or pick a country', '別のテーマで遊ぶ') : L('혼자 푸는 오늘의 문제', 'Today’s quiz: where to?', '今日の問題、どれで遊ぶ？')}</h2>
       ${picker(true, front)}
       ${any ? growing(stuck) + attendance() : ''}
@@ -211,6 +227,7 @@ function home() {
     $('#party').onclick = () => party(crew)
   }
   wireReal()
+  wireLand()
   if ($('#start')) $('#start').onclick = () => (dare ? duel() : practice(from!.theme!, from!.url))
   $('#how').onclick = guideAgain
 }
@@ -664,7 +681,7 @@ function result(back?: { i: number; tried: Round[]; label: string }) {
       ${top ? `<p class="best">${L(`최고 기록 ${top}점`, `Best score: ${top}`, `最高記録 ${top}点`)}</p>` : ''}
     </div>
     ${back ? '' : starBox(store)}
-    <section class="again">${goal(stuck)}<h2>${L('한 판 더, 어떤 이야기로?', 'One more? Pick a country', 'もう1回、どのテーマで？')}</h2>${picker()}${realButton()}</section>
+    <section class="again">${goal(stuck)}<h2>${L('한 판 더, 어떤 이야기로?', 'One more? Pick a country', 'もう1回、どのテーマで？')}</h2>${picker()}${realButton()}${landButton()}</section>
     <div class="next"><button id="retry" class="line">${L('같은 문제 다시', 'Same questions again', '同じ問題をもう一度')}</button>${L('<a class="line" href="/weekly/">이번 주 AI 분석</a>', '', '')}</div>
     <details><summary>${L('나온 질문과 AI 답변 원문', 'Questions and original answers', '出た質問とAIの回答の原文')}</summary><ul>${rounds.map(r => `<li><span>${LANG !== 'ko' ? link(pageOf(r.question), esc(r.question.text)) : `<a href="/q/${r.question.url}/">${esc(r.question.text)}</a> ${link(pageOf(r.question), '원문')}`}</span><b>${busted(r) ? L('꽝', 'Dud', 'ハズレ') : L(`${points(r)}점`, `${points(r)}`, `${points(r)}点`)}</b></li>`).join('')}</ul></details>
     <p id="left"></p>
@@ -678,6 +695,7 @@ function result(back?: { i: number; tried: Round[]; label: string }) {
   wireAlbum(app)
   wireStar(app, store)
   wireReal()
+  wireLand()
   if (place === 1 && !back) sfx('win', muted)
   // 화면에서 붙는 때에 맞춰 소리를 낸다.
   const shown = $('.result')
