@@ -33,3 +33,13 @@ for (const [w, h] of [[320, 568], [360, 740], [390, 844], [430, 932]]) test(`${w
     expect(await over(page), path).toBeLessThanOrEqual(0)
   }
 })
+
+for (const path of ['/en/', '/ja/']) test(`${path} 첫 화면이 작은 휴대폰에서 옆으로 넘치지 않는다`, async ({ page }) => {
+  for (const width of [320, 340, 360, 390]) {
+    await page.setViewportSize({ width, height: 640 })
+    await page.goto(path)
+    await expect(page.locator('.themes button').first()).toBeVisible()
+    // 휴대폰에서는 넘친 만큼 화면이 축소되므로 정한 폭과 견준다.
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), `${width}px`).toBeLessThanOrEqual(width)
+  }
+})
