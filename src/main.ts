@@ -6,6 +6,7 @@ import { COLOR, MARK, esc, face, lessonText, link, recap, side, weekText } from 
 import { STAGES, catFile, headFile, levelOf, type Mood } from './evolve'
 import { showGuide } from './guide'
 import { pickSpot, spotBox, gapBox } from './spot'
+import { doorsBox } from './doors'
 import { prize, steps } from './prize'
 import { askedBox, sampleBox } from './sample'
 import { NOTICE, patiently } from './notice'
@@ -204,10 +205,8 @@ function millionBox() {
   const q = now.questions.find(x => x.url === MILLION.slug), all = q && !todays().has(MILLION.slug) ? counts(MILLION.films, q.said ?? q.answers).filter(n => n !== null) : []
   if (LANG !== 'ko' || !q || all.length < 3) return ''
   const [low, high] = [Math.min(...all), Math.max(...all)]
-  return `<section class="ten-box"><h2>천만 영화 ${MILLION.films.length}편,<br>몇 편이나 떠올릴 수 있어요?</h2><p>같은 질문에 AI ${all.length}곳은 ${low === high ? `${low}편을` : `${low}편부터 ${high}편까지`} 말했어요.</p><button id="million" class="main">90초 천만 영화</button><p class="from">${weekText(now.week)} 답변, 출처: ${link(pageOf(q), 'GenRank.com 원문')}, ${link(MILLION.url, MILLION.provider)}</p></section>`
+  return `<section class="ten-box"><h2>더 놀기</h2><div class="rows">${card('million', 'crown', '90초 천만 영화', `${MILLION.films.length}편 가운데 AI는 ${low === high ? `${low}편` : `${low}편부터 ${high}편까지`} 말했어요. 나는?`)}</div><p class="from">${weekText(now.week)} 답변, 출처: ${link(pageOf(q), 'GenRank.com 원문')}, ${link(MILLION.url, MILLION.provider)}</p></section>`
 }
-/** 데이터 인사이트로 가는 문. 답을 고르면 닮은 AI를 찾아 주는 페이지로 간다. */
-const twinBox = () => `<section class="twin-box"><h2>나와 가장 닮은 AI는?</h2><p>질문 8개에 답하고 AI 6곳의 실제 답과 견줘 봐요.</p><a class="main" href="/twin/">닮은 AI 찾기</a><p><a class="line" href="/insights/">AI의 답, 데이터로 읽기</a></p></section>`
 function wireMillion() {
   const go = app.querySelector<HTMLButtonElement>('#million')
   if (go) go.onclick = async () => {
@@ -277,8 +276,8 @@ function home() {
     </div>
     ${front ? oracleNews(now, store, today) : ''}
     ${told ? gapBox(FILMS) : ''}
-    ${front ? millionBox() + twinBox() : ''}
     ${!told && spot ? spotBox(spot, now.week, LANG) : ''}
+    ${front ? doorsBox + millionBox() : ''}
     ${any || front ? '' : growing(stuck)}
     ${front ? sampleBox(now.questions, now.week, AI_NAMES, soon) : ''}
     ${told && spot ? spotBox(spot, now.week, LANG) : ''}

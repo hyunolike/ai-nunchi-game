@@ -36,3 +36,15 @@ export function grouped(said: Said, also: Record<string, string[]>) {
   for (const l of said) for (const n of new Set(l?.map(x => main.get(x) ?? x))) by.set(n, (by.get(n) ?? 0) + 1)
   return by
 }
+
+export type Kept = { of: number; changed: number; unsure: number }
+/** 분야마다 첫 추천이 모이는지, 한 주 뒤에도 같은지. 기준은 docs/features/one-path/spec.md에 있다. */
+export function guide(rows: Row[], past: Map<string, Kept>) {
+  return agreement(rows).cats.map(c => {
+    const mine = rows.filter(r => r.category === c.category), seen = mine.flatMap(r => past.get(r.slug) ?? []), of = seen.reduce((n, x) => n + x.of, 0), changed = seen.reduce((n, x) => n + x.changed, 0)
+    // 4/6들의 평균이 소수 끝자리 때문에 2/3에 못 미치는 일을 막는다.
+    const kind = c.value >= 2 / 3 - 1e-9 ? '모임' as const : c.value < 0.5 - 1e-9 ? '갈림' as const : '반반' as const
+    const rate = of >= 10 ? changed / of : null, turn = rate === null ? null : rate < 0.25 ? '같음' as const : rate >= 0.4 ? '자주' as const : '가끔' as const
+    return { category: c.category, asked: c.of, value: c.value, kind, of, changed, rate, turn }
+  })
+}

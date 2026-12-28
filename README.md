@@ -176,6 +176,7 @@ AI 3곳이 말한 「이상한 변호사 우영우」를 혼자 골라 6점을 �
 | `/q/<질문>/` 149개 | AI 6곳이 말한 이름과 순서, 최근 변화 | [글로벌하게 가장 인기 있는 K-드라마는?](https://ai-nunchi-game.hyunolike.dev/q/k-dramas-popular-globally-ko/) |
 | `/c/<분야>/` 46개 | 분야별로 자주 나온 이름 | [한국 영화](https://ai-nunchi-game.hyunolike.dev/c/content-film-korean/) |
 | `/insights/` | 먼저 맞혀 보고 실제 데이터로 확인하는 글 모음 | [AI의 답, 데이터로 읽기](https://ai-nunchi-game.hyunolike.dev/insights/) |
+| `/guide/` | 분야마다 AI의 의견이 모이는지, 어떻게 물으면 좋을지 | [분야별 AI 추천 사용법](https://ai-nunchi-game.hyunolike.dev/guide/) |
 | `/twin/` | 질문 8개로 첫 추천이 나와 가장 많이 겹친 AI | [나와 가장 닮은 AI는?](https://ai-nunchi-game.hyunolike.dev/twin/) |
 | `/steady/` | 한 주 뒤 첫 추천이 달라진 비율 | [같은 AI에게 한 주 뒤 다시 물으면?](https://ai-nunchi-game.hyunolike.dev/steady/) |
 | `/agree/` | AI의 의견이 모이는 분야와 갈리는 분야 | [AI의 의견은 언제 모이고 언제 갈릴까?](https://ai-nunchi-game.hyunolike.dev/agree/) |

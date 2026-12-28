@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-const PAGES = ['/insights/', '/steady/', '/agree/', '/on-time/', '/twin/']
+const PAGES = ['/insights/', '/guide/', '/steady/', '/agree/', '/on-time/', '/twin/']
 
 for (const width of [320, 390, 1200]) test(`인사이트 페이지가 ${width}px에서 넘치지 않고 누를 곳이 충분히 크다`, async ({ page }) => {
   await page.setViewportSize({ width, height: 700 })
@@ -14,10 +14,10 @@ for (const width of [320, 390, 1200]) test(`인사이트 페이지가 ${width}px
 
 test('첫 화면에서 인사이트와 닮은 AI 찾기로 간다', async ({ page }) => {
   await page.goto('/')
-  await expect(page.locator('.twin-box a[href="/twin/"]')).toBeVisible()
-  await page.locator('.twin-box a[href="/insights/"]').click()
+  await expect(page.locator('.doors a[href="/twin/"]')).toBeVisible()
+  await page.locator('.doors a[href="/insights/"]').click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('AI의 답, 데이터로 읽기')
-  for (const id of ['twin', 'steady', 'agree', 'on-time', 'gap', 'tongues', 'million', 'weekly']) await expect(page.locator(`main a[href="/${id}/"]`)).toHaveCount(1)
+  for (const id of ['twin', 'guide', 'steady', 'agree', 'on-time', 'gap', 'tongues', 'million', 'weekly']) await expect(page.locator(`main a[href="/${id}/"]`)).toHaveCount(1)
 })
 
 test('비율을 예상하기 전에는 답을 감추고, 예상한 값과 함께 보여 준다', async ({ page }) => {
@@ -86,7 +86,7 @@ test('첫 대답을 그대로 따라 고르면 그 AI가 나오고, 다시 고�
 
 test('스크립트가 없어도 답과 출처를 모두 읽을 수 있다', async ({ browser }) => {
   const page = await (await browser.newContext({ javaScriptEnabled: false })).newPage()
-  for (const path of PAGES.slice(1)) {
+  for (const path of PAGES.slice(2)) {
     await page.goto(path)
     await expect(page.locator('.guess')).toBeHidden()
     await expect(page.locator('.told')).toBeVisible()

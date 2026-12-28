@@ -1,0 +1,91 @@
+import { expect, test } from '@playwright/test'
+import { readFileSync } from 'node:fs'
+
+test('첫 화면은 대표 게임 다음에 알아보기와 더 놀기를 나눠 보여 준다', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 })
+  await page.goto('/')
+  await expect(page.locator('.doors h2')).toHaveText('AI의 답 알아보기')
+  await expect(page.locator('.doors a')).toHaveCount(3)
+  for (const a of await page.locator('.doors a').all()) expect((await a.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+})
+
+test('분석 페이지는 저마다 이어서 볼 글을 권하고, 질문 페이지는 그 질문으로 하는 게임으로 간다', async ({ page }) => {
+  for (const path of ['/weekly/', '/questions/', '/about-data/', '/gap/', '/tongues/', '/million/', '/steady/', '/agree/', '/on-time/', '/guide/', '/q/k-dramas-popular-globally-ko/', '/c/content-film-korean/']) {
+    await page.goto(path)
+    const links = page.locator('.next a')
+    expect(await links.count(), path).toBeGreaterThan(1)
+    await expect(page.locator(`.next a[href="${path}"]`), path).toHaveCount(0)
+  }
+  await page.goto('/q/k-dramas-popular-globally-ko/')
+  await expect(page.locator('footer .play')).toHaveAttribute('href', '/?q=k-dramas-popular-globally-ko')
+})
+
+test('질문을 낱말과 분야로 찾고, 여러 주 기록이 있는 질문에만 표시한다', async ({ page }) => {
+  await page.goto('/questions/')
+  const shown = page.locator('.list li:visible'), all = await shown.count()
+  await page.locator('#find').fill('라 면')
+  const few = await shown.count()
+  expect(few).toBeGreaterThan(0)
+  expect(few).toBeLessThan(all)
+  await expect(page.locator('.find [role=status]')).toHaveText(`질문 ${few}개를 찾았어요.`)
+  await page.locator('#find').fill('없는낱말')
+  await expect(shown).toHaveCount(0)
+  await expect(page.locator('.find [role=status]')).toContainText('찾는 질문이 없어요')
+  await page.locator('#jump').selectOption('content-webtoons')
+  await expect(shown).toHaveCount(all)
+  await expect(page.locator('#c-content-webtoons h2')).toBeInViewport()
+  // 표시와 실제 표가 맞는지 두 질문을 열어 본다.
+  const long = await page.locator('.list li:has(.long) > a').first().getAttribute('href'), short = await page.locator('.list li:not(:has(.long)) > a').first().getAttribute('href')
+  await page.goto(long!)
+  await expect(page.locator('table.weeks')).toHaveCount(1)
+  await page.goto(short!)
+  await expect(page.locator('table.weeks')).toHaveCount(0)
+})
+
+test('주간 분석은 소식 세 줄로 시작하고, 표의 숫자가 두 줄로 끊기지 않는다', async ({ page }) => {
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 800 })
+    await page.goto('/weekly/')
+    await expect(page.locator('.news li')).toHaveCount(3)
+    // 첫 줄과 셋째 줄은 서로 다른 질문을 말한다.
+    const [first, , third] = (await page.locator('.news li').allInnerTexts()).map(t => t.match(/「(.*?)」/)?.[1])
+    expect(first).not.toBe(third)
+    expect(await page.locator('.traits .n').evaluateAll(all => all.every(e => e.getClientRects().length === 1))).toBe(true)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+  }
+})
+
+test('분야를 고르면 어떻게 물을지 알려 주고, 스크립트가 없어도 모든 분야를 펼쳐 본다', async ({ page, browser }) => {
+  await page.goto('/guide/')
+  await page.locator('#what').selectOption('software-lifestyle-navigation')
+  await expect(page.locator('.answer h3')).toHaveText('지도 및 내비게이션 앱: 의견이 모여요')
+  await expect(page.locator('.answer')).toContainText('한 주 뒤 달라진 비율')
+  await page.locator('#what').selectOption('content-webtoons')
+  await expect(page.locator('.answer h3')).toHaveText('웹툰: 의견이 갈려요')
+  await expect(page.locator('.answer')).toContainText('아직 몰라요')
+  await expect(page.locator('.answer .bars li')).toHaveCount(1)
+  const bare = await (await browser.newContext({ javaScriptEnabled: false, baseURL: 'http://localhost:5182' })).newPage()
+  await bare.goto('/guide/')
+  await expect(bare.locator('.pick')).toBeHidden()
+  await expect(bare.locator('.fold details')).toHaveCount(46)
+  await expect(bare.locator('.fold').first().locator('summary').first()).not.toContainText('질문 1개')
+  await bare.locator('#g-software-lifestyle-navigation summary').click()
+  await expect(bare.locator('#g-software-lifestyle-navigation')).toContainText('첫 추천이 겹친 정도')
+})
+
+test('닮은 AI 결과를 그림으로 저장하고, 보낼 때 그림을 함께 보낸다', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'canShare', { value: () => true })
+    Object.defineProperty(navigator, 'share', { value: async (d: ShareData) => { (window as unknown as { sent: unknown }).sent = { text: d.text, files: d.files?.map(f => [f.name, f.type]) } } })
+  })
+  await page.goto('/twin/')
+  while (await page.locator('.guess').isVisible()) await page.locator('.choices button').first().click()
+  const save = page.locator('#save')
+  await expect(save).toBeVisible()
+  const [file] = await Promise.all([page.waitForEvent('download'), save.click()])
+  const png = readFileSync(await file.path())
+  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1080, 1080])
+  await page.locator('#send').tap()
+  await expect.poll(() => page.evaluate(() => (window as unknown as { sent?: { text: string; files: string[][] } }).sent?.files)).toEqual([['twin.png', 'image/png']])
+})

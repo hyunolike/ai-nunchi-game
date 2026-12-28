@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { agreement, grouped, steady, twins } from '../src/findings'
-import { rowsOf } from '../scripts/facts.mjs'
+import { agreement, grouped, guide, steady, twins } from '../src/findings'
+import { changed, kept, rowsOf, weeks } from '../scripts/facts.mjs'
 
 const row = (slug: string, category: string, ...firsts: (string | null)[]) => ({ slug, category, text: slug, said: firsts.map(f => (f ? [f] : null)) })
 
@@ -48,4 +48,19 @@ describe('항공사를 말한 AI', () => {
     expect(by.has('델타 항공')).toBe(false)
     expect(by.has('에어마카오항공')).toBe(false)
   })
+})
+
+describe('질문마다 한 주 뒤에도 같았는지', () => {
+  it('질문별로 나눠 세도 AI별 합계와 같다', () => {
+    const all = [...kept().values()], total = steady(weeks.map(changed)), sum = (k: 'of' | 'changed' | 'unsure') => all.reduce((n, x) => n + x[k], 0)
+    expect([sum('of'), sum('changed'), sum('unsure')]).toEqual([total.of, total.changed, total.unsure])
+  })
+})
+describe('분야별 사용법', () => {
+  const rows = [row('a', 'x', '가', '가', '가', '가', '나', '다'), row('b', 'y', '가', '가', '가', '나', '다', '라'), row('c', 'z', '가', '가', '나', '다', '라', '마'), row('d', 'w', '가', null, null, null, null, null)]
+  const past = new Map([['a', { of: 20, changed: 4, unsure: 1 }], ['b', { of: 10, changed: 4, unsure: 0 }], ['c', { of: 9, changed: 9, unsure: 3 }]])
+  const by = Object.fromEntries(guide(rows, past).map(g => [g.category, g]))
+  it('겹친 정도로 모임, 반반, 갈림을 나눈다', () => expect([by.x.kind, by.y.kind, by.z.kind]).toEqual(['모임', '반반', '갈림']))
+  it('비교가 열 번이 안 되면 바뀌는 정도를 말하지 않는다', () => expect([by.x.turn, by.y.turn, by.z.turn]).toEqual(['같음', '자주', null]))
+  it('답한 AI가 다섯 곳이 안 되는 질문만 있으면 빼고, 많이 모인 분야부터 놓는다', () => expect(guide(rows, past).map(g => g.category)).toEqual(['x', 'y', 'z']))
 })
