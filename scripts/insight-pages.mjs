@@ -30,6 +30,7 @@ ${body}
   // ── 한 주 뒤에도 같은 말을 할까 ──
   {
     const s = steady(weeks.map(changed)), rate = s.changed / s.of, order = [...s.ais].sort((a, b) => a.changed / a.of - b.changed / b.of), [calm, wild] = [order[0], order.at(-1)], last = weeks.at(-1)
+    const lost = weeks.filter((w, i) => i && !changed(w).firsts), used = weeks.filter((w, i) => changed(w).firsts || (weeks[i + 1] && changed(weeks[i + 1]).firsts))
     const moved = new Map()
     for (const w of weeks) for (const x of changed(w).firsts ?? []) for (const m of x.list) moved.set(m.slug, (moved.get(m.slug) ?? 0) + 1)
     const now = new Map(rowsOf(last).map(r => [r.slug, r])), restless = [...moved].filter(([k]) => now.has(k)).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 5)
@@ -54,7 +55,7 @@ ${script(`  const mine = guess.querySelector('#mine'), much = guess.querySelecto
     me.hidden = false; me.querySelector('i').style.setProperty('--w', mine.value / 100); me.querySelector('b').textContent = mine.value + '%'
     show((off <= 5 ? '거의 맞혔어요! ' : mine.value > real ? '생각보다 덜 달라졌어요. ' : '생각보다 많이 달라졌어요. ') + '실제로는 ' + real + '%예요.')
   }`)}`,
-      source: `<section class="source"><h2>출처와 세는 법</h2><ul><li><b>측정 주:</b> ${weeks.map(day).join(', ')}에 시작한 주</li><li><b>견준 것:</b> 이웃한 두 주에 모두 답한 같은 AI, 같은 질문의 첫 이름. 두 이름을 각자의 답변 원문에서 찾을 수 있을 때만 셌습니다.</li><li><b>뺀 것:</b> 표기만 바뀐 것인지 가릴 수 없던 ${s.unsure}번. 이 가운데 정말 달라진 것이 있으면 실제 비율은 더 높습니다.</li><li><b>조심할 점:</b> 한 주 한 번씩 물은 답입니다. 그사이 AI가 바뀌었는지, 물을 때마다 달라지는 것인지는 이 값으로 가를 수 없습니다. 검색을 쓰는 AI는 새 소식 때문에 달라질 수도 있습니다.</li><li>주마다의 기록은 <a href="/weekly/">주간 분석</a>에, 세는 코드는 ${ext(`${CODE}/scripts/verify.mjs`, 'scripts/verify.mjs')}에 있습니다.</li></ul><p>출처: ${ext(GENRANK, 'GenRank.com')}</p></section>`,
+      source: `<section class="source"><h2>출처와 세는 법</h2><ul><li><b>측정 주:</b> ${used.map(day).join(', ')}에 시작한 주</li>${lost.length ? `<li><b>빠진 주:</b> ${lost.map(day).join(', ')} 주는 앞 주의 답변 원문이 남아 있지 않아 견주지 못했습니다.</li>` : ''}<li><b>견준 것:</b> 이웃한 두 주에 모두 답한 같은 AI, 같은 질문의 첫 이름. 두 이름을 각자의 답변 원문에서 찾을 수 있을 때만 셌습니다.</li><li><b>뺀 것:</b> 표기만 바뀐 것인지 가릴 수 없던 ${s.unsure}번. 이 가운데 정말 달라진 것이 있으면 실제 비율은 더 높습니다.</li><li><b>조심할 점:</b> 한 주 한 번씩 물은 답입니다. 그사이 AI가 바뀌었는지, 물을 때마다 달라지는 것인지는 이 값으로 가를 수 없습니다. 검색을 쓰는 AI는 새 소식 때문에 달라질 수도 있습니다.</li><li>주마다의 기록은 <a href="/weekly/">주간 분석</a>에, 세는 코드는 ${ext(`${CODE}/scripts/verify.mjs`, 'scripts/verify.mjs')}에 있습니다.</li></ul><p>출처: ${ext(GENRANK, 'GenRank.com')}</p></section>`,
     })
   }
 
@@ -194,7 +195,7 @@ ${script(`  ${press}
 
   // ── 모아 보기 ──
   const films = JSON.parse(readFileSync('data/films.json', 'utf8')), million = JSON.parse(readFileSync('src/million.json', 'utf8'))
-  add('gap', `AI의 한국 영화 최고작에는 ${films.gap.years}년이 비어 있다`, '영화인 240명이 뽑은 100편과 견줬어요.')
+  add('gap', `AI의 한국 영화 최고작에는 ${films.gap.years}년이 비어 있었다`, '영화인 240명이 뽑은 100편과 견줬어요.')
   add('tongues', '묻는 말을 바꾸면 명작도 바뀐다', '같은 질문을 영어, 일본어, 한국어로 물었어요.')
   add('million', `천만 한국 영화 ${million.films.length}편, AI는 몇 편이나 말했을까`, '영화진흥위원회 관객 기록과 견줬어요.')
   page({

@@ -5,7 +5,7 @@
 오늘 뭐 볼지 못 정한 사람들이 폰 하나에 손가락을 올리고, **AI 6곳이 진짜로 말한 작품** 가운데 하나를 2분 만에 고르는 웹 게임입니다. 작품이 지나갈 때 손을 떼면 그 작품을 고른 것이고, 친구나 AI 로봇과 겹치지 않으면 점수가 두 배입니다.
 
 - 해 보기: https://ai-nunchi-game.hyunolike.dev ([여럿이 바로 하기](https://ai-nunchi-game.hyunolike.dev/?together), [English](https://ai-nunchi-game.hyunolike.dev/en/), [日本語](https://ai-nunchi-game.hyunolike.dev/ja/))
-- 찾은 것: 한국 영화 최고작을 물으면 1962년부터 2002년까지 41년이 비어 있습니다. AI가 말한 15편 중 0편, 영화인 240명이 뽑은 100편 중 59편입니다. ([연도별로 보기](https://ai-nunchi-game.hyunolike.dev/gap/))
+- 찾은 것: 한국 영화 최고작을 물으면 1962년부터 2002년까지 41년이 비어 있었습니다(2026년 12월 20일 주). AI가 말한 15편 중 0편, 영화인 240명이 뽑은 100편 중 59편입니다. 한 주 뒤에는 16편 중 3편이 나왔습니다. ([연도별로 보기](https://ai-nunchi-game.hyunolike.dev/gap/))
 - 또 찾은 것: 천만 관객을 넘은 한국 영화를 물으면 25편 가운데 많게는 25편, 적게는 6편을 말합니다. 1,174만 명이 본 「태극기 휘날리며」를 말한 AI는 6곳 중 1곳입니다. ([표로 보기](https://ai-nunchi-game.hyunolike.dev/million/))
 - 데이터: [GenRank.com](https://www.genrank.com/ko-kr) API로 받은 AI 답변. GenRank.com 개발, 영상 공모전 2027 개발 트랙 예선 통과작 (참가번호 0604)
 
@@ -181,7 +181,7 @@ AI 3곳이 말한 「이상한 변호사 우영우」를 혼자 골라 6점을 �
 | `/steady/` | 한 주 뒤 첫 추천이 달라진 비율 | [같은 AI에게 한 주 뒤 다시 물으면?](https://ai-nunchi-game.hyunolike.dev/steady/) |
 | `/agree/` | AI의 의견이 모이는 분야와 갈리는 분야 | [AI의 의견은 언제 모이고 언제 갈릴까?](https://ai-nunchi-game.hyunolike.dev/agree/) |
 | `/on-time/` | AI가 말한 항공사와 국토교통부 등급 | [제시간에 뜨는 항공사, AI와 정부 평가는 같을까?](https://ai-nunchi-game.hyunolike.dev/on-time/) |
-| `/gap/` | AI가 꼽은 한국 영화 최고작에서 비어 있는 시절 | [AI의 한국 영화 최고작에는 41년이 비어 있다](https://ai-nunchi-game.hyunolike.dev/gap/) |
+| `/gap/` | AI가 꼽은 한국 영화 최고작에서 비어 있는 시절 | [AI의 한국 영화 최고작에는 41년이 비어 있었다](https://ai-nunchi-game.hyunolike.dev/gap/) |
 | `/million/` | 천만 한국 영화를 AI마다 몇 편이나 말했는지 | [천만 한국 영화 25편, AI 6곳은 몇 편이나 말했을까](https://ai-nunchi-game.hyunolike.dev/million/) |
 | `/tongues/` | 세 언어로 물었을 때 달라지는 답 | [묻는 말을 바꾸면 명작도 바뀐다](https://ai-nunchi-game.hyunolike.dev/tongues/) |
 | `/weekly/<주>/` | 일주일 사이에 달라진 답 | [12월 20일 주](https://ai-nunchi-game.hyunolike.dev/weekly/2026-12-20/) |
@@ -218,11 +218,11 @@ AI 3곳이 말한 「이상한 변호사 우영우」를 혼자 골라 6점을 �
 
 ## AI의 답에서 찾은 것
 
-### 한국 영화 최고작에는 41년이 비어 있습니다
+### 한국 영화 최고작에는 41년이 비어 있었습니다
 
 AI 6곳에 「역대 최고의 한국 영화는?」을 물었더니 **1962년부터 2002년까지 나온 영화가 한 편도 없었습니다.** 1960년 「하녀」와 1961년 「오발탄」 다음이 2003년 「살인의 추억」입니다. 한국영상자료원이 영화인 240명에게 물어 뽑은 100선에서는 **100편 중 59편**이 바로 그 41년에 나왔습니다.
 
-2026년 12월 20일 주의 답입니다. 원문: [GenRank.com](https://www.genrank.com/ko-kr/q/korean-films-all-time-ko), [한국영화 100선(2024)](https://www.kmdb.or.kr/eng/list/detail/242/0003). AI는 한 곳이 2~10편만 말했으므로 그 시절 영화를 모른다는 뜻은 아니며, 다시 물으면 달라질 수 있습니다. [연도 띠로 보는 페이지](https://ai-nunchi-game.hyunolike.dev/gap/)가 있고, 세는 코드는 [`scripts/films.mjs`](scripts/films.mjs)입니다.
+2026년 12월 20일 주의 답입니다. 원문: [GenRank.com](https://www.genrank.com/ko-kr/q/korean-films-all-time-ko), [한국영화 100선(2024)](https://www.kmdb.or.kr/eng/list/detail/242/0003). AI는 한 곳이 2~10편만 말했으므로 그 시절 영화를 모른다는 뜻은 아니며, 다시 물으면 답이 달라집니다. 12월 27일 주에는 「바보들의 행진」(1975), 「8월의 크리스마스」(1998), 「공동경비구역 JSA」(2000)가 나와 16편 중 3편이 되었습니다. [연도 띠로 보는 페이지](https://ai-nunchi-game.hyunolike.dev/gap/)가 있고, 세는 코드는 [`scripts/films.mjs`](scripts/films.mjs)입니다.
 
 ### 묻는 말을 바꾸면 명작도 바뀝니다
 

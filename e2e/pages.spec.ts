@@ -129,6 +129,9 @@ test('한국 영화의 빈칸과 100선의 편수를 가리지 않고 보여 주
     await expect(page.locator('.lead')).toContainText('15편 중 0편')
     await expect(page.locator('.lead')).toContainText('100편 중에서는 59편')
     await expect(page.locator('.years .none')).toHaveText('41년 동안 0편')
+    // 한 주 뒤의 답이 달라졌으면 그것도 숨기지 않는다.
+    await expect(page.locator('main')).toContainText('16편 중 3편')
+    await expect(page.locator('main')).toContainText('8월의 크리스마스')
     await expect(page.locator('.canon-row')).toBeVisible()
     await expect(page.locator('.canon-row rect')).toHaveCount(100)
     await expect(page.locator('.source a[href^="https://www.kmdb.or.kr/"]')).toHaveCount(2)

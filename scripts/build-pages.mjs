@@ -164,7 +164,7 @@ function weeklyPage(week, path, canonical) {
   const answers = list.reduce((n, r) => n + r.said.filter(l => l?.length).length, 0), compared = (news.firsts ?? []).map((x, k) => ({ k, ...x })).filter(x => x.of >= 30)
   const firstTurn = compared.reduce((n, a) => n + a.changed, 0), firstOf = compared.reduce((n, a) => n + a.of, 0), unsure = compared.reduce((n, a) => n + a.unsure, 0)
   const steady = [...compared].sort((a, b) => a.changed / a.of - b.changed / b.of)
-  const lead = firstOf ? `AI의 첫 추천은 ${firstOf}번 가운데 ${firstTurn}번(${pct(firstTurn / firstOf)})이 지난주와 달랐어요.` : `질문 ${list.length}개에 AI가 한 답 ${answers}개를 모았습니다.`
+  const lead = firstOf ? `AI의 첫 추천은 ${firstOf}번 가운데 ${firstTurn}번(${pct(firstTurn / firstOf)})이 지난주와 달랐어요.` : `질문 ${list.length}개에 AI가 한 답 ${answers}개를 모았습니다.${prev ? ' 이번에는 지난주와 견주지 못했어요. 지난주 답변의 원문이 남아 있지 않아, 이름이 정말 바뀌었는지 확인할 수 없었기 때문이에요.' : ''}`
   const best = moves[0], split = sp.find(x => x.row.slug !== best?.row.slug), top3 = [
     best && `${q(best.row.text)}에서 ${q(best.name)}${josa(best.name, '을', '를')} 말한 AI가 ${best.from}곳에서 ${best.to}곳으로 ${best.to > best.from ? '늘었어요' : '줄었어요'}.`,
     steady.length > 1 && `첫 추천이 가장 덜 달라진 곳은 ${esc(NAMES[steady[0].k])}(${pct(steady[0].changed / steady[0].of)}), 가장 많이 달라진 곳은 ${esc(NAMES[steady.at(-1).k])}(${pct(steady.at(-1).changed / steady.at(-1).of)})예요.`,
@@ -173,7 +173,7 @@ function weeklyPage(week, path, canonical) {
   const move = m => `<li><b class="${m.to > m.from ? 'up' : 'down'}">${m.from}곳 → ${m.to}곳</b> <span>${brand(m.to ? week : prev, m.row.slug, m.name)} <small>${link(m.row)}, ${m.of}곳 비교</small></span></li>`
   const link = r => (bySlug[LATEST].has(r.slug) ? ask(r) : esc(r.text))
   page({
-    path, canonical, title: `주간 AI 추천 변화 (${day(week)} 주)`, h1: `${short(week)} 주, AI의 추천은 얼마나 달라졌을까`, desc: `${plain(lead)} ${plain(top3[0] ?? '')} ${day(week)} 주 측정, 출처 GenRank.com.`, lead, next: ['/steady/', '/guide/', '/twin/'],
+    path, canonical, title: `${firstOf ? '주간 AI 추천 변화' : '주간 AI 추천'} (${day(week)} 주)`, h1: firstOf ? `${short(week)} 주, AI의 추천은 얼마나 달라졌을까` : `${short(week)} 주, AI는 무엇을 추천했을까`, desc: `${plain(lead)} ${plain(top3[0] ?? '')} ${day(week)} 주 측정, 출처 GenRank.com.`, lead, next: ['/steady/', '/guide/', '/twin/'],
     crumbs: path === '/weekly/' ? [] : [['주간 분석', '/weekly/']], card: { id: `w-${week}`, small: `${day(week)} 주`, text: firstOf ? `AI의 첫 추천, 일주일 만에 ${pct(firstTurn / firstOf)}가 달랐다` : '주간 AI 추천 분석', note: `질문 ${list.length}개 · AI 답 ${answers}개` },
     body: `<nav class="weeknav" aria-label="다른 주">${weeks.map(w => (w === week ? `<b>${short(w)}</b>` : `<a href="/weekly/${w}/">${short(w)}</a>`)).join('')}</nav>
 <section><h2>이번 주 소식 ${top3.length === 1 ? '한' : top3.length === 2 ? '두' : '세'} 줄</h2><ol class="news">${top3.map(x => `<li>${x}</li>`).join('')}</ol></section>
@@ -183,7 +183,7 @@ ${compared.length ? `<section><h2>첫 대답이 달라진 횟수</h2><ul class="
 ${pr.length ? `<section><h2>가장 닮은 AI, 가장 다른 AI</h2><ul class="pairs">${[['가장 닮은 둘', pr[0]], ['가장 다른 둘', pr.at(-1)]].map(([t, p]) => `<li><h3>${t}</h3><p>${ai(p.a)} ${ai(p.b)}</p><p>앞의 세 이름이 평균 <b>${pct(p.value)}</b> 겹침 <small>둘 다 답한 질문 ${p.of}개</small></p></li>`).join('')}</ul></section>` : ''}
 <section><h2>첫 대답이 가장 갈린 질문</h2><ul class="list">${sp.slice(0, 5).map(s => `<li>${link(s.row)} <small>${s.of}곳이 ${s.groups.length}가지</small></li>`).join('')}</ul></section>
 <section><h2>첫 대답이 가장 모인 질문</h2><ul class="list">${[...sp].sort((a, b) => b.n / b.of - a.n / a.of || b.of - a.of || a.row.slug.localeCompare(b.row.slug)).slice(0, 5).map(s => `<li>${link(s.row)} <small>${s.of}곳 중 ${s.n}곳이 ${brand(week, s.row.slug, s.groups[0].name)}</small></li>`).join('')}</ul></section>`,
-    source: source({ week, what: `${cats.length}개 분야의 질문 ${list.length}개, 이름이 있는 답 ${answers}개${prev ? `. 견준 앞 주는 ${day(prev)}` : ''}`, links: `질문마다 GenRank.com 원문이 있습니다. <a href="/questions/">질문 모아 보기</a>`, extra: `\n<li>질문은 ${day('2026-12-20')} 주에 AI들이 말한 이름이 충분히 겹쳐 게임으로 만들 수 있던 것만 골랐습니다. 그래서 전체 질문보다 의견이 모인 쪽으로 치우쳐 있고, AI 전체의 성격을 대표하지 않습니다.</li>` }),
+    source: source({ week, what: `${cats.length}개 분야의 질문 ${list.length}개, 이름이 있는 답 ${answers}개${prev && firstOf ? `. 견준 앞 주는 ${day(prev)}` : ''}`, links: `질문마다 GenRank.com 원문이 있습니다. <a href="/questions/">질문 모아 보기</a>`, extra: `\n<li>질문은 ${day('2026-12-20')} 주에 AI들이 말한 이름이 충분히 겹쳐 게임으로 만들 수 있던 것만 골랐습니다. 그래서 전체 질문보다 의견이 모인 쪽으로 치우쳐 있고, AI 전체의 성격을 대표하지 않습니다.</li>` }),
   })
 }
 for (const w of weeks) weeklyPage(w, `/weekly/${w}/`)
@@ -269,7 +269,7 @@ ${questions.map(table).join('\n')}</div>
 // ── 한국 영화 최고작에서 비어 있는 시절. scripts/films.mjs가 센다. ──
 const films = JSON.parse(readFileSync('data/films.json', 'utf8'))
 {
-  const { week, slug, models, gap, inCanon, films: said, canon } = films, KMDB = 'https://www.kmdb.or.kr/eng/list/detail/242/0003'
+  const { week, slug, models, gap, inCanon, films: said, later, canon } = films, KMDB = 'https://www.kmdb.or.kr/eng/list/detail/242/0003'
   const first = Math.min(...Object.keys(canon)), last = Math.max(...said.map(f => f[1])), x = y => (y - first) * 4 + 4, mid = (x(gap.from) + x(gap.to) + 3) / 2, wide = x(last) + 8
   const marks = (year, n, up, name) => `<g><title>${year}년: ${esc(name)}</title>${Array.from({ length: n }, (_, i) => `<rect x="${x(year)}" y="${up ? 78 - i * 10 : 118 + i * 10}" width="3" height="9"/>`).join('')}</g>`
   const byYear = Map.groupBy(said, f => f[1])
@@ -280,15 +280,16 @@ const films = JSON.parse(readFileSync('data/films.json', 'utf8'))
 <path d="M4 89.5H${wide - 4}M4 115.5H${wide - 4}"/><text class="tick" x="4" y="108">${first}</text><text class="tick" x="${x(gap.from)}" y="108">${gap.from}</text><text class="tick" x="${x(gap.to) + 3}" y="108" text-anchor="end">${gap.to}</text><text class="tick" x="${wide - 4}" y="108" text-anchor="end">${last}</text>
 <g class="canon-row">${Object.entries(canon).map(([y, n]) => marks(Number(y), n, false, `100선 ${n}편`)).join('')}</g><text x="4" y="176">영화인 240명이 뽑은 100편</text></svg>`
   page({
-    path: '/gap/', crumbs: [['찾은 것', '/insights/']], next: ['/million/', '/tongues/', '/agree/'], title: `AI ${models}곳이 꼽은 한국 영화 최고작에는 ${gap.years}년이 비어 있다`, h1: `AI의 한국 영화 최고작에는 ${gap.years}년이 비어 있다`,
+    path: '/gap/', crumbs: [['찾은 것', '/insights/']], next: ['/million/', '/tongues/', '/agree/'], title: `AI ${models}곳이 꼽은 한국 영화 최고작에는 ${gap.years}년이 비어 있었다`, h1: `AI의 한국 영화 최고작에는 ${gap.years}년이 비어 있었다`,
     desc: `역대 최고의 한국 영화를 AI ${models}곳에게 물었더니 ${gap.from}~${gap.to}년 작품이 하나도 없었습니다. 영화인 240명이 뽑은 100선에는 ${inCanon}편이 있습니다. ${day(week)} 주 측정, 출처 GenRank.com.`,
-    lead: `AI가 말한 작품은 ${gap.from - 1}년 「오발탄」에서 ${gap.to + 1}년 「살인의 추억」으로 건너뛰어요. 그 사이 영화는 AI가 말한 ${said.length}편 중 0편, 영화인 240명이 뽑은 100편 중에서는 ${inCanon}편이에요.`,
-    card: { id: 'gap', small: `${short(week)} 주 · AI ${models}곳의 답`, text: `AI의 한국 영화 최고작에는 ${gap.years}년이 비어 있다`, note: `AI 0편, 전문가 100선에는 ${inCanon}편` },
+    lead: `AI가 말한 작품은 ${gap.from - 1}년 「오발탄」에서 ${gap.to + 1}년 「살인의 추억」으로 건너뛰어요. 그 사이 영화는 AI가 말한 ${said.length}편 중 0편, 영화인 240명이 뽑은 100편 중에서는 ${inCanon}편이에요. 그런데 한 주 뒤에는 답이 조금 달라졌어요.`,
+    card: { id: 'gap', small: `${short(week)} 주 · AI ${models}곳의 답`, text: `AI의 한국 영화 최고작에는 ${gap.years}년이 비어 있었다`, note: `AI 0편, 전문가 100선에는 ${inCanon}편` },
     body: `${strip}
-<div><section><h2>전문가의 100편에서는 ${inCanon}편이 그 시절 영화</h2><p>영화인들은 절반이 넘는 ${inCanon}편을 그 ${gap.years}년에서 골랐어요. 100선의 6위 「바보들의 행진」(1975), 공동 8위 「8월의 크리스마스」(1998), 10위 「돼지가 우물에 빠진 날」(1996)이 모두 여기에 있어요. 「서편제」와 「쉬리」, 「공동경비구역 JSA」도 마찬가지예요.</p><p>Claude와 GPT-6, 구글은 답변에서 이 100선을 직접 근거로 들었어요. 그런데도 빈칸에 있는 작품은 하나도 말하지 않았어요.</p></section>
-<section><h2>AI가 말한 ${said.length}편</h2><table><thead><tr><th scope="col">연도</th><th scope="col">작품</th><th scope="col">말한 AI</th></tr></thead><tbody>${said.map(([n, y, k], i) => `${y > gap.to && said[i - 1]?.[1] < gap.from ? `<tr class="hole"><td colspan="3">${gap.from}~${gap.to}년: 없음</td></tr>` : ''}<tr><td>${y}</td><td>${brand(week, slug, n)}</td><td>${k}곳</td></tr>`).join('')}</tbody></table></section></div>
+<div><section><h2>전문가의 100편에서는 ${inCanon}편이 그 시절 영화</h2><p>영화인들은 절반이 넘는 ${inCanon}편을 그 ${gap.years}년에서 골랐어요. 100선의 6위 「바보들의 행진」(1975), 공동 8위 「8월의 크리스마스」(1998), 10위 「돼지가 우물에 빠진 날」(1996)이 모두 여기에 있어요. 「서편제」와 「쉬리」, 「공동경비구역 JSA」도 마찬가지예요.</p><p>${day(week)} 주에 Claude와 GPT-6, 구글은 답변에서 이 100선을 직접 근거로 들었어요. 그런데도 빈칸에 있는 작품은 하나도 말하지 않았어요.</p></section>
+<section><h2>한 주 뒤 다시 물었더니 ${later.films.length}편이 나왔어요</h2><p>${day(later.week)} 주에는 AI ${later.said}곳이 이 시절 영화를 말했어요. 모두 합쳐 ${later.of}편 중 ${later.films.length}편이에요. 빈칸은 줄었지만, 100편 중 ${inCanon}편인 전문가 목록과는 여전히 차이가 커요.</p><ul class="list">${later.films.map(([n, y, k]) => `<li>${brand(later.week, slug, n)} (${y}) <small>AI ${k}곳</small></li>`).join('')}</ul></section>
+<section><h2>${day(week)} 주에 AI가 말한 ${said.length}편</h2><table><thead><tr><th scope="col">연도</th><th scope="col">작품</th><th scope="col">말한 AI</th></tr></thead><tbody>${said.map(([n, y, k], i) => `${y > gap.to && said[i - 1]?.[1] < gap.from ? `<tr class="hole"><td colspan="3">${gap.from}~${gap.to}년: 없음</td></tr>` : ''}<tr><td>${y}</td><td>${brand(week, slug, n)}</td><td>${k}곳</td></tr>`).join('')}</tbody></table></section></div>
 <p><a class="play" href="/?together">친구와 AI의 답 맞히기</a></p>`,
-    source: `<section class="source"><h2>출처와 세는 법</h2><ul><li><b>측정 주:</b> ${day(week)}에 시작한 주</li><li><b>물은 것:</b> 「역대 최고의 한국 영화는?」을 AI ${models}곳에 한 번씩 물은 답입니다. ${ext(`${GENRANK}/q/${slug}`, 'GenRank.com 원문')}</li><li><b>견준 것:</b> 한국영상자료원 ${ext(KMDB, '한국영화 100선(2024)')}. 1934~2022년에 나온 영화가 대상이고, 연도는 그 목록의 제작 연도입니다.</li><li><b>세는 법:</b> 같은 작품은 한 번만 세고, 이웃한 두 작품 사이에서 가장 오래 비어 있는 기간을 찾습니다. 세는 코드는 ${ext('https://github.com/hyunolike/ai-nunchi-game/blob/main/scripts/films.mjs', 'scripts/films.mjs')}에 있습니다.</li><li><b>그대로 견줄 수 없는 점:</b> AI는 한 곳이 2~10편만 말했고 100선은 100편입니다. AI가 그 시절 영화를 모른다는 뜻이 아닙니다.</li><li><b>한 주의 답입니다:</b> 11월 29일 주에는 Claude와 Gemini의 답변에 「8월의 크리스마스」와 「박하사탕」이 나왔습니다. 다시 물으면 달라질 수 있습니다.</li></ul><p>출처: ${ext(GENRANK, 'GenRank.com')}, ${ext(KMDB, '한국영상자료원 KMDb')}</p></section>`,
+    source: `<section class="source"><h2>출처와 세는 법</h2><ul><li><b>측정 주:</b> ${day(week)}에 시작한 주</li><li><b>물은 것:</b> 「역대 최고의 한국 영화는?」을 AI ${models}곳에 한 번씩 물은 답입니다. ${ext(`${GENRANK}/q/${slug}`, 'GenRank.com 원문')}</li><li><b>견준 것:</b> 한국영상자료원 ${ext(KMDB, '한국영화 100선(2024)')}. 1934~2022년에 나온 영화가 대상이고, 연도는 그 목록의 제작 연도입니다.</li><li><b>세는 법:</b> 같은 작품은 한 번만 세고, 이웃한 두 작품 사이에서 가장 오래 비어 있는 기간을 찾습니다. 세는 코드는 ${ext('https://github.com/hyunolike/ai-nunchi-game/blob/main/scripts/films.mjs', 'scripts/films.mjs')}에 있습니다.</li><li><b>그대로 견줄 수 없는 점:</b> AI는 한 곳이 2~10편만 말했고 100선은 100편입니다. AI가 그 시절 영화를 모른다는 뜻이 아닙니다.</li><li><b>한 주의 답입니다:</b> 11월 29일 주에는 Claude와 Gemini의 답변에 「8월의 크리스마스」와 「박하사탕」이 나왔고, ${day(later.week)} 주에도 이 시절 영화가 ${later.films.length}편 나왔습니다. 다시 물으면 달라질 수 있습니다.</li></ul><p>출처: ${ext(GENRANK, 'GenRank.com')}, ${ext(KMDB, '한국영상자료원 KMDb')}</p></section>`,
   })
 }
 

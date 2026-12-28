@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 // @ts-expect-error 타입이 없는 스크립트
-import { answersOf, filmsOf, gapOf, within } from '../scripts/films.mjs'
+import { AFTER, answersOf, filmsOf, gapOf, laterOf, within } from '../scripts/films.mjs'
 import data from '../data/films.json'
 import { gapBox } from './spot'
 
@@ -20,6 +20,13 @@ describe('한국 영화 41년의 빈칸', () => {
     expect(data.gap).toEqual(gapOf(films.map((f: [string, number]) => f[1])))
     expect(Object.values(data.canon).reduce((a, b) => a + b)).toBe(100)
     expect(data.inCanon).toBe(within(data.canon, data.gap))
+  })
+  it('한 주 뒤 같은 질문에서 그 시절 작품이 나왔으면 함께 적는다', () => {
+    expect(data.later).toEqual(laterOf(AFTER, data.gap))
+    expect(data.later).toEqual({ week: '2026-12-27', of: 16, said: 3, films: [['바보들의 행진', 1975, 1], ['8월의 크리스마스', 1998, 2], ['공동경비구역 JSA', 2000, 1]] })
+    const html = gapBox(data)
+    expect(html).toContain('41년이 비어 있었어요')
+    expect(html).toContain('12월 27일 주에 다시 물었더니 16편 중 3편이 이 시절 작품이었어요')
   })
   it('첫 화면에 두 목록의 편수와 측정 주, 두 원문을 함께 보인다', () => {
     const html = gapBox(data)

@@ -2,6 +2,8 @@ import { expect, test, type Page } from '@playwright/test'
 import data from '../src/data.json' with { type: 'json' }
 
 const problems = (page: Page) => { const list: string[] = []; page.on('pageerror', e => list.push(e.message)); page.on('console', m => { if (m.type() === 'error') list.push(m.text()) }); return list }
+/** 새 주의 문제가 열리는 화요일. 오늘 날짜에 따라 결과가 달라지지 않게 시계를 맞춘다. */
+const opened = new Date(Date.parse(data.week) + 9 * 86_400_000)
 const wide = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
 const THEMES = Object.keys(data.themes)
 /** 첫 화면에서 오늘의 문제를 누르고 이야기를 고르는 화면으로 간다. 이미 이야기가 보이면 그대로 둔다. */
@@ -163,6 +165,7 @@ test.describe('도전장', () => {
   test.use({ permissions: ['clipboard-read', 'clipboard-write'], isMobile: false, hasTouch: true })
   test('내가 만든 도전장을 친구가 열면 같은 문제와 내 점수가 나온다', async ({ page, browser }) => {
     await page.addInitScript(() => { Object.defineProperty(navigator, 'share', { value: undefined }) })
+    await page.clock.setSystemTime(opened)
     await page.goto('/')
     await begin(page)
     const mine = await page.locator('#question').textContent()
@@ -173,6 +176,7 @@ test.describe('도전장', () => {
     const url = (await page.evaluate(() => navigator.clipboard.readText())).split('\n').at(-1)!
     expect(url).toMatch(new RegExp(`w=${data.week}&t=food&p=[0-7]{1,3}(-[0-7]{1,3}){2}$`))
     const friend = await (await browser.newContext({ hasTouch: true, reducedMotion: 'reduce', viewport: { width: 360, height: 640 } })).newPage()
+    await friend.clock.setSystemTime(opened)
     await friend.goto(url)
     await expect(friend.locator('.rival')).toHaveText(`친구가 「먹을 것」에서 ${score}점을 냈어요!`)
     await friend.locator('#start').click()
@@ -338,6 +342,7 @@ test.describe('움직임을 켠 화면', () => {
 
 test('처음 온 사람도 첫 화면에서 이번 주 발견과 그 질문의 원문을 본다', async ({ page, browser }) => {
   await page.setViewportSize({ width: 360, height: 640 })
+  await page.clock.setFixedTime(opened)
   await page.goto('/')
   const spot = page.locator('.spot:not(.gap)'), gap = page.locator('.gap')
   // 발견은 두 목록의 편수로 말하고, 스크롤 전에 제목이 보인다.

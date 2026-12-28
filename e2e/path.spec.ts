@@ -1,5 +1,9 @@
 import { expect, test } from '@playwright/test'
 import { readFileSync } from 'node:fs'
+import data from '../src/data.json' with { type: 'json' }
+
+/** 이번 주를 지난주 원문과 견준 기록. 원문이 없던 주는 firsts가 비어 있다. */
+const news = JSON.parse(readFileSync(`data/changes/${data.week}.json`, 'utf8'))
 
 test('첫 화면은 대표 게임 다음에 알아보기와 더 놀기를 나눠 보여 준다', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 })
@@ -47,14 +51,15 @@ test('질문을 낱말과 분야로 찾고, 여러 주 기록이 있는 질문�
   }
 })
 
-test('주간 분석은 소식 세 줄로 시작하고, 표의 숫자가 두 줄로 끊기지 않는다', async ({ page }) => {
+test('주간 분석은 소식으로 시작하고, 지난주와 견주지 못했으면 그렇다고 밝히며, 표의 숫자가 두 줄로 끊기지 않는다', async ({ page }) => {
   for (const width of [320, 390]) {
     await page.setViewportSize({ width, height: 800 })
     await page.goto('/weekly/')
-    await expect(page.locator('.news li')).toHaveCount(3)
+    await expect(page.locator('.news li')).toHaveCount(news.firsts ? 3 : 1)
+    await expect(page.getByText('지난주와 견주지 못했어요')).toHaveCount(news.firsts ? 0 : 1)
     // 첫 줄과 셋째 줄은 서로 다른 질문을 말한다.
     const [first, , third] = (await page.locator('.news li').allInnerTexts()).map(t => t.match(/「(.*?)」/)?.[1])
-    expect(first).not.toBe(third)
+    if (news.firsts) expect(first).not.toBe(third)
     expect(await page.locator('.traits .n').evaluateAll(all => all.every(e => e.getClientRects().length === 1))).toBe(true)
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
   }
