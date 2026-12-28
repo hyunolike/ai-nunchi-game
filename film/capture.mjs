@@ -1,9 +1,9 @@
 // 실제 게임 화면을 한 장면씩 멈춰 가며 찍는다. 배포용 dist를 vite preview로 띄운 뒤 실행한다.
-// 예: node film/capture.mjs play 60, next 60, stills, world
+// 예: node film/capture.mjs play 12, next 12, stills, world
 import { chromium } from '@playwright/test'
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { clock } from './clock.mjs'
-const [clip, fps = '60'] = process.argv.slice(2), BASE = 'http://localhost:5183', OUT = `film/work/v3/${clip}`
+const [clip, fps = '12'] = process.argv.slice(2), BASE = process.env.BASE ?? 'http://localhost:5183', OUT = `film/work/v3/${clip}`
 const STEP = 1000 / 60, every = Math.round(60 / Number(fps))
 
 const browser = await chromium.launch({ channel: 'chrome', args: ['--mute-audio', '--autoplay-policy=no-user-gesture-required'] })
@@ -40,12 +40,13 @@ if (clip === 'play' || clip === 'next') {
   const at = async selector => page.evaluate(s => { const e = typeof s === 'string' ? document.querySelector(s) : [...document.querySelectorAll('.cards button')].find(b => b.firstChild.textContent === s.name), r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, w: r.width, h: r.height } }, selector)
   const tap = async (name, selector) => { marks.push({ name, at: tick / 60, tap: await at(selector) }); console.log(name, (tick / 60).toFixed(2)); await page.evaluate(s => { (typeof s === 'string' ? document.querySelector(s) : [...document.querySelectorAll('.cards button')].find(b => b.firstChild.textContent === s.name)).click() }, selector) }
   await page.goto(BASE); await page.waitForTimeout(3200)
-  if (clip === 'next') { await page.evaluate(() => document.querySelector('.themes [data-t="drama"]').click()); await page.waitForTimeout(800); await run(page, GAME, true); await page.waitForTimeout(300) }
+  if (clip === 'next') { await page.evaluate(() => document.querySelector('#quiz').click()); await page.waitForTimeout(500); await page.evaluate(() => document.querySelector('.themes [data-t="drama"]').click()); await page.waitForTimeout(800); await run(page, GAME, true); await page.waitForTimeout(300) }
   await page.evaluate(() => __hold())
   start.t = await page.evaluate(() => __now())
   if (clip === 'play') {
-  // 첫 화면에서 테마를 누르는 것부터 한 번에 찍는다. 게임 엔진은 미리 받아 둔다.
-  await frames(2.6)
+  // 첫 화면에서 「오늘의 문제」와 테마를 누르는 것부터 한 번에 찍는다. 게임 엔진은 미리 받아 둔다.
+  await frames(2.4)
+  await tap('오늘의 문제', '#quiz'); await page.waitForTimeout(200); await frames(1.6)
   await tap('테마', '.themes [data-t="drama"]'); await page.waitForTimeout(400)
   await frames(3.6)
   await tap('첫 딱지', { name: '오징어 게임' }); await frames(1); await idle(); mark('첫 결과 끝'); await frames(1.5)
@@ -88,7 +89,7 @@ if (clip === 'play' || clip === 'next') {
 } else {
   // 멈춘 화면들. 결과는 실제로 세 판을 해서 얻는다.
   const go = async (path, ms = 1500) => { await page.goto(BASE + path); await page.waitForTimeout(ms) }
-  await go('/'); await page.evaluate(() => document.querySelector('.themes [data-t="drama"]').click()); await page.waitForTimeout(800)
+  await go('/'); await page.evaluate(() => document.querySelector('#quiz').click()); await page.waitForTimeout(500); await page.evaluate(() => document.querySelector('.themes [data-t="drama"]').click()); await page.waitForTimeout(800)
   // 12월 24일 드라마·영화 문제로 나올 수 있는 한 게임. 실제로 눌러서 결과를 얻는다.
   await run(page, GAME)
   await page.waitForTimeout(5000); await page.evaluate(() => scroll(0, 0)); await still('result', { fullPage: true })

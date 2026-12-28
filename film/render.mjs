@@ -8,7 +8,7 @@ import { createServer } from 'node:http'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { extname } from 'node:path'
 import { CLIPS, ENDING, LENGTH, SCENES, TAPS, at, filmAt } from './edit.js'
-const W = 'film/work/v4', FPS = 60, metas = Object.fromEntries(Object.keys(CLIPS).map(id => [id, JSON.parse(readFileSync(`${W}/${id}/meta.json`))])), [mode, ...rest] = process.argv.slice(2)
+const W = 'film/work/v4', FPS = 60, [mode, ...rest] = process.argv.slice(2), metas = mode === 'gif' ? {} : Object.fromEntries(Object.keys(CLIPS).map(id => [id, JSON.parse(readFileSync(`${W}/${id}/meta.json`))]))
 const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.ttf': 'font/ttf', '.woff2': 'font/woff2' }
 const server = createServer((q, s) => { const f = '.' + decodeURIComponent(q.url.split('?')[0]); if (f.includes('..') || !TYPE[extname(f)] || !existsSync(f)) return s.writeHead(404).end(); s.writeHead(200, { 'content-type': TYPE[extname(f)] }).end(readFileSync(f)) })
 await new Promise(done => server.listen(0, '127.0.0.1', done))
@@ -25,7 +25,7 @@ if (mode === 'still') {
   }
   await b.close()
 } else if (mode === 'gif') {
-  execFileSync('ffmpeg', ['-y', '-v', 'error', '-framerate', '60', '-start_number', '60', '-i', 'film/work/v3/play/%05d.jpg', '-vf', 'fps=12,scale=320:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=112:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle', 'docs/images/play.gif'], { stdio: 'inherit' })
+  execFileSync('ffmpeg', ['-y', '-v', 'error', '-framerate', '12', '-start_number', '12', '-i', 'film/work/v3/play/%05d.jpg', '-vf', 'fps=12,scale=320:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=112:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle', 'docs/images/play.gif'], { stdio: 'inherit' })
 } else {
   const E = at('end')
   // 게임이 실제로 낸 소리를 영상의 시각으로 옮기고, 장면 전환과 도입의 소리를 더한다.

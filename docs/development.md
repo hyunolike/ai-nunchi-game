@@ -50,11 +50,12 @@ node film/render.mjs thumb                    # 썸네일 film/poster.jpg와 링
 
 # README 그림
 node film/capture.mjs stills                  # 결과, 분석 화면 찍기
-node film/capture.mjs play 60                 # 「오늘의 문제」 첫 판. 움직이는 그림에 쓴다
+node film/capture.mjs play                    # 「오늘의 문제」 첫 판. 움직이는 그림에 쓴다
+node film/capture.mjs next                    # 결과와 다시 골라 본 화면 찍기
 node film/render.mjs gif                      # docs/images/play.gif 만들기
 node film/capture.mjs world                   # 영어판, 일본어판 화면 찍기
 node film/together.mjs                        # 여럿이 하는 화면 찍기
-node film/real.mjs                            # 「진짜 1위 맞히기」와 첫 화면 찍기
+node film/real.mjs                            # 「진짜 1위 맞히기」와 첫 화면 찍기 (screens.jpg에도 쓴다)
 uv run --with pillow python film/screens.py   # docs/images/screens*.jpg, together.jpg, real.jpg 만들기. 이름을 붙이면 그것만 만든다. phone을 붙이면 phone.jpg의 첫 화면만 바꾼다
 ```
 

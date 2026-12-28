@@ -1,4 +1,4 @@
-// README의 docs/images/real.jpg와 phone.jpg에 쓰는 화면을 찍는다. 실제로 눌러서 얻은 화면이고 점수를 만들어 넣지 않는다.
+// README의 docs/images/real.jpg, phone.jpg와 screens.jpg의 첫 화면을 찍는다. 실제로 눌러서 얻은 화면이고 점수를 만들어 넣지 않는다.
 // 배포용 dist를 vite preview --port 5183으로 띄운 뒤 실행한다: node film/real.mjs
 import { chromium } from '@playwright/test'
 import { mkdirSync, readFileSync } from 'node:fs'
@@ -41,6 +41,9 @@ await Promise.all([
     await until(page, '겨울에 따뜻하게 여행할 수 있는 나라 어디야?')
     await strike(page, 'travel-countries-best-general-5', 4); await shot(page, 'real-3')
   })(),
-  (async () => { const page = await open(); await page.goto(BASE); await page.waitForTimeout(1500); await shot(page, 'home') })(),
+  (async () => { const page = await open(); await page.goto(BASE); await page.waitForTimeout(1500); await shot(page, 'home')
+    // 「이번 주 발견」이 다 보이게 내린다.
+    await page.getByText('이번 주 발견').first().evaluate(e => { let box = e; while (!/출처/.test(box.textContent)) box = box.parentElement; scrollTo({ top: scrollY + box.getBoundingClientRect().bottom - innerHeight + 16, behavior: 'instant' }) }); await page.waitForTimeout(400); await shot(page, 'home-week')
+  })(),
 ])
 await browser.close()
