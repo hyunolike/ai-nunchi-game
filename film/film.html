@@ -21,8 +21,9 @@
 #end p{margin-top:32px;font:56px/1.3 G}#end .url{display:inline-block;margin-top:36px;padding:16px 44px;background:#d2483c;color:#fff3cf;font:48px/1.3 G;box-shadow:0 0 0 8px #3b211c}
 @font-face{font-family:J;src:url(/public/fonts/nunchi-dot-jp.woff2)}#end .langs{margin-top:22px;font:32px/1.3 G,J;color:#6b4a38}
 </style>
-<div class="scene" id="end"><div class="crew"></div><div class="sheet"><h1>AI 눈치게임</h1><p>오늘 볼 것, 손가락으로 정해요</p><span class="url">ai-nunchi-game.hyunolike.dev</span><p class="langs">한국어, English, 日本語</p></div><p class="src" style="left:0;right:0;margin:0">AI 답변 측정 주 2026-12-27, 출처 GenRank.com</p></div>
-<div class="scene" id="gap"><div class="cam"><img src="/film/work/v4/gap.png"></div><p class="src">2026년 12월 20일 주에 AI 6곳이 말한 15편 기준<br>12월 27일 주에는 16편 중 3편이 이 시절 작품<br>출처 GenRank.com, 한국영상자료원 한국영화 100선</p></div>
+<div class="scene" id="end"><div class="crew"></div><div class="sheet"><h1>AI 눈치게임</h1><p>오늘 볼 것, 아무도 안 본 작품으로</p><span class="url">ai-nunchi-game.hyunolike.dev</span><p class="langs">한국어, English, 日本語</p></div><p class="src" style="left:0;right:0;margin:0">AI 답변 측정 주 2026-12-27, 출처 GenRank.com</p></div>
+<div class="scene" id="seen"><div class="cam"><img class="clip"></div><p class="src">실제 게임 화면<br>AI 답변 측정 주 2026-12-27, 출처 GenRank.com</p></div>
+<div class="scene" id="fact"><div class="cam"><img src="/film/work/v4/fact.png"></div><p class="src">2026년 12월 27일 주, AI 6곳에 한국 영화 질문 5개<br>관객 기록에 없는 7번은 세지 않음<br>출처 GenRank.com, 영화진흥위원회 역대 박스오피스</p></div>
 <div class="scene" id="gift"><div class="cam"><img class="clip"></div><p class="src">실제 게임 화면<br>AI 답변 측정 주 2026-12-27, 출처 GenRank.com</p></div>
 <div class="scene" id="play"><div class="cam"><img class="clip"></div><p class="src">실제 게임 화면<br>AI 답변 측정 주 2026-12-27, 출처 GenRank.com</p></div>
 <div class="scene" id="hook"><h2></h2><ul></ul></div>
@@ -41,7 +42,7 @@ for (const l of LINES) { l.el = document.createElement('div'); l.el.className = 
 for (const p of TAPS) { const m = window.MARKS[p.scene].find(m => m.name === p.name); Object.assign(p, { at: filmAt(p.scene, m.at), x: m.tap.x, y: m.tap.y }) }
 for (const p of TAPS) { p.el = document.createElement('i'); p.el.className = 'ring'; $(`#${p.scene} .cam`).append(p.el) }
 // 누르고 있는 손가락. 올린 때부터 뗀 때까지 보인다.
-const HOLDS = window.MARKS.play.filter(m => m.hold).map(m => { const el = document.createElement('i'); el.className = 'hold'; el.style.left = m.hold.x + 'px'; el.style.top = m.hold.y + 'px'; $('#play .cam').append(el); return { el, from: m.at, to: window.MARKS.play.find(x => x.name === `뗌 ${m.hold.id}`).at } })
+const HOLDS = ['play', 'seen'].flatMap(id => window.MARKS[id].filter(m => m.hold).map(m => { const el = document.createElement('i'); el.className = 'hold'; el.style.left = m.hold.x + 'px'; el.style.top = m.hold.y + 'px'; $(`#${id} .cam`).append(el); return { id, el, from: m.at, to: window.MARKS[id].find(x => x.name === `뗌 ${m.hold.id}` && x.at > m.at)?.at ?? 1e9 } }))
 // 뜯긴 종이처럼 들쭉날쭉한 가장자리
 let s = 5; const r = () => (s = (s * 16807) % 2147483647) / 2147483647
 const jag = [...Array.from({ length: 41 }, (_, i) => `${i * 2.5}% ${r() * 1.6}%`), ...Array.from({ length: 24 }, (_, i) => `${100 - r() * .9}% ${i * 100 / 24}%`), ...Array.from({ length: 41 }, (_, i) => `${100 - i * 2.5}% ${100 - r() * 1.6}%`), ...Array.from({ length: 24 }, (_, i) => `${r() * .9}% ${100 - i * 100 / 24}%`)].join(',')
@@ -66,11 +67,10 @@ window.render = async t => {
     const a = out(span(t, l.at, .32)), b = span(t, l.to - .16, .16)
     l.el.style.opacity = t < l.at || t >= l.to ? 0 : Math.min(1, span(t, l.at, .12)) * (1 - b)
     l.el.style.transform = `translate(${(1 - a) * -46}px,-50%) scale(${l.punch ? .8 + .2 * back(span(t, l.at, .34)) : 1})`
-    if (l.count) l.el.querySelector('.big').textContent = Math.round(l.count * out(span(t, l.at, .95))) + '년'
+    if (l.count) l.el.querySelector('.big').textContent = Math.round(l.count * out(span(t, l.at, .95))) + l.unit
   }
   for (const p of TAPS) { const d = t - p.at, o = d < -.35 || d > .4 ? 0 : d < 0 ? span(d, -.35, .2) : 1 - d / .4; p.el.style.opacity = o; p.el.style.left = p.x + 'px'; p.el.style.top = p.y + 'px'; p.el.style.transform = `scale(${(d < 0 ? 1 - .25 * span(d, -.15, .15) : .75 + d * 2.6) / p.z})` }
-  const c = clipAt('play', t)
-  for (const h of HOLDS) { const d = c - h.to; h.el.style.opacity = c < h.from ? 0 : d < 0 ? span(c, h.from, .12) : 1 - span(d, 0, .4); h.el.style.transform = `scale(${d < 0 ? 1.5 - .5 * out(span(c, h.from, .2)) : 1 + span(d, 0, .4) * 1.6})` }
+  for (const h of HOLDS) { const c = clipAt(h.id, t), d = c - h.to; h.el.style.opacity = c < h.from ? 0 : d < 0 ? span(c, h.from, .12) : 1 - span(d, 0, .4); h.el.style.transform = `scale(${d < 0 ? 1.5 - .5 * out(span(c, h.from, .2)) : 1 + span(d, 0, .4) * 1.6})` }
   // 도입: 셋이 차례로 한마디씩 하고, 마지막에 답이 나온다.
   if (t < 3.5) {
     const turn = t >= 2

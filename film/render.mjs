@@ -25,7 +25,7 @@ if (mode === 'still') {
   }
   await b.close()
 } else if (mode === 'gif') {
-  execFileSync('ffmpeg', ['-y', '-v', 'error', '-framerate', '12', '-start_number', '12', '-i', 'film/work/v3/play/%05d.jpg', '-vf', 'fps=12,scale=320:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=112:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle', 'docs/images/play.gif'], { stdio: 'inherit' })
+  execFileSync('ffmpeg', ['-y', '-v', 'error', '-framerate', '12', '-start_number', '30', '-i', 'film/work/v3/play/%05d.jpg', '-vf', 'fps=12,scale=320:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=112:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle', 'docs/images/play.gif'], { stdio: 'inherit' })
 } else {
   const E = at('end')
   // 게임이 실제로 낸 소리를 영상의 시각으로 옮기고, 장면 전환과 도입의 소리를 더한다.
@@ -34,7 +34,7 @@ if (mode === 'still') {
   const pops = (from, gap, notes, gain = 1) => notes.map((m, i) => ({ kind: 'pop', at: from + i * gap, m, gain, pan: -.5 + i * .17 }))
   const fx = [...game, ...taps, ...SCENES.slice(1).map(s => ({ kind: 'rip', at: s.at, length: .36, gain: 1.1, pan: 0 })), ...pops(.5, .4, [69, 71, 73]), ...pops(2, .07, [76, 81, 85]),
     ...pops(E + .45, .06, [69, 71, 73, 76, 78, 81, 85], .6)]
-  writeFileSync(`${W}/plan.json`, JSON.stringify({ length: LENGTH, ending: ENDING, levels: [[0, 1], [3, 2], [8, 1], [14, 2], [19.9, 3], [24.5, 3], [29.5, 2], [34, 3]], rests: [[7.6, 8.1], [18.5, 19.9]], fx }))
+  writeFileSync(`${W}/plan.json`, JSON.stringify({ length: LENGTH, ending: ENDING, levels: [[0, 1], [3, 2], [6.5, 1], [12.5, 2], [17.2, 3], [20, 2], [24, 1], [32.2, 3]], rests: [[15.8, 17.2], [30.7, 32.2]], fx }))
   execFileSync('uv', ['run', '--with', 'numpy', '--with', 'scipy', 'python', 'film/music.py', `${W}/plan.json`, `${W}/film.wav`], { stdio: 'inherit' })
   if (mode === 'all') {
     const JOBS = 4, total = LENGTH * FPS, from = Date.now()

@@ -62,11 +62,26 @@ for (const [r, turns] of ROUNDS.entries()) {
   } else await until(() => !!document.querySelector('.flipped'), null, 40)
   if (r < 2) await page.evaluate(() => document.querySelector('#on').click())
 }
+// 본 사람은 손 떼기. 두 편은 누가 봤고 셋째 편은 아무도 안 봤다.
+await begin('seen')
+await page.evaluate(() => document.querySelector('#on').click()); await go(.5)
+const paws = await Promise.all([0, 1, 2].map(async id => ({ ...await middle(`[data-p="${id}"]`), id })))
+const press = async who => { await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: who.map(p => paws[p]) }); who.forEach(p => mark(`올림 ${p}`, { hold: { id: p, x: paws[p].x, y: paws[p].y } })) }
+await press([0, 1, 2])
+for (const [who, after] of [[[2], .9], [[0, 1], .7], [[], 0]]) {
+  await until(() => document.querySelector('b.title:not(.flip)').textContent !== '?'); mark(await page.locator('b.title:not(.flip)').textContent()); await go(after)
+  for (const p of who) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [paws[p]] }); mark(`뗌 ${p}`); await go(.15) }
+  if (!who.length) break
+  await until(() => document.querySelector('b.title:not(.flip)').textContent === '?'); mark('다음 후보'); await go(.5); await press(who)
+}
+await until(() => !!document.querySelector('.film.solo')); mark('아무도'); await until(() => !!document.querySelector('.gift')); mark('끝'); await end()
 await begin('gift')
-await page.evaluate(() => document.querySelector('#on').click()); mark('결과')
+mark('결과')
 await go(2.6); await tap('보내기', '#ask'); await page.waitForTimeout(200); await go(2.6); await end()
 if (!part) {
-  const still = await (await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, locale: 'ko-KR' })).newPage()
-  await still.goto(`${BASE}/gap/`); await still.evaluate(() => document.fonts.ready); await still.screenshot({ path: `${W}/gap.png`, fullPage: true })
+  // 첫 화면의 발견을 화면 가운데에 두고 찍는다.
+  const still = await (await browser.newContext({ viewport: { width: 390, height: 660 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, locale: 'ko-KR' })).newPage()
+  await still.goto(BASE); await still.locator('.spot.gap').waitFor(); await still.evaluate(() => document.fonts.ready); await still.waitForTimeout(1500)
+  await still.evaluate(() => { const r = document.querySelector('.spot.gap').getBoundingClientRect(); scrollTo({ top: scrollY + r.top + r.height / 2 - innerHeight / 2, behavior: 'instant' }) }); await still.waitForTimeout(300); await still.screenshot({ path: `${W}/fact.png` })
 }
 await browser.close()
