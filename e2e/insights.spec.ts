@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 
 const PAGES = ['/insights/', '/guide/', '/steady/', '/agree/', '/on-time/', '/twin/']
 
-for (const width of [320, 390, 1200]) test(`인사이트 페이지가 ${width}px에서 넘치지 않고 누를 곳이 충분히 크다`, async ({ page }) => {
+for (const width of [320, 390, 1200]) test(`찾은 것 페이지가 ${width}px에서 넘치지 않고 누를 곳이 충분히 크다`, async ({ page }) => {
   await page.setViewportSize({ width, height: 700 })
   for (const path of PAGES) {
     await page.goto(path)
@@ -12,11 +12,11 @@ for (const width of [320, 390, 1200]) test(`인사이트 페이지가 ${width}px
   }
 })
 
-test('첫 화면에서 인사이트와 닮은 AI 찾기로 간다', async ({ page }) => {
+test('첫 화면에서 찾은 것과 닮은 AI 찾기로 간다', async ({ page }) => {
   await page.goto('/')
   await expect(page.locator('.doors a[href="/twin/"]')).toBeVisible()
   await page.locator('.doors a[href="/insights/"]').click()
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('AI의 답, 데이터로 읽기')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('AI 답에서 찾은 것')
   for (const id of ['twin', 'guide', 'steady', 'agree', 'on-time', 'gap', 'tongues', 'million', 'weekly']) await expect(page.locator(`main a[href="/${id}/"]`)).toHaveCount(1)
 })
 

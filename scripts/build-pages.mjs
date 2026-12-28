@@ -39,7 +39,7 @@ const count = said => { const m = new Map(); for (const l of said) l?.forEach(n 
 
 const pages = [], cards = []
 /** 글 끝에서 권하는 다음 글. 이름은 여기 한곳에서 정한다. */
-const NEXT = { '/insights/': '먼저 맞혀 보고 확인하는 인사이트', '/guide/': '분야별 AI 추천 사용법', '/twin/': '나와 가장 닮은 AI는?', '/steady/': '같은 AI에게 한 주 뒤 다시 물으면?', '/agree/': 'AI의 의견은 언제 모이고 언제 갈릴까?', '/on-time/': '제시간에 뜨는 항공사, AI와 정부 평가는 같을까?', '/gap/': 'AI의 한국 영화 최고작에서 비어 있는 시절', '/tongues/': '묻는 말을 바꾸면 명작도 바뀐다', '/million/': '천만 한국 영화, AI는 몇 편이나 말했을까', '/weekly/': '이번 주 AI의 추천은 얼마나 달라졌을까', '/questions/': 'AI에게 물은 질문 모두 보기' }
+const NEXT = { '/insights/': 'AI 답에서 찾은 것 모두 보기', '/guide/': '분야별 AI 추천 사용법', '/twin/': '나와 가장 닮은 AI는?', '/steady/': '같은 AI에게 한 주 뒤 다시 물으면?', '/agree/': 'AI의 의견은 언제 모이고 언제 갈릴까?', '/on-time/': '제시간에 뜨는 항공사, AI와 정부 평가는 같을까?', '/gap/': 'AI의 한국 영화 최고작에서 비어 있는 시절', '/tongues/': '묻는 말을 바꾸면 명작도 바뀐다', '/million/': '천만 한국 영화, AI는 몇 편이나 말했을까', '/weekly/': '이번 주 AI의 추천은 얼마나 달라졌을까', '/questions/': 'AI에게 물은 질문 모두 보기' }
 const PLAY = ['/', 'AI 6곳과 2분 눈치 대결하기']
 /** 페이지 하나. 데이터가 있는 페이지는 source로 측정 주와 원문을 꼭 밝힌다. */
 function page({ path, title, desc, h1, lead = '', body, crumbs = [], source = '', canonical = path, card, index = true, head = '', next = [], play = PLAY }) {
@@ -77,7 +77,7 @@ ${head}<meta name="theme-color" content="#4a2c22">
 <script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>
 </head>
 <body>
-<header class="top"><a class="logo" href="/">AI 눈치게임</a><nav aria-label="주요 메뉴"><a href="/insights/">인사이트</a><a href="/weekly/">주간</a><a href="/questions/">질문</a><a href="/about-data/">데이터</a></nav></header>
+<header class="top"><a class="logo" href="/">AI 눈치게임</a><nav aria-label="주요 메뉴"><a href="/insights/">찾은 것</a><a href="/weekly/">주간</a><a href="/questions/">질문</a><a href="/about-data/">데이터</a></nav></header>
 <main>
 <nav class="crumbs" aria-label="현재 위치">${trail.slice(0, -1).map(([n, to]) => `<a href="${to}">${esc(n)}</a>`).join(' › ')}</nav>
 <article>
@@ -242,7 +242,7 @@ const tongues = JSON.parse(readFileSync('data/tongues.json', 'utf8'))
   const table = r => `<section class="tongue"><h2>${esc(r.topic)}</h2><table><caption>답에 맨 먼저 나온 작품</caption><thead><tr><th scope="col">AI</th>${langs.map(l => `<th scope="col">${WORDS[l][0]}</th>`).join('')}</tr></thead><tbody>${r.firsts.map((f, k) => `<tr${same(f) ? '' : ' class="moved"'}><th scope="row">${esc(short3[k])}</th>${same(f) ? `<td colspan="3">셋 다 ${q(f[0])}</td>` : f.map(n => `<td>${esc(n)}</td>`).join('')}</tr>`).join('')}</tbody></table><p class="hint">원문: ${langs.map(l => ext(`https://www.genrank.com/${WORDS[l][1]}/q/${r.asked[l].slug}`, WORDS[l][0])).join(', ')}</p></section>`
   const moved = r => r.firsts.filter(f => !same(f)).length, all = questions.filter(r => moved(r) === models.length).map(r => r.topic), none = questions.filter(r => !moved(r)).map(r => r.topic)
   page({
-    path: '/tongues/', crumbs: [['인사이트', '/insights/']], next: ['/gap/', '/twin/', '/guide/'], title: `언어만 바꿔 물어도 AI의 첫 추천은 ${asked}번 중 ${changed}번 달랐다`, h1: '묻는 말을 바꾸면 명작도 바뀐다',
+    path: '/tongues/', crumbs: [['찾은 것', '/insights/']], next: ['/gap/', '/twin/', '/guide/'], title: `언어만 바꿔 물어도 AI의 첫 추천은 ${asked}번 중 ${changed}번 달랐다`, h1: '묻는 말을 바꾸면 명작도 바뀐다',
     desc: `드라마, 영화, 만화의 역대 최고작을 같은 AI에게 영어, 일본어, 한국어로 물었습니다. ${asked}번 중 ${changed}번은 맨 먼저 말한 작품이 달랐습니다. ${day(week)} 주 측정, 출처 GenRank.com.`,
     lead: `같은 AI에게 역대 최고작을 세 언어로 물었어요. ${asked}번 중 ${changed}번은 언어만 바꿔도 맨 먼저 말한 작품이 달랐어요.`,
     card: { id: 'tongues', small: `${short(week)} 주 · 같은 AI에게 세 언어로`, text: '묻는 말을 바꾸면 명작도 바뀐다', note: `${asked}번 중 ${changed}번은 첫 추천이 달랐다` },
@@ -280,7 +280,7 @@ const films = JSON.parse(readFileSync('data/films.json', 'utf8'))
 <path d="M4 89.5H${wide - 4}M4 115.5H${wide - 4}"/><text class="tick" x="4" y="108">${first}</text><text class="tick" x="${x(gap.from)}" y="108">${gap.from}</text><text class="tick" x="${x(gap.to) + 3}" y="108" text-anchor="end">${gap.to}</text><text class="tick" x="${wide - 4}" y="108" text-anchor="end">${last}</text>
 <g class="canon-row">${Object.entries(canon).map(([y, n]) => marks(Number(y), n, false, `100선 ${n}편`)).join('')}</g><text x="4" y="176">영화인 240명이 뽑은 100편</text></svg>`
   page({
-    path: '/gap/', crumbs: [['인사이트', '/insights/']], next: ['/million/', '/tongues/', '/agree/'], title: `AI ${models}곳이 꼽은 한국 영화 최고작에는 ${gap.years}년이 비어 있다`, h1: `AI의 한국 영화 최고작에는 ${gap.years}년이 비어 있다`,
+    path: '/gap/', crumbs: [['찾은 것', '/insights/']], next: ['/million/', '/tongues/', '/agree/'], title: `AI ${models}곳이 꼽은 한국 영화 최고작에는 ${gap.years}년이 비어 있다`, h1: `AI의 한국 영화 최고작에는 ${gap.years}년이 비어 있다`,
     desc: `역대 최고의 한국 영화를 AI ${models}곳에게 물었더니 ${gap.from}~${gap.to}년 작품이 하나도 없었습니다. 영화인 240명이 뽑은 100선에는 ${inCanon}편이 있습니다. ${day(week)} 주 측정, 출처 GenRank.com.`,
     lead: `AI가 말한 작품은 ${gap.from - 1}년 「오발탄」에서 ${gap.to + 1}년 「살인의 추억」으로 건너뛰어요. 그 사이 영화는 AI가 말한 ${said.length}편 중 0편, 영화인 240명이 뽑은 100편 중에서는 ${inCanon}편이에요.`,
     card: { id: 'gap', small: `${short(week)} 주 · AI ${models}곳의 답`, text: `AI의 한국 영화 최고작에는 ${gap.years}년이 비어 있다`, note: `AI 0편, 전문가 100선에는 ${inCanon}편` },
@@ -299,7 +299,7 @@ const films = JSON.parse(readFileSync('data/films.json', 'utf8'))
   const order = models.map((m, k) => ({ name: m.name, k })).filter(m => n[m.k] !== null).sort((a, b) => n[b.k] - n[a.k]), top = order[0], low = order.at(-1), miss = all[rare(all, said, all.map((_, i) => i))], missed = by[all.indexOf(miss)].length
   const man = v => `${Math.floor(v / 10000).toLocaleString('ko-KR')}만`, nameOf = i => { const said = Object.values(q.answers).flatMap(l => l ?? []).find(x => find(all, x.n) === i); return said ? brand(week, slug, said.n).replace(esc(said.n), esc(all[i].name)) : esc(all[i].name) }
   page({
-    path: '/million/', crumbs: [['인사이트', '/insights/']], next: ['/gap/', '/steady/', '/guide/'], play: ['/?million', '나는 몇 편? 90초 도전'], title: `천만 한국 영화 ${all.length}편, AI ${of}곳은 몇 편이나 말했을까`, h1: `천만 한국 영화 ${all.length}편, AI ${of}곳은 몇 편이나 말했을까`,
+    path: '/million/', crumbs: [['찾은 것', '/insights/']], next: ['/gap/', '/steady/', '/guide/'], play: ['/?million', '나는 몇 편? 90초 도전'], title: `천만 한국 영화 ${all.length}편, AI ${of}곳은 몇 편이나 말했을까`, h1: `천만 한국 영화 ${all.length}편, AI ${of}곳은 몇 편이나 말했을까`,
     desc: `「${q.text}」를 AI ${of}곳에 물어 영화진흥위원회 기록과 견줬습니다. ${top.name}는 ${n[top.k]}편, ${low.name}은 ${n[low.k]}편을 말했습니다. ${day(week)} 주 측정, 출처 GenRank.com.`,
     lead: `같은 질문인데 많이 말한 AI는 ${n[top.k]}편, 적게 말한 AI는 ${n[low.k]}편이었어요. ${man(miss.value)} 명이 본 「${esc(miss.name)}」${josa(miss.name, '을', '를')} 말한 AI는 ${of}곳 중 ${missed}곳뿐이에요.`,
     card: { id: 'million', small: `${short(week)} 주 · AI ${of}곳의 답`, text: `천만 한국 영화 ${all.length}편, AI는 몇 편이나 말했을까`, note: `많게는 ${n[top.k]}편, 적게는 ${n[low.k]}편` },

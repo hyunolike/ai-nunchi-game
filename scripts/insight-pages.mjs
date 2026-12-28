@@ -1,4 +1,4 @@
-// 데이터 인사이트. 먼저 맞혀 보고 실제 값을 본다. 스크립트가 꺼지면 답과 표가 모두 보인다.
+// AI 답에서 찾은 것. 먼저 맞혀 보고 실제 값을 본다. 스크립트가 꺼지면 답과 표가 모두 보인다.
 import { readFileSync } from 'node:fs'
 import { agreement, grouped, steady, twins } from '../src/findings.ts'
 import { focus } from '../src/insight.ts'
@@ -37,7 +37,7 @@ ${body}
     const firm = [...now.keys()].filter(k => { const t = every.map(m => top(m, k)); return t.every(x => x && x.of >= 5 && x.n / x.of >= 0.8 && x.groups[0].name === t[0].groups[0].name) })
     add('steady', '같은 AI에게 한 주 뒤 다시 물으면?', `첫 추천 ${s.of.toLocaleString('ko-KR')}번을 견줬어요.`)
     page({
-      path: '/steady/', next: ['/agree/', '/guide/', '/weekly/'], title: `AI의 첫 추천, 한 주 뒤에는 ${pct(rate)}가 달라졌다`, h1: '같은 AI에게 한 주 뒤 다시 물으면?', crumbs: [['인사이트', '/insights/']],
+      path: '/steady/', next: ['/agree/', '/guide/', '/weekly/'], title: `AI의 첫 추천, 한 주 뒤에는 ${pct(rate)}가 달라졌다`, h1: '같은 AI에게 한 주 뒤 다시 물으면?', crumbs: [['찾은 것', '/insights/']],
       desc: `같은 질문을 같은 AI에게 매주 물어 첫 추천이 달라졌는지 셌습니다. ${s.weeks}번의 비교에서 ${s.of}번 가운데 ${s.changed}번이 달랐습니다. 답변 원문으로 확인한 값이며 출처는 GenRank.com입니다.`,
       lead: '질문도 AI도 그대로예요. 한 주가 지나면 맨 먼저 추천하는 이름은 얼마나 달라질까요?',
       card: { id: 'steady', small: `${s.weeks + 1}주 동안 같은 질문`, text: '같은 AI에게 한 주 뒤 다시 물으면?', note: '첫 추천이 달라진 비율을 맞혀 보세요' },
@@ -66,7 +66,7 @@ ${script(`  const mine = guess.querySelector('#mine'), much = guess.querySelecto
     const word = f => (f.n === f.of ? `${f.of}곳 모두 「${f.groups[0].name}」` : f.n === 1 ? `${f.of}곳이 모두 다른 답` : `${f.groups.length}가지로 갈림`)
     add('agree', 'AI의 의견은 언제 모이고 언제 갈릴까?', `질문 ${a.total}개의 첫 추천을 견줬어요.`)
     page({
-      path: '/agree/', next: ['/guide/', '/steady/', '/twin/'], title: '어디서 볼지는 한목소리, 무엇을 볼지는 제각각: AI 6곳의 의견이 갈리는 질문', h1: 'AI의 의견은 언제 모이고 언제 갈릴까?', crumbs: [['인사이트', '/insights/']],
+      path: '/agree/', next: ['/guide/', '/steady/', '/twin/'], title: '어디서 볼지는 한목소리, 무엇을 볼지는 제각각: AI 6곳의 의견이 갈리는 질문', h1: 'AI의 의견은 언제 모이고 언제 갈릴까?', crumbs: [['찾은 것', '/insights/']],
       desc: `AI 6곳의 첫 추천을 질문 ${a.total}개에서 견줬습니다. 웹툰 앱은 평균 ${pct(where.value)}가 같은 이름을 먼저 말했고, 웹툰 작품은 ${pct(what.value)}였습니다. ${day(FIXED)} 주 측정, 출처 GenRank.com.`,
       lead: '같은 질문을 AI 여섯 곳에 했어요. 어떤 질문에는 모두 같은 이름을 먼저 말하고, 어떤 질문에는 여섯이 다 달라요.',
       card: { id: 'agree', small: `${short(FIXED)} 주 · 질문 ${a.total}개`, text: 'AI의 의견은 언제 모이고 언제 갈릴까?', note: `모두 같은 질문 ${a.all}개, 모두 다른 질문 ${a.none}개` },
@@ -98,7 +98,7 @@ ${script(`  ${press}
     const silent = best.find(k => !n(k)), OPTIONS = [silent, '대한항공', '제주항공', '델타항공', '싱가포르항공', '터키항공'].sort((a, b) => a.localeCompare(b, 'ko'))
     add('on-time', '제시간에 뜨는 항공사, AI와 정부 평가는 같을까?', `국내에 취항하는 ${Object.keys(grades).length}곳의 등급과 견줬어요.`)
     page({
-      path: '/on-time/', next: [['/c/services-travel-airlines/', '항공사 질문마다 AI가 한 답'], '/guide/', '/agree/'], title: '정시 운항률 높은 항공사를 AI 6곳에 묻고 국토교통부 등급과 견줬다', h1: '제시간에 뜨는 항공사, AI와 정부 평가는 같을까?', crumbs: [['인사이트', '/insights/']],
+      path: '/on-time/', next: [['/c/services-travel-airlines/', '항공사 질문마다 AI가 한 답'], '/guide/', '/agree/'], title: '정시 운항률 높은 항공사를 AI 6곳에 묻고 국토교통부 등급과 견줬다', h1: '제시간에 뜨는 항공사, AI와 정부 평가는 같을까?', crumbs: [['찾은 것', '/insights/']],
       desc: `「${r.text}」에 AI ${of}곳이 말한 항공사를 국토교통부의 ${period} 운항 신뢰성 등급과 견줬습니다. 최고 등급 A++는 ${best.length}곳입니다. ${day(FIXED)} 주 측정, 출처 GenRank.com.`,
       lead: `「${esc(r.text)}」는 정부가 등급을 매기는 드문 질문이에요. AI ${of}곳의 답을 국토교통부의 ${period} 평가와 나란히 놓아 봤어요.`,
       card: { id: 'on-time', small: `${short(FIXED)} 주 · AI와 국토교통부`, text: '제시간에 뜨는 항공사, AI와 정부 평가는 같을까?', note: '최고 등급을 받은 항공사를 맞혀 보세요' },
@@ -120,12 +120,12 @@ ${script(`  ${press}
     if (firsts.some(f => f.some(x => !x))) throw new Error('/twin/에 답이 없는 AI가 있습니다.')
     const options = firsts.map(f => [...new Set(f)].sort((a, b) => a.localeCompare(b, 'ko')))
     page({
-      path: '/twin/', title: `나와 가장 닮은 AI는? 질문 ${asked.length}개로 알아보기`, h1: '나와 가장 닮은 AI는?', crumbs: [['인사이트', '/insights/']],
+      path: '/twin/', title: `나와 가장 닮은 AI는? 질문 ${asked.length}개로 알아보기`, h1: '나와 가장 닮은 AI는?', crumbs: [['찾은 것', '/insights/']],
       desc: `여행지, 영화, 햄버거, 음악 앱까지 질문 ${asked.length}개에 답하면 AI 6곳 가운데 첫 추천이 나와 가장 많이 겹친 곳을 알려 줍니다. ${day(week)} 주 측정, 출처 GenRank.com.`,
       lead: `질문 ${asked.length}개에 내 취향대로 골라 보세요. 같은 질문에 맨 먼저 같은 이름을 말한 AI를 찾아 드려요.`,
       card: { id: 'twin', small: `질문 ${asked.length}개, 1분`, text: '나와 가장 닮은 AI는?', note: 'AI 6곳의 실제 답과 견줘요' },
       body: `<section class="guess" hidden><p class="step"></p><h2 tabindex="-1"></h2><p class="weeknav choices"></p><p class="say" role="status"></p></section>
-<section class="match" hidden><p class="faces"></p><h2 tabindex="-1"></h2><p class="same"></p><ul class="bars"></ul><p><button type="button" class="play" id="send">친구에게 보내기</button></p><p><a class="save" id="save" download="나와-닮은-AI.png" hidden>결과 그림 저장</a></p><p class="hint" id="sent" role="status"></p><p class="weeknav"><button type="button" id="again">다시 고르기</button><a href="/">AI 눈치게임 하러 가기</a><a href="/insights/">다른 인사이트 보기</a></p></section>
+<section class="match" hidden><p class="faces"></p><h2 tabindex="-1"></h2><p class="same"></p><ul class="bars"></ul><p><button type="button" class="play" id="send">친구에게 보내기</button></p><p><a class="save" id="save" download="나와-닮은-AI.png" hidden>결과 그림 저장</a></p><p class="hint" id="sent" role="status"></p><p class="weeknav"><button type="button" id="again">다시 고르기</button><a href="/">AI 눈치게임 하러 가기</a><a href="/insights/">다른 이야기 보기</a></p></section>
 <div class="told"><section><h2>AI마다 맨 먼저 말한 이름</h2>${asked.map((r, i) => `<h3>${ask(r)}</h3><ul class="cards firsts">${options[i].map(o => `<li data-pick="${esc(o)}">${brand(week, r.slug, o)} <small>${firsts[i].flatMap((x, k) => (x === o ? [esc(NAMES[k])] : [])).join(', ')}</small></li>`).join('')}</ul>`).join('')}</section></div>
 <script>
 (() => {
@@ -198,10 +198,10 @@ ${script(`  ${press}
   add('tongues', '묻는 말을 바꾸면 명작도 바뀐다', '같은 질문을 영어, 일본어, 한국어로 물었어요.')
   add('million', `천만 한국 영화 ${million.films.length}편, AI는 몇 편이나 말했을까`, '영화진흥위원회 관객 기록과 견줬어요.')
   page({
-    path: '/insights/', title: 'AI 추천 데이터 인사이트: 맞혀 보고 확인하기', h1: 'AI의 답, 데이터로 읽기',
+    path: '/insights/', title: 'AI 6곳의 답에서 찾은 것: 맞혀 보고 확인하기', h1: 'AI 답에서 찾은 것',
     desc: 'AI 6곳의 추천은 얼마나 자주 바뀌고, 언제 의견이 갈리고, 공공 기록과는 얼마나 다를까요? 먼저 맞혀 보고 실제 데이터로 확인하는 글 모음입니다. 출처 GenRank.com.',
     lead: 'AI의 추천은 얼마나 믿고 참고하면 좋을까요? 먼저 맞혀 보고 실제 데이터로 확인해 보세요.',
-    card: { id: 'insights', small: 'AI 6곳의 실제 답', text: 'AI의 답, 데이터로 읽기', note: '먼저 맞혀 보고 확인하는 이야기' },
+    card: { id: 'insights', small: 'AI 6곳의 실제 답', text: 'AI 답에서 찾은 것', note: '먼저 맞혀 보고 확인하는 이야기' },
     body: `<a class="twin" href="/twin/"><span>${[0, 1, 2, 3, 4, 5].map(bot).join('')}</span><b>나와 가장 닮은 AI는?</b><small>질문 ${TWIN.slugs.length}개로 알아봐요</small></a>
 <section><h2>고를 때 쓰기</h2><ul class="cards"><li><h3><a href="/guide/">분야별 AI 추천 사용법</a></h3><p>한 곳에만 물어봐도 될지 분야마다 정리했어요.</p></li></ul></section>
 <section><h2>맞혀 보고 확인하기</h2><ul class="cards">${list.map(x => `<li><h3><a href="/${x.id}/">${esc(x.name)}</a></h3><p>${esc(x.about)}</p></li>`).join('')}</ul></section>

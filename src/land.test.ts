@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import fixed from '../data/themes/2026-12-20.json'
 import { LATEST } from './data'
+import { question } from './rules'
 import { H, SPEED, TICKS, W, at, burst, field, finding, flagFor, share, step, think, usable, type Dir, type Land } from './land'
 
 const pool = LATEST.questions.filter(usable), q = pool[0]
@@ -109,7 +111,8 @@ describe('땅따먹기의 규칙', () => {
 })
 
 describe('모의 대결', () => {
-  const N = 60
+  // 규칙의 균형을 보는 시험이라 문제를 한 주로 고정한다. 매주 바뀌는 답으로 겨루면 승률이 흔들려 새 데이터 수집까지 막는다.
+  const pool = fixed.questions.map(q => ({ ...question(q.text, q.answers, q.duds, q.slug), said: q.said })).filter(usable)
   type Style = { depth: number; care: number; hunt: number; read?: boolean }
   /** 내 땅에서 가까운 깃발 가운데, 로봇이 먼저 닿을 것은 빼고 값진 것을 고른다. */
   const pick = (w: Land) => {
@@ -130,7 +133,8 @@ describe('모의 대결', () => {
     return { land: all[0], first: all.every((n, k) => !k || n < all[0]), cuts }
   }
   const styles: Record<string, Style | null> = { 가만히: null, '크게, 막무가내': { depth: 14, care: 0, hunt: 0 }, '깃발 무시, 조심': { depth: 7, care: 1, hunt: 0 }, '깃발 무시, 공격': { depth: 7, care: 1, hunt: 1 }, '깃발 읽기, 공격': { depth: 7, care: 1, hunt: 1, read: true } }
-  const table = (level: number) => Object.fromEntries(Object.entries(styles).map(([n, s]) => { const a = Array.from({ length: N }, (_, i) => play(s, i, level)); return [n, { land: Math.round(a.reduce((t, x) => t + x.land, 0) / N / 12.6), first: Math.round((a.filter(x => x.first).length / N) * 100), cuts: Math.round((a.reduce((t, x) => t + x.cuts, 0) / N) * 10) / 10 }] }))
+  const table = (level: number) => Object.fromEntries(Object.entries(styles).map(([n, s]) => { // 서로 견주는 두 방법은 차이가 작아 두 배로 겨룬다.
+    const N = s?.hunt ? 120 : 60, a = Array.from({ length: N }, (_, i) => play(s, i, level)); return [n, { land: Math.round(a.reduce((t, x) => t + x.land, 0) / N / 12.6), first: Math.round((a.filter(x => x.first).length / N) * 100), cuts: Math.round((a.reduce((t, x) => t + x.cuts, 0) / N) * 10) / 10 }] }))
   const easy = table(1), hard = table(4)
   if (import.meta.env.VITE_SHOW) { console.table(easy); console.table(table(2)); console.table(table(3)); console.table(hard) }
   it('가만히 있거나 막무가내로 크게 돌면 거의 진다', () => {

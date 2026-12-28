@@ -3,4 +3,4 @@ const door = (to: string, art: string, name: string, about: string) => `<a href=
 export const doorsBox = `<section class="doors"><h2>AI의 답 알아보기</h2><div class="rows">${
   door('/twin/', 'robot-1-up', '나와 가장 닮은 AI는?', '질문 8개에 답하면 찾아 드려요')}${
   door('/guide/', 'st-suitcase', '분야별 AI 추천 사용법', '한 곳에만 물어봐도 될까요?')}${
-  door('/insights/', 'st-star', '인사이트 모두 보기', '먼저 맞혀 보고 확인해요')}</div></section>`
+  door('/insights/', 'st-star', 'AI 답에서 찾은 것', '먼저 맞혀 보고 확인해요')}</div></section>`

@@ -36,11 +36,15 @@ test('질문을 낱말과 분야로 찾고, 여러 주 기록이 있는 질문�
   await expect(shown).toHaveCount(all)
   await expect(page.locator('#c-content-webtoons h2')).toBeInViewport()
   // 표시와 실제 표가 맞는지 두 질문을 열어 본다.
-  const long = await page.locator('.list li:has(.long) > a').first().getAttribute('href'), short = await page.locator('.list li:not(:has(.long)) > a').first().getAttribute('href')
+  const long = await page.locator('.list li:has(.long) > a').first().getAttribute('href')
+  // 새로 더한 질문은 첫 주에만 기록이 하나다. 다음 주에는 이런 질문이 없을 수 있다.
+  const fresh = page.locator('.list li:not(:has(.long)) > a'), short = (await fresh.count()) ? await fresh.first().getAttribute('href') : null
   await page.goto(long!)
   await expect(page.locator('table.weeks')).toHaveCount(1)
-  await page.goto(short!)
-  await expect(page.locator('table.weeks')).toHaveCount(0)
+  if (short) {
+    await page.goto(short)
+    await expect(page.locator('table.weeks')).toHaveCount(0)
+  }
 })
 
 test('주간 분석은 소식 세 줄로 시작하고, 표의 숫자가 두 줄로 끊기지 않는다', async ({ page }) => {
@@ -63,8 +67,9 @@ test('분야를 고르면 어떻게 물을지 알려 주고, 스크립트가 없
   await expect(page.locator('.answer')).toContainText('한 주 뒤 달라진 비율')
   await page.locator('#what').selectOption('content-webtoons')
   await expect(page.locator('.answer h3')).toHaveText('웹툰: 의견이 갈려요')
-  await expect(page.locator('.answer')).toContainText('아직 몰라요')
-  await expect(page.locator('.answer .bars li')).toHaveCount(1)
+  // 견준 기록이 모자라면 모른다고 적고, 넉넉하면 달라진 비율을 보여 준다.
+  const unknown = (await page.locator('.answer').innerText()).includes('아직 몰라요')
+  await expect(page.locator('.answer .bars li')).toHaveCount(unknown ? 1 : 2)
   const bare = await (await browser.newContext({ javaScriptEnabled: false, baseURL: 'http://localhost:5182' })).newPage()
   await bare.goto('/guide/')
   await expect(bare.locator('.pick')).toBeHidden()
@@ -88,4 +93,12 @@ test('닮은 AI 결과를 그림으로 저장하고, 보낼 때 그림을 함께
   expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1080, 1080])
   await page.locator('#send').tap()
   await expect.poll(() => page.evaluate(() => (window as unknown as { sent?: { text: string; files: string[][] } }).sent?.files)).toEqual([['twin.png', 'image/png']])
+})
+
+test('공모전 기준이 빈말로 꼽은 낱말을 화면에 쓰지 않는다', async ({ request }) => {
+  const map = await (await request.get('/sitemap.xml')).text(), paths = [...map.matchAll(/<loc>https?:\/\/[^/]+([^<]*)<\/loc>/g)].map(m => m[1])
+  expect(paths.length).toBeGreaterThan(200)
+  const bad: string[] = []
+  await Promise.all(paths.map(async p => { const word = (await (await request.get(p)).text()).match(/인사이트|한눈에|AI 기반|스마트한/); if (word) bad.push(`${p} ${word[0]}`) }))
+  expect(bad).toEqual([])
 })

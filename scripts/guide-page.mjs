@@ -10,13 +10,13 @@ export const advice = g => `<p>${KIND[g.kind][2]}${g.turn ? ` ${TURN[g.turn](g)}
 export function guidePage({ page, ext, day, esc, guides, catName, week, weeks, GENRANK }) {
   const kinds = Object.keys(KIND).map(k => [k, guides.filter(g => g.kind === k).sort((a, b) => (a.asked === 1) - (b.asked === 1))]), top = guides.filter(g => g.asked >= 3), [first, last] = [top[0], top.at(-1)]
   page({
-    path: '/guide/', title: `분야별 AI 추천 사용법: ${guides.length}개 분야, 한 곳에만 물어도 될까`, h1: '분야별 AI 추천 사용법', crumbs: [['인사이트', '/insights/']],
+    path: '/guide/', title: `분야별 AI 추천 사용법: ${guides.length}개 분야, 한 곳에만 물어도 될까`, h1: '분야별 AI 추천 사용법', crumbs: [['찾은 것', '/insights/']],
     desc: `지도 앱부터 초콜릿까지 ${guides.length}개 분야에서 AI 6곳의 첫 추천이 얼마나 겹치고 한 주 뒤에도 같은지 견줘, 어떻게 물으면 좋을지 정리했습니다. ${day(week)} 주 측정, 출처 GenRank.com.`,
     lead: 'AI 한 곳에만 물어봐도 괜찮을까요? 고르려는 분야를 누르면 AI 6곳의 실제 답으로 알려 드려요.',
     card: { id: 'guide', small: `${guides.length}개 분야 · AI 6곳의 실제 답`, text: '분야별 AI 추천 사용법', note: '한 곳에만 물어봐도 될까?' },
     next: ['/agree/', '/steady/', '/twin/'],
     body: `<section class="pick" hidden><h2><label for="what">무엇을 고르고 있어요?</label></h2><select id="what"><option value="">분야를 골라 주세요</option>${[...guides].sort((a, b) => catName(a.category).localeCompare(catName(b.category), 'ko')).map(g => `<option value="${g.category}">${esc(catName(g.category))}</option>`).join('')}</select><div class="answer" role="status"></div></section>
-<section><h2>한눈에 보기</h2><p>의견이 모이는 분야는 ${kinds[0][1].length}개, 반반은 ${kinds[1][1].length}개, 갈리는 분야는 ${kinds[2][1].length}개예요. 질문이 세 개 이상인 분야에서는 「${esc(catName(first.category))}」 쪽이 가장 많이 모였고, 「${esc(catName(last.category))}」 쪽이 가장 많이 갈렸어요.</p></section>
+<section><h2>모이는 분야 ${kinds[0][1].length}개, 갈리는 분야 ${kinds[2][1].length}개</h2><p>나머지 ${kinds[1][1].length}개는 반반이에요. 질문이 세 개 이상인 분야에서는 「${esc(catName(first.category))}」 쪽이 가장 많이 모였고, 「${esc(catName(last.category))}」 쪽이 가장 많이 갈렸어요.</p></section>
 ${kinds.map(([k, list]) => `<section><h2>${KIND[k][1]}</h2><div class="fold">${list.map(g => `<details id="g-${g.category}"><summary><span>${esc(catName(g.category))} <small>질문 ${g.asked}개</small></span><b>${pct(g.value)}</b></summary>${advice(g)}<p><a href="/c/${g.category}/">질문마다 AI가 한 답 보기</a></p></details>`).join('')}</div></section>`).join('\n')}
 <script>
 (() => {
