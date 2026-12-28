@@ -147,6 +147,8 @@ test('딱지를 길게 누르면 고르지 않고 노리는 로봇만 보여 준
 test('멈추면 로봇끼리 마저 겨루고, 건너뛸 수 있다', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await played(page)
+  // 딱지 이름이 주마다 달라지므로 12월 20일 주로 고정한다.
+  await page.clock.setSystemTime(new Date('2026-12-24T20:00:00+09:00'))
   await page.goto('/?q=video-streaming-apps-offer-value-subscription-price-ko')
   await page.locator('#start').tap()
   await page.locator('.cards button', { hasText: '디즈니+' }).tap()

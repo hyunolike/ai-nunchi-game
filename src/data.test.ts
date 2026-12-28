@@ -21,6 +21,13 @@ describe('다른 주의 문제 받기', () => {
       await expect(loadWeek('2026-12-06')).rejects.toThrow()
     }
   })
+  it('오류와 빈 응답과 늦은 응답을 가려 알린다', async () => {
+    answer('', 503); await expect(loadWeek('2026-12-06')).rejects.toMatchObject({ why: 'failed' })
+    answer(''); await expect(loadWeek('2026-12-06')).rejects.toMatchObject({ why: 'empty' })
+    answer({ ...raw, week: '2026-12-06', questions: [] }); await expect(loadWeek('2026-12-06')).rejects.toMatchObject({ why: 'empty' })
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new DOMException('늦음', 'TimeoutError') })); await expect(loadWeek('2026-12-06')).rejects.toMatchObject({ why: 'slow' })
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('끊김') })); await expect(loadWeek('2026-12-06')).rejects.toMatchObject({ why: 'failed' })
+  })
 })
 
 it('딱지마다 GenRank 원문 주소가 있다', () => {

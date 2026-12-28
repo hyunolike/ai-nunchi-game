@@ -22,13 +22,17 @@ export const SPOTS = raw.spots
 /** 「진짜 1등 찾기」에 낼 수 있는 질문의 주소. 한국어판에만 있다. 기록 자체는 누를 때 받는다. */
 export const REAL = raw.real ?? []
 
+/** 문제를 받지 못한 까닭. 화면이 서로 다르게 알린다. */
+export type Why = 'slow' | 'empty' | 'failed'
+export class WeekError extends Error { why: Why; constructor(why: Why, text: string) { super(text); this.why = why } }
 /** 다른 주의 문제를 받는다. 느리거나 비었거나 모양이 다르면 실패로 친다. */
 export async function loadWeek(week: string, old = false): Promise<GameSet> {
   if (!old && week === LATEST.week) return LATEST
-  const res = await fetch(`${import.meta.env.BASE_URL}data/${old ? '' : t('t-', 'en-', 'ja-')}${week}.json`, { signal: AbortSignal.timeout(5000) })
-  if (!res.ok) throw new Error(`${week} 문제 응답 ${res.status}`)
-  const body = await res.json() as Raw
-  if (body?.week !== week || body.names?.length !== 6 || !(body.questions?.length >= 35)) throw new Error(`${week} 문제가 비었거나 모양이 다릅니다.`)
+  const late = (e: unknown) => new WeekError((e as Error)?.name === 'TimeoutError' ? 'slow' : e instanceof SyntaxError ? 'empty' : 'failed', `${week} 문제: ${String(e)}`)
+  const res = await fetch(`${import.meta.env.BASE_URL}data/${old ? '' : t('t-', 'en-', 'ja-')}${week}.json`, { signal: AbortSignal.timeout(5000) }).catch(e => { throw late(e) })
+  if (!res.ok) throw new WeekError('failed', `${week} 문제 응답 ${res.status}`)
+  const body = await res.json().catch(e => { throw late(e) }) as Raw
+  if (body?.week !== week || body.names?.length !== 6 || !(body.questions?.length >= 35)) throw new WeekError('empty', `${week} 문제가 비었거나 모양이 다릅니다.`)
   return parse(body)
 }
 

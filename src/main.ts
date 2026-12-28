@@ -1,21 +1,24 @@
 import { AIS, BONUS, THEME_ROUNDS, TURNS, aiTotals, aims, busted, colorOf, dailyRounds, ghost, isDud, isLate, nickname, opened, packPicks, play, points, practiceRounds, rank, readChallenge, reward, stop, weekFor, total, twin, type Round, type Turn } from './rules'
 import { keep, keepTheme, load, shift, streak, themes, type Result } from './save'
-import { AI_NAMES, HOME, LATEST, OLD_WEEKS, REAL, SPOTS, THEMES, WEEKS, brandOf, loadWeek, pageOf, type GameSet } from './data'
+import { AI_NAMES, HOME, LATEST, OLD_WEEKS, REAL, SPOTS, THEMES, WEEKS, WeekError, brandOf, loadWeek, pageOf, type GameSet } from './data'
 import { bestLine, lesson, profiles, trait } from './insight'
 import { COLOR, MARK, esc, face, lessonText, link, recap, side, weekText } from './recap'
 import { STAGES, catFile, headFile, levelOf, type Mood } from './evolve'
 import { showGuide } from './guide'
 import { crowdBox, pickSpot, spotBox } from './spot'
+import { eraseBox, moreBox, wireErase } from './erase'
+import { seenBefore } from './seen'
 import { doorsBox } from './doors'
 import { prize, steps } from './prize'
 import { askedBox, sampleBox } from './sample'
-import { NOTICE, patiently } from './notice'
+import { NOTICE, patiently, weekNotice } from './notice'
 import { oracleBox, oracleNews, wireOracle } from './oracle-view'
 import { backway } from './back'
 import { isMuted, setMuted } from './mute'
 import { together } from './together'
 import { usable } from './land'
 import CROWD from '../data/crowd.json'
+import FIRSTS from '../data/firsts.json'
 import MILLION from './million.json'
 import { counts } from './million'
 import { ABROAD, HINTS, LANG, others, t as L, s as many, shelf } from './lang'
@@ -39,6 +42,8 @@ let { day, theme, rival } = invited
 /** 오늘 쓰는 주의 문제와, 지금 놀고 있는 주의 문제(지난 도전장이면 다르다) */
 let now: GameSet = LATEST, set: GameSet = LATEST, friend: GameSet | null = null
 let trouble = invited.broken ? L('예전 방식이거나 잘못된 도전장이라 점수를 견줄 수 없어요. 이야기를 골라 새로 시작해요.', 'This challenge link is broken, so scores can’t be compared. Pick a country and start fresh.', 'このリンクでは点数を比べられません。テーマを選んで、新しく始めましょう。') : ''
+/** 이번 주 문제를 받지 못해 다시 받을 수 있을 때 참이다. */
+let retry = false
 /** official은 날짜로 정해진 문제, 아니면 연습이다. */
 let official = true
 // 일부 앱은 대표 주소로 공유한다. 도전장으로 열었을 때는 날짜와 점수가 남게 대표 주소를 뺀다.
@@ -163,7 +168,7 @@ function party(people?: number) {
 /** 첫 화면의 게임 카드. 목표를 한 줄로 말한다. */
 const card = (id: string, picture: string, name: string, goal: string) => `<button id="${id}"><img src="${art}st-${picture}.webp" alt="" width="96" height="96"><span><b>${name}</b><small>${goal}</small></span></button>`
 /** 손가락 눈치게임은 인원을 누르면 바로 시작한다. */
-const hero = () => `<section class="hero"><img src="${art}st-finger.webp" alt="" width="96" height="96"><div><h2 id="many">손가락 눈치게임</h2><p>휴대폰 하나에 모두<br><b>손가락을 올려요.</b></p></div><div class="many" role="group" aria-labelledby="many">${[1, 2, 3, 4].map(n => `<button data-people="${n}">${n}명</button>`).join('')}</div><button id="party" class="line">누르고 있기 어렵다면</button></section>`
+const hero = () => `<section class="hero"><img src="${art}st-finger.webp" alt="" width="96" height="96"><div><h2 id="many">손가락 눈치게임</h2><p><b>아무도 안 본 작품</b>을 골라요</p></div><div class="many" role="group" aria-labelledby="many">${[1, 2, 3, 4].map(n => `<button data-people="${n}">${n}명</button>`).join('')}</div><button id="party" class="line">누르고 있기 어렵다면</button></section>`
 /** 게임을 받는 동안의 상황을 첫 화면의 한 줄에 알린다. */
 const tell = (text: string) => { const el = app.querySelector('#state'); if (el) el.textContent = text }
 /** 오늘 풀 문제. 답을 미리 알려 주지 않으려고 다른 놀이에서 뺀다. */
@@ -212,8 +217,6 @@ function plays(stuck: ReturnType<typeof book>, mine: boolean) {
   const land = landButton(), real = realButton()
   return `<section class="ten-box"><h2>다른 놀이</h2><div class="games">${card('quiz', 'star', '오늘의 문제', '로봇 여섯보다 높은 점수를 내요')}${land}${real}</div><p id="state" role="status">${land && real ? '' : NOTICE.empty}</p>${millionBox()}${growing(stuck)}${mine ? album(stuck) : ''}</section>`
 }
-/** 처음 온 사람이 누르기 전에 무엇을 하는지 안다. */
-const STEPS = '<ol class="steps"><li>작품이 한 편씩 지나가요</li><li>고르고 싶을 때 손을 떼요. 로봇과 안 겹치면 두 배!</li><li>본 사람이 없는 작품이 오늘 볼 것이에요</li></ol>'
 function wireMillion() {
   const go = app.querySelector<HTMLButtonElement>('#million')
   if (go) go.onclick = async () => {
@@ -267,23 +270,23 @@ function home() {
   const told = LANG === 'ko'
   // 도전장이나 질문을 보고 온 사람에게는 오늘의 문제를 바로 보인다.
   const front = LANG === 'ko' && invited.rival === null && !invited.broken && !from
-  app.innerHTML = `<section class="home">
+  app.innerHTML = `<section class="home${front ? ' front' : ''}">
     ${others('class="lang" ').join('').replace('English<', `English${HINTS.en}<`).replace('日本語<', `日本語${HINTS.ja}<`)}
     <div class="crew">${[0, 1, 2].map(face).join('')}${cat('bored')}${[3, 4, 5].map(face).join('')}</div>
     <div class="sheet">
       <h1>${L('AI 눈치게임', 'AI Nunchi Game', 'AIヌンチゲーム')}</h1>
-      ${trouble ? `<p class="trouble" role="status">${trouble}</p>` : ''}
+      ${trouble ? `<p class="trouble" role="status">${trouble}</p>${retry ? `<button id="retry" class="line">${L('다시 받기', 'Try again', 'もう一度読み込む')}</button>` : ''}` : ''}
       ${dare ? `<p class="rival">${L(`친구가 ${invited.theme ? `「${THEMES[invited.theme]}」에서 ` : ''}${dareScore()}점을 냈어요!`, `Your friend scored ${dareScore()}${invited.theme ? ` in ${THEMES[invited.theme]}` : ''}!`, `友だちが${invited.theme ? `「${THEMES[invited.theme]}」で` : ''}${dareScore()}点を出しました！`)}</p><button id="start" class="main">${L('도전 받기', 'Accept the challenge', '挑戦を受ける')}</button>`
         : from ? `<p class="lead">${L(`「${esc(from.text)}」<br>AI들은 뭐라고 답했을까요?`, `“${esc(from.text)}”<br>What did the AIs say?`, `「${esc(from.text)}」<br>AIは何と答えた？`)}</p><button id="start" class="main">${L('이 질문으로 시작', 'Start with this question', 'この質問で始める')}</button>`
-        : front ? `<p class="lead">오늘 뭐 볼지 못 정했다면<br><b>아무도 안 본 작품</b>으로 정해요</p>${hero()}${STEPS}`
+        : front ? `${eraseBox(FIRSTS, seenBefore(store))}${hero()}`
         : L('', '<p class="lead">Guess <b>what AIs said</b><br>about K-pop, anime and more.<br>Dodge robots, <b>score double!</b></p>', '<p class="lead">AIが<b>何と答えたか</b>を当てるゲーム。<br>ロボットとかぶらなければ<b>2倍！</b></p>')}
       ${front ? '' : `<h2 class="ask">${dare || from ? L('다른 이야기로 하기', 'Or pick a country', '別のテーマで遊ぶ') : L('혼자 푸는 오늘의 문제', 'Today’s quiz: where to?', '今日の問題、どれで遊ぶ？')}</h2>${picker()}${any ? growing(stuck) + attendance() : ''}`}
       ${mine && !front ? album(stuck) : ''}
     </div>
     ${front ? oracleNews(now, store, today) : ''}
-    ${told ? crowdBox(CROWD) : ''}
+    ${front ? moreBox(FIRSTS, seenBefore(store)) : told ? crowdBox(CROWD) : ''}
     ${!told && spot ? spotBox(spot, now.week, LANG) : ''}
-    ${front ? plays(stuck, mine) + doorsBox : ''}
+    ${front ? plays(stuck, mine) + crowdBox(CROWD) + doorsBox : ''}
     ${any || front ? '' : growing(stuck)}
     ${front ? sampleBox(now.questions, now.week, AI_NAMES, soon) : ''}
     ${told && spot ? spotBox(spot, now.week, LANG) : ''}
@@ -299,11 +302,13 @@ function home() {
     app.querySelectorAll<HTMLElement>('[data-people]').forEach(b => { b.onclick = () => { wake(); party(Number(b.dataset.people)) } })
     $('#party').onclick = () => { wake(); party() }
     $('#quiz').onclick = quiz
+    wireErase(app, FIRSTS, store, () => buzz(12))
   }
   else wire()
   wireReal()
   wireLand()
   wireMillion()
+  if ($('#retry')) $('#retry').onclick = () => { trouble = ''; retry = false; void ready() }
   if ($('#start')) $('#start').onclick = () => (dare ? duel() : practice(from!.theme!, from!.url))
 }
 /** 오늘의 문제에서 이야기를 고르는 화면. 한국어판의 첫 화면에서 들어온다. */
@@ -839,9 +844,11 @@ addEventListener('resize', () => { if (stage) { stage.resize(); stage.board.plac
 async function ready() {
   const week = weekFor(today, WEEKS), dare = invited.rival !== null, mine = week === LATEST.week
   if (!mine || dare) app.innerHTML = '<p class="wait" role="status">' + L('문제를 가져오는 중이에요…', 'Fetching questions…', '問題を読み込んでいます…') + '</p>'
+  const slow = setTimeout(() => { const el = app.querySelector('.wait'); if (el) el.textContent = L(NOTICE.slow, 'Slow connection. Please wait a little longer.', '通信に時間がかかっています。もう少しです。') }, 3000)
   const [one, two] = await Promise.allSettled([loadWeek(week), dare ? loadWeek(invited.week, invited.theme === null) : Promise.reject()])
+  clearTimeout(slow)
   if (one.status === 'fulfilled') now = one.value
-  else { console.warn('이번 주 문제를 받지 못해 실린 문제를 씁니다.', one.reason); trouble = L(`${weekText(week)} 문제를 받지 못해 ${weekText(LATEST.week)} 문제로 놀아요.`, `Couldn’t load the latest questions, so we’re using ${weekText(LATEST.week)}.`, `${weekText(week)}の問題を読み込めなかったので、${weekText(LATEST.week)}の問題で遊びます。`) }
+  else { console.warn('이번 주 문제를 받지 못해 실린 문제를 씁니다.', one.reason); trouble = weekNotice(one.reason instanceof WeekError ? one.reason.why : 'failed', weekText(week), weekText(LATEST.week)); retry = true }
   if (two.status === 'fulfilled') friend = two.value
   // 고른 딱지가 그 문제에서 나올 수 없는 순서면 믿지 않는다.
   if (friend && invited.picks && !arena()[1]) { friend = null; trouble = L('도전장이 망가져서 점수를 견줄 수 없어요. 이야기를 골라 새로 시작해요.', 'This challenge is broken, so scores can’t be compared. Pick a country and start fresh.', '挑戦状がこわれていて、点数を比べられません。テーマを選んで、新しく始めましょう。') }

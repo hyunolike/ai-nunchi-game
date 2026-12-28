@@ -41,7 +41,10 @@ await Promise.all([
     await until(page, '겨울에 따뜻하게 여행할 수 있는 나라 어디야?')
     await strike(page, 'travel-countries-best-general-5', 4); await shot(page, 'real-3')
   })(),
-  (async () => { const page = await open(); await page.goto(BASE); await page.waitForTimeout(1500); await shot(page, 'home')
+  (async () => { const page = await open(); await page.goto(BASE); await page.waitForTimeout(1500)
+    // 첫 추천이 가장 많은 세 편을 지운 모습
+    for (const n of [0, 1, 2]) await page.locator('.erase [data-film]').nth(n).tap()
+    await shot(page, 'home')
     // 「이번 주 발견」이 다 보이게 내린다.
     await page.getByText('이번 주 발견').first().evaluate(e => { let box = e; while (!/출처/.test(box.textContent)) box = box.parentElement; scrollTo({ top: scrollY + box.getBoundingClientRect().bottom - innerHeight + 16, behavior: 'instant' }) }); await page.waitForTimeout(400); await shot(page, 'home-week')
   })(),

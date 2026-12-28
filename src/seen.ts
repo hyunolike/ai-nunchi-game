@@ -64,4 +64,8 @@ export function remember(store: Pick<Storage, 'getItem' | 'setItem'> | undefined
   if (!names.length) return
   try { store?.setItem(KEY, JSON.stringify([...new Set([...seenBefore(store), ...names])].slice(-300))) } catch { /* 저장 공간이 막혀 있으면 이번에만 쓴다 */ }
 }
+/** 잘못 누른 작품 하나만 되돌린다. */
+export function unsee(store: Pick<Storage, 'getItem' | 'setItem'> | undefined, name: string) {
+  try { store?.setItem(KEY, JSON.stringify([...seenBefore(store)].filter(x => x !== name))) } catch { /* 저장 공간이 막혀 있으면 이번에만 쓴다 */ }
+}
 export function forget(store: Pick<Storage, 'removeItem'> | undefined) { try { store?.removeItem(KEY) } catch { /* 지울 것이 없다 */ } }

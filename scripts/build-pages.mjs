@@ -5,6 +5,9 @@ import { focus, pairs, profiles, splits } from '../src/insight.ts'
 import { GUIDE, GUIDES } from '../src/guide.ts'
 import { abroad, others } from '../src/lang.ts'
 import { crowdBox, pickSpot, spotBox } from '../src/spot.ts'
+import { eraseBox } from '../src/erase.ts'
+import { titlePages } from './title-pages.mjs'
+import { titlePath, titlesOf } from './titles.mjs'
 import { counts, find, rare, saidBy } from '../src/million.ts'
 import { question } from '../src/rules.ts'
 import { askedBox, sampleBox } from '../src/sample.ts'
@@ -43,14 +46,14 @@ const NEXT = { '/insights/': 'AI 답에서 찾은 것 모두 보기', '/guide/':
 const PLAY = ['/', 'AI 6곳과 2분 눈치 대결하기']
 /** 페이지 하나. 데이터가 있는 페이지는 source로 측정 주와 원문을 꼭 밝힌다. */
 function page({ path, title, desc, h1, lead = '', body, crumbs = [], source = '', canonical = path, card, index = true, head = '', next = [], play = PLAY }) {
-  const url = SITE + canonical, og = `/og/${card.id}.png`
+  const url = SITE + canonical, og = `/og/${encodeURIComponent(card.id)}.png`
   if (!cards.some(c => c.id === card.id)) cards.push(card)
   const trail = [['첫 화면', '/'], ...crumbs, [h1, path]]
   const ld = [
     { '@context': 'https://schema.org', '@type': 'WebPage', name: title, description: desc, url, inLanguage: 'ko', image: SITE + og, isPartOf: { '@type': 'WebSite', name: 'AI 눈치게임', url: `${SITE}/` }, ...(card.based ? { isBasedOn: card.based } : {}) },
     { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: trail.map(([name, to], i) => ({ '@type': 'ListItem', position: i + 1, name, item: SITE + to })) },
   ]
-  out(`${path.slice(1)}index.html`, `<!doctype html>
+  out(`${decodeURIComponent(path.slice(1))}index.html`, `<!doctype html>
 <html lang="ko">
 <head>
 <meta charset="utf-8">
@@ -115,11 +118,11 @@ const plain = html => html.replace(/<[^>]+>/g, '').replace(/&#(\d+);/g, (_, c) =
 
 const table = (row, week) => `<div class="scroll"><table class="order"><caption>AI 6곳이 말한 이름과 순서</caption><thead><tr><th scope="col">AI</th><th scope="col">말한 순서</th></tr></thead><tbody>${row.said.map((l, k) => `<tr><th scope="row">${ai(k)}</th><td>${l?.length ? `<ol>${l.map(n => `<li>${brand(week, row.slug, n)}</li>`).join('')}</ol>` : `<span class="none">${l ? '답변에 브랜드 이름이 없음' : '답변 없음'}</span>`}</td></tr>`).join('')}</tbody></table></div>`
 
-const news = changed(LATEST)
+const paged = titlesOf(), news = changed(LATEST)
 for (const row of now) {
   const f = focus(row.said), seen = Object.entries(news.seen[row.slug] ?? {}), prev = news.prev
   const diff = (news.firsts ?? []).flatMap((x, k) => x.list.filter(m => m.slug === row.slug).map(m => ({ k, ...m })))
-  const near = now.filter(r => r.category === row.category && r.slug !== row.slug)
+  const near = now.filter(r => r.category === row.category && r.slug !== row.slug), works = paged.filter(t => t.where.some(w => w.slug === row.slug))
   const lead = finding(row)
   page({
     path: `/q/${row.slug}/`, title: `${row.text} AI 6곳의 답 비교 (${short(LATEST)} 주)`, h1: row.text,
@@ -132,6 +135,7 @@ for (const row of now) {
 <section><h2>가장 먼저 말한 이름</h2><ul class="bars">${f.groups.map(g => `<li><span>${brand(LATEST, row.slug, g.name)}</span><i style="--w:${g.ais.length / f.of}"></i><b>${g.ais.length}곳</b><small>${g.ais.map(k => SHORT[k]).join(', ')}</small></li>`).join('')}</ul></section>
 ${news.weeks.length > 1 && seen.length ? `<section><h2>최근 ${news.weeks.length}주 동안 몇 곳이 말했나</h2><div class="scroll"><table class="weeks"><caption>답변에 이름이 나온 AI 수 / 답한 AI 수</caption><thead><tr><th scope="col">이름</th>${news.weeks.map(w => `<th scope="col">${short(w)}</th>`).join('')}</tr></thead><tbody>${seen.map(([n, cells]) => `<tr><th scope="row">${brand(LATEST, row.slug, n)}</th>${cells.map(c => (c ? `<td class="h${Math.round(c[1] ? c[0] / c[1] * 4 : 0)}">${c[0]}/${c[1]}</td>` : '<td>-</td>')).join('')}</tr>`).join('')}</tbody></table></div></section>` : ''}
 ${diff.length ? `<section><h2>지난주와 첫 대답이 달랐던 AI</h2><ul class="moves">${diff.map(m => `<li>${ai(m.k)} <span>${brand(prev, row.slug, m.from)} → ${brand(LATEST, row.slug, m.to)}</span></li>`).join('')}</ul></section>` : ''}
+${works.length ? `<section><h2>이 답에 나온 작품</h2><ul class="list">${works.map(t => `<li><a href="${titlePath(t.s)}">${esc(t.name)}</a> <small>모두 답 ${t.answers}개</small></li>`).join('')}</ul></section>` : ''}
 ${near.length ? `<section><h2>${esc(catName(row.category))}의 다른 질문</h2><ul class="list">${near.map(r => `<li>${ask(r)}</li>`).join('')}</ul></section>` : ''}`,
     source: source({ week: LATEST, what: `질문 1개를 AI 6곳에 한 번씩 물어 이름을 말한 답 ${f.of}개`, links: `${ext(`${GENRANK}/q/${row.slug}`, '이 질문의 AI 답변 원문')}, ${ext(`${GENRANK}/c/${row.category}`, `${esc(catName(row.category))} 분야`)}. 브랜드 이름을 누르면 GenRank.com의 브랜드 페이지로 갑니다.` }),
   })
@@ -344,6 +348,9 @@ page({
   source: `<section class="source"><h2>출처</h2><ul><li>실제 게임 화면을 찍었고, 음악과 효과음은 직접 만들었습니다.</li><li>영상 속 AI 답변의 측정 주: ${day(FILM_WEEK)}. 출처: ${ext(GENRANK, 'GenRank.com')}, 영화진흥위원회 역대 박스오피스</li></ul></section>`,
 })
 
+// ── 작품 ──
+titlePages({ page, ext, source, ai, esc, q, short, day, catName, LATEST, GENRANK, NAMES })
+
 // ── 첫 화면에도 스크립트 없이 읽을 내용을 넣는다. 게임이 켜지면 바뀐다. ──
 const spot = pickSpot(spots(LATEST), playable)
 const home = readFileSync('dist/index.html', 'utf8'), slot = '<main id="app"></main>'
@@ -381,7 +388,7 @@ for (const [lang, w] of Object.entries(WORLDS)) {
   ])))
   for (const week of game.weeks) out(`data/${lang}-${week}.json`, readFileSync(`src/data.${lang}.json`, 'utf8'))
 }
-out('index.html', home.replace('</head>', () => packOf('ko')).replace(slot, `<main id="app"><section class="home"><div class="sheet"><h1>AI 눈치게임</h1><p class="lead">오늘 뭐 볼지 못 정했다면<br><b>아무도 안 본 작품</b>으로 정해요</p><p class="lead"><b>손가락 눈치게임</b><br>1명부터 4명까지, AI 6곳이 말한 작품이 지나갈 때 손을 떼서 골라요. 마지막에 본 사람이 없는 작품이 오늘 볼 것이에요.</p><p class="lead"><b>오늘의 문제</b><br>${Object.values(pool.themes).map(esc).join(', ')} 가운데 하나를 골라 로봇 여섯과 겨뤄요.</p><p class="lead"><b>AI와 땅따먹기</b><br>60초 동안 땅을 제일 넓게 차지해요.</p><p class="lead"><b>진짜 1위 맞히기</b><br>1위가 아닌 이름을 하나씩 지워 1위만 남겨요.</p></div>${crowdBox(JSON.parse(readFileSync('data/crowd.json', 'utf8')))}${doorsBox}${sampleBox(played, LATEST, SHORT)}${spot ? spotBox(spot, LATEST) : ''}${askedBox(played, LATEST)}${abroad}<div class="sheet"><div class="guide">${GUIDE}</div></div></section><footer>AI 답변 측정 주 ${LATEST} · 출처: ${ext(GENRANK, 'GenRank.com')}<nav aria-label="더 보기"><a href="/weekly/">이번 주 AI 분석</a><a href="/questions/">질문 모아 보기</a><a href="/about-data/">데이터와 계산식</a>${cats.map(c => `<a href="/c/${c.k}/">${esc(c.name)}</a>`).join('')}</nav></footer></main>`))
+out('index.html', home.replace('</head>', () => packOf('ko')).replace(slot, `<main id="app"><section class="home"><div class="sheet"><h1>AI 눈치게임</h1>${eraseBox(JSON.parse(readFileSync('data/firsts.json', 'utf8')), null)}<p class="lead"><b>손가락 눈치게임</b><br>1명부터 4명까지, AI 6곳이 말한 작품이 지나갈 때 손을 떼서 골라요. 마지막에 본 사람이 없는 작품이 오늘 볼 것이에요.</p><p class="lead"><b>오늘의 문제</b><br>${Object.values(pool.themes).map(esc).join(', ')} 가운데 하나를 골라 로봇 여섯과 겨뤄요.</p><p class="lead"><b>AI와 땅따먹기</b><br>60초 동안 땅을 제일 넓게 차지해요.</p><p class="lead"><b>진짜 1위 맞히기</b><br>1위가 아닌 이름을 하나씩 지워 1위만 남겨요.</p></div>${crowdBox(JSON.parse(readFileSync('data/crowd.json', 'utf8')))}${doorsBox}${sampleBox(played, LATEST, SHORT)}${spot ? spotBox(spot, LATEST) : ''}${askedBox(played, LATEST)}${abroad}<div class="sheet"><div class="guide">${GUIDE}</div></div></section><footer>AI 답변 측정 주 ${LATEST} · 출처: ${ext(GENRANK, 'GenRank.com')}<nav aria-label="더 보기"><a href="/t/">작품별로 보기</a><a href="/weekly/">이번 주 AI 분석</a><a href="/questions/">질문 모아 보기</a><a href="/about-data/">데이터와 계산식</a>${cats.map(c => `<a href="/c/${c.k}/">${esc(c.name)}</a>`).join('')}</nav></footer></main>`))
 
 // ── 나머지 파일 ──
 for (const f of readdirSync('data/games').filter(f => /^\d.*json$/.test(f))) { mkdirSync('dist/data', { recursive: true }); copyFileSync(`data/games/${f}`, `dist/data/${f}`) }

@@ -9,11 +9,11 @@ test('첫 화면은 손가락 눈치게임 하나를 앞세우고 다른 놀이�
   await page.setViewportSize({ width: 360, height: 640 })
   await page.goto('/')
   await expect(page.locator('.sheet').first().locator('.games')).toHaveCount(0)
-  await expect(page.locator('.steps li')).toHaveCount(3)
+  // 규칙을 읽지 않고도 첫 단추를 누를 수 있다.
+  await expect(page.locator('.home .steps')).toHaveCount(0)
   const top = async (s: string) => (await page.locator(s).first().boundingBox())!.y
-  expect(await top('.hero')).toBeLessThan(await top('.spot'))
-  expect(await top('.spot')).toBeLessThan(await top('.games'))
-  expect(await top('.games')).toBeLessThan(await top('.doors'))
+  const order = ['.erase', '.hero', '.more-films', '.games', '.spot.gap', '.doors']
+  for (let i = 1; i < order.length; i++) expect(await top(order[i - 1]), order[i]).toBeLessThan(await top(order[i]))
   await expect(page.locator('.ten-box h2')).toHaveText('다른 놀이')
   await expect(page.locator('.doors h2')).toHaveText('AI의 답 알아보기')
   await expect(page.locator('.doors a')).toHaveCount(3)
