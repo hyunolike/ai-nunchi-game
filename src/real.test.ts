@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { LATEST } from './data'
-import { asOfText, found, realQuestion, realQuestions, reveal, standing, story, widest, worth, type Records } from './real'
-import { aiPicks, question, seeded, type Question, type Round } from './rules'
+import { asOfText, begin, found, next, realQuestion, realQuestions, standing, stop, story, strike, widest, worth, type Real, type Records, type Turn } from './real'
+import book from './records.json'
+import { question, seeded, shuffle, type Question } from './rules'
 
 const source = { of: '여섯 곳', when: '{} 회계연도', ask: '문제', measure: '매장 수', unit: '곳', about: '가맹점과 직영점을 더한 수', provider: '공정거래위원회', url: 'https://example.com' }
 /** 이름마다 기록 하나씩. ids로 여러 이름을 같은 대상에 이을 수 있다. */
@@ -17,7 +18,9 @@ const names = (r: ReturnType<typeof realQuestion>) => r!.question.cards.map(c =>
 const said = [['가', '나', '다', '라', '마', '바'], ['가', '나', '다', '라', '마', '바', '사'], ['가', '나', '다', '라'], ['가', '나', '다'], ['나', '가'], ['가']]
 const values = { 가: 50, 나: 40, 다: 30, 라: 20, 마: 60, 바: 10, 사: 5 }
 const real = realQuestion(ask(said), records('q', values))!
-const at = (n: string) => real.question.cards.findIndex(c => c.name === n)
+const at = (n: string, r = real) => r.question.cards.findIndex(c => c.name === n)
+/** 이름을 차례로 지운다. */
+const cut = (list: string[], boost = 1, r: Real = real) => list.reduce<Turn>((t, n) => strike(r, t, at(n, r), boost), begin(r, boost))
 
 describe('딱지 고르기', () => {
   it('AI가 많이 말한 여섯을 쓰고 꽝은 넣지 않는다', () => {
@@ -40,7 +43,7 @@ describe('딱지 고르기', () => {
     expect(names(r)).toEqual(['가', '광해', '나', '다', '라', '마'])
     const i = r.question.cards.findIndex(c => c.name === '광해')
     expect(r.question.cards[i].ais).toEqual([0, 1, 2, 3])
-    expect(reveal(r, null, 1).ais.slice(0, 4)).toEqual([i, i, i, i])
+    expect(begin(r, 1).ais.slice(0, 4)).toEqual([i, i, i, i])
   })
   it('화면에 다 들어가지 않는 11자 넘는 표기는 쓰지 않는다', () => {
     const long = '열한자를훌쩍넘어가는아주긴이름'
@@ -57,31 +60,49 @@ describe('딱지 고르기', () => {
 })
 
 describe('점수', () => {
-  it('1위 6점부터 6위 1점까지이고 혼자면 두 배다. 겹쳐도 깎이지 않는다', () => {
-    expect([1, 2, 3, 4, 5, 6].map(p => worth(p, 2))).toEqual([6, 5, 4, 3, 2, 1])
-    expect([1, 6].map(p => worth(p, 1))).toEqual([12, 2])
-    expect(worth(1, 7)).toBe(6)
+  // 다섯 로봇은 가(2위), 하나는 나(3위)에 서 있다. 마가 1위다.
+  it('지울수록 1, 2, 3점씩 커지고 로봇이 선 이름은 두 배다', () => {
+    expect([1, 2, 3, 4, 5].map(n => worth(n, 0))).toEqual([1, 2, 3, 4, 5])
+    expect(worth(4, 1)).toBe(8)
+    expect(next(cut(['바', '라']), at('가'), 1)).toBe(6)
+    expect(cut(['바', '라', '다', '나'])).toMatchObject({ gain: 1 + 2 + 3 + 8, end: 'play' })
+  })
+  it('1위만 남기면 끝나고, 1위를 지우면 그 판은 0점이다', () => {
+    expect(cut(['바', '라', '다', '나', '가'])).toMatchObject({ gain: 1 + 2 + 3 + 8 + 10, end: 'clear' })
+    expect(cut(['바', '라', '다', '나', '마'])).toMatchObject({ gain: 0, end: 'bust' })
+    expect(cut(['바', '가'], 2).gain).toBe(2 + 8)
+  })
+  it('한 장은 지워야 멈출 수 있고, 멈추거나 끝난 뒤에는 더 지울 수 없다', () => {
+    expect(stop(begin(real, 1)).end).toBe('play')
+    const t = stop(cut(['바', '라']))
+    expect(t).toMatchObject({ gain: 3, end: 'stop' })
+    expect(strike(real, t, at('마'), 1)).toBe(t)
+    const once = cut(['바'])
+    expect(strike(real, once, at('바'), 1)).toBe(once)
+  })
+  it('기록이 같은 1위가 둘이면 하나를 지워도 산다', () => {
+    const tie = realQuestion(ask(said), records('q', { ...values, 가: 60 }))!
+    expect(cut(['마'], 1, tie).end).toBe('play')
+    expect(cut(['마', '가'], 1, tie).end).toBe('bust')
   })
   it('기록이 같으면 같은 순위이고 다음 순위는 건너뛴다', () => {
     const tie = realQuestion(ask(said), records('q', { ...values, 마: 60, 가: 60 }))!
     const place = (n: string) => tie.facts[tie.question.cards.findIndex(c => c.name === n)].place
     expect([place('마'), place('가'), place('나')]).toEqual([1, 1, 3])
   })
-  it('로봇은 여섯 장 가운데 가장 먼저 말한 이름을 고르고, 나와 겹치면 둘 다 혼자가 아니다', () => {
-    // 다섯은 가를, 하나는 나를 먼저 말했다. 가는 2위, 나는 3위, 마는 1위다.
-    const alone = reveal(real, at('마'), 1)
-    expect(alone.ais).toEqual([at('가'), at('가'), at('가'), at('가'), at('나'), at('가')])
-    expect([alone.gain, alone.aiGains[0], alone.aiGains[4]]).toEqual([12, 5, 8])
-    const same = reveal(real, at('나'), 2)
-    expect([same.gain, same.aiGains[4]]).toEqual([8, 8])
+  it('로봇은 가장 먼저 말한 이름에 서고, 그보다 작은 이름을 모두 지운 점수를 받는다', () => {
+    const t = begin(real, 1)
+    expect(t.ais).toEqual([at('가'), at('가'), at('가'), at('가'), at('나'), at('가')])
+    expect(t.aiGains).toEqual([10, 10, 10, 10, 6, 10])
+    expect(begin(real, 2).aiGains[4]).toBe(12)
   })
-  it('고를 이름이 없는 로봇은 쉬고 0점이다', () => {
+  it('설 이름이 없는 로봇은 쉬고 0점이다', () => {
     const all = Object.keys(values), r = realQuestion(ask([all, all, all, all, null, []]), records('q', values))!
-    expect(reveal(r, 0, 1).ais.slice(4)).toEqual([null, null])
-    expect(reveal(r, 0, 1).aiGains.slice(4)).toEqual([0, 0])
+    expect(begin(r, 1).ais.slice(4)).toEqual([null, null])
+    expect(begin(r, 1).aiGains.slice(4)).toEqual([0, 0])
   })
   it('합계로 등수를 매기고 비기면 내가 앞선다', () => {
-    const t = (gain: number, aiGains: number[]) => ({ me: 0, ais: [], gain, aiGains })
+    const t = (gain: number, aiGains: number[]) => ({ out: [], end: 'stop' as const, ais: [], gain, aiGains })
     expect(standing([t(5, [9, 1, 0, 0, 0, 0]), t(4, [0, 9, 0, 0, 0, 0])])).toEqual({ me: 9, ais: [9, 10, 0, 0, 0, 0], place: 2 })
   })
 })
@@ -102,7 +123,7 @@ describe('가장 어긋난 이름', () => {
 })
 
 describe('결과의 말', () => {
-  const tell = (v: Record<string, number>, list = said) => { const r = realQuestion(ask(list), records('q', v))!; return story(r, source, reveal(r, null, 1)) }
+  const tell = (v: Record<string, number>, list = said) => { const r = realQuestion(ask(list), records('q', v))!; return story(r, source, begin(r, 1)) }
   it('로봇이 아무도 1위를 고르지 않았으면 그것부터 말하고, 가장 어긋난 이름이 그 1위면 한 문장으로 합친다', () => {
     expect(tell(values)).toEqual(['AI 2곳이 말한 「마」, 매장 수는 1위인데 로봇은 아무도 고르지 않았어요.'])
     expect(tell({ ...values, 가: 1, 나: 35, 다: 90, 마: 15 })).toEqual(['로봇은 아무도 1위 「다」를 고르지 않았어요.', 'AI 6곳이 모두 말한 「가」, 매장 수는 여섯 곳 중 6위예요.'])
@@ -111,10 +132,11 @@ describe('결과의 말', () => {
   it('어긋난 이름이 없으면 대체로 같았다고 한다', () => {
     expect(tell({ ...values, 마: 15 })).toEqual(['AI가 많이 말한 순서와 매장 수 순서가 대체로 같았어요.'])
   })
-  it('다음 할 일에는 혼자 고른 것 가운데 가장 순위가 높은 이름을, 없으면 고른 것 가운데 가장 높은 이름을 쓴다', () => {
-    const pick = (...n: string[]) => found(n.map(x => ({ real, turn: reveal(real, at(x), 1) })))
-    expect(pick('가', '바', '다')).toMatchObject({ name: '다', place: 4, alone: true })
-    expect(pick('나', '가', '나')).toMatchObject({ name: '가', place: 2, alone: false })
+  it('다음 할 일에는 로봇이 서지 않은 1위를 먼저, 그다음은 내가 끝까지 남긴 1위를 쓴다', () => {
+    const led = realQuestion(ask(said), records('q', { ...values, 가: 99 }))!, clear = (r: Real, ...n: string[]) => ({ real: r, turn: cut(n, 1, r) })
+    expect(found([clear(led, '바'), clear(real, '바')])).toMatchObject({ name: '마', alone: true, kept: false })
+    const nah = realQuestion(ask(said), records('q', { ...values, 나: 99 }))!
+    expect(found([clear(led, '바'), clear(nah, '바', '라', '다', '가', '마')])).toMatchObject({ name: '나', alone: false, kept: true })
   })
 })
 
@@ -132,24 +154,31 @@ describe('세 문제 뽑기', () => {
   })
 })
 
-/** 실제 AI 답변에 가상의 기록을 넣는다. tie는 AI가 말한 수와 기록이 닮은 정도다. */
-describe.each([0, 0.5, 0.8])('모의 대결: 언급과 기록의 연결 %s', tie => {
-  const random = seeded(`real${tie}`), sum: Record<string, number> = {}
-  let count = 0
-  for (let day = 0; day < 40; day++) for (const q of LATEST.questions) {
-    const list = (q.said ?? q.answers).map(l => l ?? []), all = [...new Set(list.flat())]
-    const r = realQuestion(q, records(q.url!, Object.fromEntries(all.map(n => [n, tie * list.filter(l => l.includes(n)).length / 6 + (1 - tie) * random()]))))
-    if (!r) continue
-    const { cards } = r.question, bots = aiPicks({ question: r.question, turns: [], over: false, boost: 1 } as Round)
-    const best = (f: (i: number) => number) => { const v = cards.map((_, i) => f(i)), top = v.flatMap((x, i) => (x === Math.max(...v) ? [i] : [])); return top[Math.floor(random() * top.length)] }
-    const picks = { 아는사람: best(i => -r.facts[i].place), 많이말한것: best(i => cards[i].ais.length), 적게말한것: best(i => -cards[i].ais.length), 로봇없는곳: best(i => -bots.filter(b => b === i).length), 무작위: Math.floor(random() * 6) }
-    for (const [k, i] of Object.entries(picks)) sum[k] = (sum[k] ?? 0) + reveal(r, i, 1).gain
-    count++
+/** 게임에 쓰는 진짜 기록으로 겨룬다. 세 판의 합이 로봇 여섯 가운데 가장 높은 점수 이상이면 이긴다. */
+describe('모의 대결: 진짜 기록', () => {
+  const pool = LATEST.questions.flatMap(q => realQuestion(q, book as unknown as Records) ?? []), random = seeded('keep')
+  type Way = (r: Real, t: Turn, i: number) => number
+  const wins = (way: Way, keep = 1) => {
+    let won = 0
+    for (let g = 0; g < 1500; g++) {
+      const turns = shuffle(pool, random).slice(0, 3).map((r, n) => {
+        const boost = n === 2 ? 2 : 1, open = begin(r, boost), order = r.facts.map((_, i) => ({ i, v: way(r, open, i) + random() / 1e6 })).sort((a, b) => a.v - b.v)
+        return stop(order.slice(0, 6 - keep).reduce((t, { i }) => strike(r, t, i, boost), open))
+      })
+      if (standing(turns).place === 1) won++
+    }
+    return won / 1500
   }
-  it('실제 1위를 아는 사람이 모르고 고르는 어떤 방법보다 많이 얻는다', () => {
-    expect(count).toBeGreaterThan(1000)
-    const { 아는사람, ...blind } = sum
-    expect(아는사람).toBeGreaterThan(Math.max(...Object.values(blind)))
+  const said: Way = (r, _, i) => r.question.cards[i].ais.length, bots: Way = (_, t, i) => t.ais.filter(x => x === i).length
+  it('찍거나 화면의 숫자만 따라 하면 잘 이기지 못하고, 실제 크기를 알면 이긴다', () => {
+    expect(pool.length).toBeGreaterThanOrEqual(3)
+    expect(wins(() => random())).toBeLessThan(0.15)
+    for (const way of [said, bots, (r, t, i) => -said(r, t, i), (r, t, i) => -bots(r, t, i)] as Way[]) expect(wins(way)).toBeLessThan(0.45)
+    expect(wins((r, _, i) => -r.facts[i].place)).toBe(1)
+  })
+  it('모르는 사람은 두 장 남기고 멈추는 쪽이 평균 점수가 높다', () => {
+    const mean = (keep: number) => { let sum = 0; for (let g = 0; g < 6000; g++) { const r = pool[g % pool.length]; sum += stop(shuffle([0, 1, 2, 3, 4, 5], random).slice(0, 6 - keep).reduce((t, i) => strike(r, t, i, 1), begin(r, 1))).gain } return sum }
+    expect(mean(2)).toBeGreaterThan(mean(1))
   })
 })
 
@@ -160,7 +189,7 @@ describe('출처마다 다른 말', () => {
     expect(asOfText(film, '2026-12-08')).toBe('2026년 12월 8일 기준')
   })
   it('영화는 여섯 편이라고 센다', () => {
-    const r = realQuestion(ask(said), records('q', values))!, lines = story(r, film, reveal(r, null, 1)).join(' ')
+    const r = realQuestion(ask(said), records('q', values))!, lines = story(r, film, begin(r, 1)).join(' ')
     expect(lines).not.toContain('여섯 곳')
   })
 })

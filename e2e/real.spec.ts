@@ -18,7 +18,7 @@ const asked = async (page: Page) => {
   return { source: records.sources[source], value: (name: string) => (records.values[source] as Record<string, Fact>)[names[name]].value }
 }
 
-for (const [w, h] of [[320, 568], [360, 640], [390, 844]]) test(`${w}×${h}에서 로봇보다 먼저 진짜 1위 맞히기를 세 판 한다`, async ({ page }) => {
+for (const [w, h] of [[320, 568], [360, 640], [390, 844]]) test(`${w}×${h}에서 한 판은 1위만 남기고, 한 판은 멈추고, 한 판은 1위를 지운다`, async ({ page }) => {
   const errors = problems(page)
   await page.setViewportSize({ width: w, height: h })
   await page.goto('/')
@@ -42,8 +42,26 @@ for (const [w, h] of [[320, 568], [360, 640], [390, 844]]) test(`${w}×${h}에�
     expect(await small(page)).toEqual([])
     expect(await claims(page)).toBeNull()
 
-    const mine = names[n], sorted = [...names].sort((a, b) => stores(b) - stores(a))
-    await page.locator('.choices button').nth(n).tap()
+    const sorted = [...names].sort((a, b) => stores(b) - stores(a)), boost = n === 3 ? 2 : 1, card = (name: string) => page.locator('.choices button', { has: page.getByText(name, { exact: true }) }), keep = page.locator('#keep')
+    await expect(keep).toBeInViewport({ ratio: 1 })
+    await expect(keep).toBeDisabled()
+    // 1판은 끝까지, 2판은 둘을 지우고 멈추고, 3판은 하나를 지운 뒤 1위를 지운다.
+    let pot = 0
+    const plan = n === 1 ? sorted.slice(1).reverse() : n === 2 ? sorted.slice(-2) : [sorted[5], sorted[0]]
+    for (const [k, name] of plan.entries()) {
+      const worth = (k + 1) * (await card(name).locator('.on img').count() ? 2 : 1) * boost
+      await expect(card(name).locator('em')).toHaveText(`지우면 +${worth}`)
+      await card(name).tap()
+      if (name === sorted[0]) { pot = 0; await expect(page.locator('.bust')).toContainText('1위!'); break }
+      pot += worth
+      // 지운 이름만 숫자가 드러난다.
+      await expect(card(name).locator('small')).toHaveText(`${stores(name).toLocaleString('ko-KR')}${source.unit}`)
+      if (k + 1 < 5) { await expect(keep).toHaveText(`${pot}점 챙기고 멈추기`); await expect(keep).toBeEnabled(); await expect(keep).toBeInViewport({ ratio: 1 }) }
+      const hidden = names.filter(x => !plan.slice(0, k + 1).includes(x) && stores(x) !== stores(name))
+      if (k + 1 < 5) for (const x of hidden) expect(await page.locator('#app').innerText()).not.toContain(stores(x).toLocaleString('ko-KR') + source.unit)
+      expect(await over(page)).toBeLessThanOrEqual(0)
+    }
+    if (n === 2) await keep.tap()
     await expect(page.locator('.flipped li')).toHaveCount(6)
     // 실제 기록 순서대로 여섯 곳의 숫자가 모두 나온다.
     expect(await page.locator('.flipped li > b').allTextContents()).toEqual(sorted)
@@ -51,12 +69,8 @@ for (const [w, h] of [[320, 568], [360, 640], [390, 844]]) test(`${w}×${h}에�
     // 로봇이 많이 몰린 줄에서도 숫자의 오른쪽 끝이 맞는다.
     const ends = await page.locator('.flipped li > em').evaluateAll(all => all.map(e => Math.round(e.getBoundingClientRect().right)))
     expect(new Set(ends).size).toBe(1)
-    const place = sorted.indexOf(mine) + 1, row = page.locator('.flipped li').nth(place - 1)
-    await expect(row.locator('img[alt="나"]')).toHaveCount(1)
-    const gain = (7 - place) * (await row.locator('img').count() === 1 ? 2 : 1) * (n === 3 ? 2 : 1)
-    sum += gain
-    await expect(page.locator('h1')).toContainText(`${place}위`)
-    await expect(page.locator('h1')).toContainText(`+${gain}점`)
+    sum += pot
+    await expect(page.locator('h1')).toHaveText([`1위만 남겼어요! +${pot}점`, `4장 남기고 +${pot}점`, '1위를 지웠어요, 0점'][n - 1])
     await expect(page.locator('.so')).toContainText(`${sum}점`)
     await expect(page.locator('.story p').first()).not.toBeEmpty()
     await expect(page.locator('.note')).toContainText({ 곳: '2024 회계연도', 명: source.of === '여섯 편' ? /2026년 \d+월 \d+일 기준/ : '2025년 한 해' }[source.unit]!)
@@ -79,6 +93,7 @@ for (const [w, h] of [[320, 568], [360, 640], [390, 844]]) test(`${w}×${h}에�
   expect(await small(page)).toEqual([])
   // 스티커만 남고 하루 기록은 그대로다.
   await expect(page.locator('.fresh')).toContainText('가게 탐방')
+  await expect(page.locator('.fresh')).toContainText('진짜 1위')
   expect(await page.evaluate(() => Object.keys(localStorage))).toEqual(['ai-nunchi.stickers.v1'])
   await page.locator('#more').tap()
   await expect(page.locator('.versus')).toContainText('1 / 3판')
@@ -87,14 +102,17 @@ for (const [w, h] of [[320, 568], [360, 640], [390, 844]]) test(`${w}×${h}에�
   expect(errors).toEqual([])
 })
 test('키보드만으로 고르고 다음 판으로 간다', async ({ browser }) => {
-  const page = await (await browser.newContext({ viewport: { width: 1200, height: 800 }, hasTouch: false, isMobile: false, baseURL: 'http://localhost:5182', reducedMotion: 'reduce' })).newPage()
+  const page = await (await browser.newContext({ viewport: { width: 1200, height: 800 }, hasTouch: false, isMobile: false, baseURL: process.env.E2E_BASE, reducedMotion: 'reduce' })).newPage()
   await page.goto('/')
   await page.locator('#real').press('Enter')
   for (let n = 0; n < 3; n++) {
     await expect(page.locator('h1')).toBeFocused()
     await page.keyboard.press('Tab')
     await expect(page.locator('.choices button').first()).toBeFocused()
+    // 한 장을 지우면 초점이 그 자리에 남아 이어서 할 수 있다. 바로 1위를 지웠으면 결과로 간다.
     await page.keyboard.press('Enter')
+    await expect(page.locator('#keep:enabled, .flipped')).toBeVisible()
+    if (await page.locator('#keep').count()) { await expect(page.locator('.choices button').first()).toBeFocused(); await page.locator('#keep').press('Enter') }
     await expect(page.locator('.flipped')).toBeVisible()
     await expect(page.locator('h1')).toBeFocused()
     await page.locator('#on').press('Enter')
@@ -141,6 +159,8 @@ test('영화와 국립공원 문제도 나오고, 세는 말과 출처가 맞다
   for (let n = 0; n < 60 && seen.size < 3; n++) {
     const { source } = await asked(page)
     await page.locator('.choices button').first().tap()
+    await expect(page.locator('#keep:enabled, .flipped')).toBeVisible()
+    if (await page.locator('#keep').count()) await page.locator('#keep').tap()
     await expect(page.locator('.note')).toContainText(source.provider)
     await expect(page.locator('.flipped em').first()).toContainText(source.unit)
     if (source.of === '여섯 편') await expect(page.locator('.story')).not.toContainText('여섯 곳')
@@ -150,4 +170,20 @@ test('영화와 국립공원 문제도 나오고, 세는 말과 출처가 맞다
     if (await page.locator('#more').count()) await page.locator('#more').tap()
   }
   expect(seen.size).toBe(3)
+})
+test('지우는 중에 나가도 오류가 없고, 연달아 눌러도 한 장씩만 지운다', async ({ page }) => {
+  const errors = problems(page)
+  await page.goto('/')
+  await page.locator('#real').tap()
+  await expect(page.locator('.choices button')).toHaveCount(6)
+  await page.evaluate(() => document.querySelectorAll<HTMLElement>('.choices button').forEach(b => b.click()))
+  await expect(page.locator('#keep:enabled, .bust')).toBeVisible()
+  expect(await page.locator('.gone, .bust').count()).toBe(1)
+  await page.goBack()
+  await page.locator('#real').tap()
+  await page.locator('.choices button').first().tap()
+  await page.locator('#quit').tap()
+  await page.waitForTimeout(2500)
+  await expect(page.locator('.games')).toBeVisible()
+  expect(errors).toEqual([])
 })

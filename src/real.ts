@@ -17,7 +17,8 @@ export type Records = {
 }
 /** facts[i]는 딱지 i의 실제 기록이다. place는 여섯 장 안의 순위다. */
 export type Real = { question: Question; source: string; facts: { value: number; asOf: string; place: number }[] }
-export type Reveal = { me: number | null; ais: (number | null)[]; gain: number; aiGains: number[] }
+/** out은 지운 차례다. clear는 1위만 남김, stop은 멈춰서 챙김, bust는 1위를 지움이다. */
+export type Turn = { out: number[]; end: 'play' | 'clear' | 'stop' | 'bust'; ais: (number | null)[]; gain: number; aiGains: number[] }
 
 /** 기록이 있는 이름 가운데 AI가 많이 말한 여섯 장을 쓴다. 실제 순위는 고르는 데 쓰지 않는다. 문제로 쓸 수 없으면 null이다. */
 export function realQuestion(q: Question, records: Records): Real | null {
@@ -51,15 +52,26 @@ export function realQuestions(pool: Question[], records: Records, seed: string, 
   return list.length < REAL_ROUNDS ? [] : shuffle(list, seeded(seed)).slice(0, REAL_ROUNDS)
 }
 
-/** 1위 6점부터 6위 1점까지. 혼자면 두 배이고, 겹쳐도 깎지 않아 실제 1위를 맞힌 사람이 손해 보지 않는다. */
-export const worth = (place: number, people: number) => (REAL_CARDS + 1 - place) * (people === 1 ? 2 : 1)
+/** n번째로 지우면 n점이고, 로봇이 서 있던 이름이면 두 배다. */
+export const worth = (nth: number, robots: number) => nth * (robots ? 2 : 1)
+/** 로봇은 자기가 선 이름보다 작은 이름을 모두 지운 셈으로 센다. 1위 15점, 2위 10점, 6위 0점 */
+const stood = (place: number) => ((REAL_CARDS - place) * (REAL_CARDS - place + 1)) / 2
 
-/** 나와 로봇이 동시에 한 장씩 고른다. 여섯 장 가운데 말한 이름이 없는 로봇은 쉰다. */
-export function reveal(r: Real, me: number | null, boost: number): Reveal {
-  const ais = aiPicks({ question: r.question, turns: [], over: false, boost } as Round), all = [me, ...ais]
-  const gain = (i: number | null) => (i === null ? 0 : worth(r.facts[i].place, all.filter(x => x === i).length) * boost)
-  return { me, ais, gain: gain(me), aiGains: ais.map(gain) }
+/** 로봇이 자기 자리에 선 채로 한 판을 연다. 여섯 장 가운데 말한 이름이 없는 로봇은 쉰다. */
+export function begin(r: Real, boost: number): Turn {
+  const ais = aiPicks({ question: r.question, turns: [], over: false, boost } as Round)
+  return { out: [], end: 'play', ais, gain: 0, aiGains: ais.map(i => (i === null ? 0 : stood(r.facts[i].place) * boost)) }
 }
+/** 지금 이 이름을 지우면 받을 점수 */
+export const next = (t: Turn, card: number, boost: number) => worth(t.out.length + 1, t.ais.filter(x => x === card).length) * boost
+/** 이름 하나를 지운다. 남은 것 가운데 가장 큰 기록이 사라지면 그 판은 0점이다. */
+export function strike(r: Real, t: Turn, card: number, boost: number): Turn {
+  if (t.end !== 'play' || t.out.includes(card)) return t
+  const out = [...t.out, card], left = r.facts.filter((_, i) => !out.includes(i))
+  if (left.every(f => f.value < r.facts[card].value)) return { ...t, out, gain: 0, end: 'bust' }
+  return { ...t, out, gain: t.gain + next(t, card, boost), end: left.length === 1 ? 'clear' : 'play' }
+}
+export const stop = (t: Turn): Turn => (t.end === 'play' && t.out.length ? { ...t, end: 'stop' } : t)
 
 /** 「2024 회계연도」, 「2026년 12월 28일 기준」처럼 언제의 숫자인지 */
 export const asOfText = (s: Source, asOf: string) => s.when.replace('{}', asOf.replace(/^(\d+)-0?(\d+)-0?(\d+)$/, '$1년 $2월 $3일'))
@@ -76,13 +88,13 @@ export function widest(r: Real): { card: number; side: 'less' | 'more' } | null 
 }
 
 /** 세 판의 합계와 내 등수. 비기면 내가 앞선다. */
-export function standing(turns: Reveal[]) {
+export function standing(turns: Turn[]) {
   const me = turns.reduce((n, t) => n + t.gain, 0), ais = turns[0].aiGains.map((_, k) => turns.reduce((n, t) => n + t.aiGains[k], 0))
   return { me, ais, place: 1 + ais.filter(n => n > me).length }
 }
 
 /** 공개한 뒤에 할 말. 로봇이 모두 1위를 놓쳤으면 그것부터, 그다음에 가장 크게 어긋난 이름 하나를 말한다. 둘이 같으면 한 문장으로 합친다. */
-export function story(r: Real, s: Source, t: Reveal): string[] {
+export function story(r: Real, s: Source, t: Turn): string[] {
   const cards = r.question.cards, tops = r.facts.flatMap((f, i) => (f.place === 1 ? [i] : [])), gap = widest(r), out: string[] = []
   const missed = !t.ais.some(i => i !== null && tops.includes(i))
   if (missed && gap && tops.includes(gap.card)) return [`AI ${cards[gap.card].ais.length}곳이 말한 「${cards[gap.card].name}」, ${s.measure}는 1위인데 로봇은 아무도 고르지 않았어요.`]
@@ -94,8 +106,8 @@ export function story(r: Real, s: Source, t: Reveal): string[] {
   return out
 }
 
-/** 끝난 뒤 내미는 이름 하나. 로봇이 고르지 않은 것 가운데 순위가 가장 높은 이름, 없으면 고른 것 가운데 가장 높은 이름이다. */
-export function found(list: { real: Real; turn: Reveal }[]) {
-  const all = list.flatMap(({ real, turn: { me, ais } }) => (me === null ? [] : [{ name: real.question.cards[me].name, place: real.facts[me].place, alone: !ais.includes(me), real }]))
-  return all.sort((a, b) => Number(b.alone) - Number(a.alone) || a.place - b.place)[0] ?? null
+/** 끝난 뒤 내미는 이름 하나. 세 판의 진짜 1위 가운데 로봇이 아무도 서지 않은 이름, 그다음은 내가 끝까지 남긴 이름이 먼저다. */
+export function found(list: { real: Real; turn: Turn }[]) {
+  const all = list.map(({ real, turn }) => { const i = real.facts.findIndex(f => f.place === 1); return { name: real.question.cards[i].name, alone: !turn.ais.includes(i), kept: turn.end === 'clear', real } })
+  return all.sort((a, b) => Number(b.alone) - Number(a.alone) || Number(b.kept) - Number(a.kept))[0]
 }

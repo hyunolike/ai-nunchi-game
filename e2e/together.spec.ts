@@ -70,7 +70,7 @@ test('첫 화면의 큰 카드로 들어가 인원을 고르고, 질문이 화�
   await expect(page.locator('.party')).toHaveCount(0)
 })
 test('여러 손가락을 못 쓰는 컴퓨터에서는 숫자 키로 함께 고른다', async ({ browser }) => {
-  const page = await (await browser.newContext({ viewport: { width: 1200, height: 800 }, hasTouch: false, isMobile: false, baseURL: 'http://localhost:5182', reducedMotion: 'reduce' })).newPage()
+  const page = await (await browser.newContext({ viewport: { width: 1200, height: 800 }, hasTouch: false, isMobile: false, baseURL: process.env.E2E_BASE, reducedMotion: 'reduce' })).newPage()
   await page.goto('/')
   await page.locator('#party').press('Enter')
   await page.locator('[data-n="2"]').click()
@@ -82,7 +82,7 @@ test('여러 손가락을 못 쓰는 컴퓨터에서는 숫자 키로 함께 고
   await expect(page.locator('.flipped li').filter({ has: page.getByText(first, { exact: true }) }).locator('.who')).toHaveText(['● 하늘', '▲ 노랑'], { timeout: 8000 })
 })
 test('손가락으로 누를 수 없는 기기에서는 키보드로 돌려 가며 고른다', async ({ browser }) => {
-  const page = await (await browser.newContext({ viewport: { width: 1200, height: 800 }, hasTouch: false, isMobile: false, baseURL: 'http://localhost:5182', reducedMotion: 'reduce' })).newPage()
+  const page = await (await browser.newContext({ viewport: { width: 1200, height: 800 }, hasTouch: false, isMobile: false, baseURL: process.env.E2E_BASE, reducedMotion: 'reduce' })).newPage()
   await page.goto('/?together')
   await page.locator('[data-n="2"]').press('Enter')
   await expect(page.locator('[data-way=tap]')).toHaveAttribute('aria-pressed', 'true')
