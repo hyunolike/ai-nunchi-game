@@ -5,7 +5,7 @@ import { sfx, wake } from './sfx'
 import { offWall, queue, stick } from './steer'
 import { josa } from './words'
 
-type Options = { set: GameSet; skip: Set<string>; muted: () => boolean; home: () => void; reward: (won: string[]) => string }
+type Options = { set: GameSet; skip: Set<string>; muted: () => boolean; sound: () => string; home: () => void; reward: (won: string[]) => string }
 
 /** 로봇 셋과 하는 60초 땅따먹기. 깃발과 로봇이 향하는 순서는 AI의 답에서 오고, 달리는 방법은 규칙(land.ts)이 정한다. 하루 기록은 건드리지 않고 스티커만 준다. */
 export function landGame(app: HTMLElement, o: Options) {
@@ -15,7 +15,7 @@ export function landGame(app: HTMLElement, o: Options) {
   const on = <K extends keyof WindowEventMap>(name: K, run: (e: WindowEventMap[K]) => void) => addEventListener(name, run, { signal: stop.signal })
   document.documentElement.classList.add('table-on')
   scrollTo({ top: 0, behavior: 'instant' })
-  app.innerHTML = `<section class="land"><header><span id="time" aria-label="남은 시간">60</span><div id="rank"></div></header><canvas role="img" aria-label="땅따먹기 마당. 화면을 밀거나 화살표 키로 방향을 바꿔요. 선을 그리고 내 땅으로 돌아오면 그 안이 내 땅이 돼요."></canvas><button id="quit" class="line">그만하기</button><div id="panel" hidden></div></section>`
+  app.innerHTML = `<section class="land"><header><span id="time" aria-label="남은 시간">60</span><div id="rank"></div></header><canvas role="img" aria-label="땅따먹기 마당. 화면을 밀거나 화살표 키로 방향을 바꿔요. 선을 그리고 내 땅으로 돌아오면 그 안이 내 땅이 돼요."></canvas><div class="duo">${o.sound()}<button id="quit" class="line">그만하기</button></div><div id="panel" hidden></div></section>`
   const canvas = $<HTMLCanvasElement>('canvas'), g = canvas.getContext('2d')!, panel = $('#panel')
   const C = 12, SCALE = 3, FONT = 'Galmuri11, sans-serif'
   canvas.width = W * C * SCALE; canvas.height = H * C * SCALE
@@ -132,13 +132,13 @@ export function landGame(app: HTMLElement, o: Options) {
     if (!me.wait) me.dir = turns.shift() ?? offWall(w) ?? me.dir
     for (const e of step(w)) {
       if (e.kind === 'take' && !e.who) { sfx('solo', o.muted(), Math.min(8, Math.floor(e.gain / 12)), 0.7); if (e.flags.length) { const f = w.flags[e.flags.reduce((p, k) => (w.flags[k].ais > w.flags[p].ais ? k : p))]; news = { text: `${f.name} 깃발!\nAI ${f.ais}곳이 말해 보너스 땅`, color: '#ffd84d', life: 1.8 } } else if (e.gain >= 30) news = { text: `+${e.gain}칸!`, color: '#ffd84d', life: 1 } }
-      if (e.kind === 'cut' && !e.who) { news = { text: `${name(e.by)}에게 땅 절반을 뺏겼다!`, color: '#ff9a84', life: 1.8 }; shake = 0.6; turns = []; hold = null; held = null; sfx('dud', o.muted()); if (!calm) navigator.vibrate?.(60) }
+      if (e.kind === 'cut' && !e.who) { news = { text: `${name(e.by)}에게 땅 절반을 뺏겼다!`, color: '#ff9a84', life: 1.8 }; shake = 0.6; turns = []; hold = null; held = null; sfx('dud', o.muted()); if (!calm && !o.muted()) navigator.vibrate?.(60) }
       if (e.kind === 'cut' && !e.by) { news = { text: `${name(e.who)} 땅 ${e.lost}칸을 빼앗았다!`, color: '#ffd84d', life: 1.5 }; sfx('stick', o.muted(), 4) }
     }
     w.owner.forEach((o, c) => { if (o === 1 && before[c] !== 1) glow[c] = 0.8 })
     // 새로 쫓기기 시작할 때만 소리로 알린다.
     const many = hunters().length
-    if (many > alarm) { sfx('stick', o.muted(), 7, 0.9); if (!calm) navigator.vibrate?.(30) }
+    if (many > alarm) { sfx('stick', o.muted(), 7, 0.9); if (!calm && !o.muted()) navigator.vibrate?.(30) }
     if (many) tip('hunt', '로봇이 내 선을 노려요!\n밟히면 땅 절반을 뺏겨요')
     else if (me.out.length >= 3) tip('out', '내 땅으로 돌아오면\n그 안이 모두 내 땅!')
     alarm = many
@@ -212,4 +212,5 @@ export function landGame(app: HTMLElement, o: Options) {
   $('#quit').onclick = quit
   rank()
   requestAnimationFrame(t => { last = t; frame(t) })
+  return quit
 }

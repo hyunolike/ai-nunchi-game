@@ -24,6 +24,15 @@ export function show(question: Question, picks: Pick[], boost: number): Shown {
   const gains = picks.map(i => (i === null ? 0 : share(question.cards[i].ais.length, all.filter(x => x === i).length) * boost))
   return { question, boost, picks, ais, gains }
 }
+/** 고른 작품을 하나씩 여는 장면. 가장 큰 점수를 마지막에 연다. */
+export type Scene = { i: number; cats: number[]; bots: number[]; end: 'solo' | 'shared' | 'dud'; gain: number }
+export function scenes(s: Shown): Scene[] {
+  const on = (l: Pick[], i: number) => l.flatMap((x, n) => (x === i ? [n] : []))
+  return [...new Set(s.picks.filter(i => i !== null))].map(i => {
+    const cats = on(s.picks, i), bots = on(s.ais, i)
+    return { i, cats, bots, end: isDud(s.question.cards[i]) ? 'dud' as const : cats.length + bots.length === 1 ? 'solo' as const : 'shared' as const, gain: s.gains[cats[0]] }
+  }).sort((a, b) => a.gain - b.gain)
+}
 export const sums = (shown: Shown[], people: number) => Array.from({ length: people }, (_, p) => shown.reduce((n, s) => n + s.gains[p], 0))
 /** 점수가 가장 높은 사람들. 비기면 함께 이긴다. */
 export const winners = (totals: number[]) => totals.flatMap((t, p) => (t === Math.max(...totals) ? [p] : []))

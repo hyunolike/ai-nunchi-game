@@ -51,6 +51,8 @@ SOUNDS = {
     # 진화: 음이 빠르게 올라가다 환하게 펼쳐진다
     'grow': put(1.7, *[(i * .06, bell(note(n), .3, .5), .3) for i, n in enumerate([-5, -3, 0, 2, 4, 7, 9])],
                 *[(.5, bell(note(n), 1.1), .32) for n in [0, 7, 12, 16, 24]], (.5, thud(), .5)),
+    # 작품이 곧 지나간다: 나무 시계의 짧은 똑딱
+    'tick': put(.12, (0, bell(note(12), .08, .3) , .5), (0, thud(.08, 320), .6)),
 }
 OUT.mkdir(parents=True, exist_ok=True)
 for name, x in SOUNDS.items():

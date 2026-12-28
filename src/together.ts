@@ -1,6 +1,6 @@
 import { AI_NAMES, brandOf, pageOf, type GameSet } from './data'
 import { cut, lift, pass, release, start, touch } from './lift'
-import { chosen, partyQuestions, PARTY_ROUNDS, show, sums, winners, type Pick, type Shown } from './party'
+import { chosen, partyQuestions, PARTY_ROUNDS, scenes, show, sums, winners, type Pick, type Shown } from './party'
 import { oracleBox, wireOracle } from './oracle-view'
 import { steps } from './prize'
 import { esc, face, link, weekText } from './recap'
@@ -13,13 +13,16 @@ const CATS = [['하늘', '●', 'cat-bored'], ['노랑', '▲', 'cat-1-bored'], 
 const art = `${import.meta.env.BASE_URL}art/`
 const cat = (p: number) => `<img src="${art}${CATS[p][2]}.webp" alt="" draggable="false">`
 const tag = (p: number) => `<span class="who p${p}">${CATS[p][1]} ${CATS[p][0]}</span>`
+const bot = (k: number, up = false) => `<img src="${art}robot-${k}${up ? '-up' : ''}.webp" alt="" draggable="false">`
+/** 작품 하나가 지나가는 3초 가운데 똑딱 소리가 나는 때 */
+const BEATS = [1600, 2050, 2400, 2650, 2850]
 const wait = (ms: number) => new Promise(done => setTimeout(done, ms))
 
 /** 작품 이름을 GenRank.com의 그 작품 페이지로 잇는다. */
 const named = (q: Question, name: string) => { const url = brandOf(q, name); return url ? link(url, esc(name)) : esc(name) }
 
 /** people이 있으면 인원을 묻지 않고 바로 시작한다. */
-type Options = { people?: number; today: string; store: Storage | undefined; set: GameSet; skip: Set<string>; muted: () => boolean; send: (told: HTMLElement, text: string, url: string) => Promise<void>; home: () => void; reward: (won: string[]) => string; star: { box: () => string; wire: () => void } }
+type Options = { people?: number; today: string; store: Storage | undefined; set: GameSet; skip: Set<string>; muted: () => boolean; sound: () => string; send: (told: HTMLElement, text: string, url: string) => Promise<void>; home: () => void; reward: (won: string[]) => string; star: { box: () => string; wire: () => void } }
 
 /** 휴대폰 하나로 1~4명이 로봇과 겨루는 게임. 하루 기록은 건드리지 않고 스티커만 준다. */
 export function together(app: HTMLElement, o: Options) {
@@ -56,19 +59,22 @@ export function together(app: HTMLElement, o: Options) {
     const q = list[shown.length], facing = people > 2, ais = show(q, [], 1).ais, each = 3000
     document.documentElement.classList.add('table-on')
     const flip = (cls: string) => (facing ? `<b class="flip ${cls}" aria-hidden="true"></b>` : '')
-    const me = draw(`<section class="party table lift${tap ? '' : ' ready'}${people === 1 ? ' alone' : ''}"><header><span>${step()}</span><button id="quit">그만하기</button></header>
+    /** 로봇은 카드 위와 아래에 나누어 선다. */
+    const crowd = ais.flatMap((x, k) => (x === null ? [] : [k])), half = Math.ceil(crowd.length / 2)
+    const row = (n: number) => `<p class="bots">${(n ? crowd.slice(half) : crowd.slice(0, half)).map(k => `<span data-k="${k}" style="--k:${k}">${bot(k)}</span>`).join('')}</p>`
+    const me = draw(`<section class="party table lift${tap ? '' : ' ready'}${people === 1 ? ' alone' : ''}"><header><span>${step()}</span><div>${o.sound()}<button id="quit">그만하기</button></div></header>
       <div class="stage">
-        <div class="film">${facing ? `<p class="q flip" aria-hidden="true">${esc(q.text)}</p>` : `<p class="q">${esc(q.text)}</p>`}${flip('title')}<i><u></u></i><b class="title"></b>${facing ? `<p class="q">${esc(q.text)}</p>` : ''}</div>
-        <p class="bots">${ais.map((x, k) => (x === null ? '' : `<span data-k="${k}">${face(k)}</span>`)).join('')}</p></div>
+        ${row(0)}<div class="film">${facing ? `<p class="q flip" aria-hidden="true">${esc(q.text)}</p>` : `<p class="q">${esc(q.text)}</p>`}${flip('title')}<i><u></u></i><b class="title"></b>${facing ? `<p class="q">${esc(q.text)}</p>` : ''}</div>
+        ${row(1)}</div>
       <div class="call"><p id="call" role="status"></p>${tap ? '<button id="count">시작</button>' : ''}</div>
       ${Array.from({ length: people }, (_, p) => `<${tap ? 'button' : 'div'} class="paw p${p} at${p}" data-p="${p}">${cat(p)}<span>${CATS[p][1]} ${CATS[p][0]}</span></${tap ? 'button' : 'div'}>`).join('')}</section>`)
-    const paws = [...app.querySelectorAll<HTMLElement>('.paw')], ids: (number | null)[] = paws.map(() => null), bar = $('.film u'), film = $('.film')
+    const paws = [...app.querySelectorAll<HTMLElement>('.paw')], ids: (number | null)[] = paws.map(() => null), bar = $('.film u'), film = $('.film'), stage = $('.stage')
     const ask = tap ? `원하는 작품에서 자기 고양이를 눌러요${touches ? '' : people > 1 ? `. 숫자 1~${people}도 돼요` : '. 숫자 1도 돼요'}` : people === 1 ? (navigator.maxTouchPoints ? '고양이를 꾹 누르고 있어요' : '고양이나 스페이스 바를 꾹 누르고 있어요') : '각자 고양이를 꾹 누르고 있어요'
-    let s = lift(people, q.cards.length), counting = 0, spent = 0, last = 0
+    let s = lift(people, q.cards.length), counting = 0, spent = 0, last = 0, beat = 0
     const say = (html: string) => { $('#call').innerHTML = html }
     const title = (text: string) => app.querySelectorAll('.title').forEach(b => { b.textContent = text })
     const paint = () => { app.querySelector('.lift')?.classList.toggle('ready', !tap && s.phase === 'ready'); paws.forEach((paw, p) => { paw.classList.toggle('held', !tap && s.held[p]); paw.classList.toggle('off', s.picks[p] !== null) }) }
-    const card = () => { title(q.cards[s.at].name); film.classList.remove('in'); void film.offsetWidth; film.classList.add('in') }
+    const card = () => { title(q.cards[s.at].name); film.classList.remove('in'); stage.classList.remove('jolt', 'hot'); void film.offsetWidth; film.classList.add('in'); stage.classList.add('jolt'); beat = 0 }
     title('?'); say(ask)
     const down = (p: number, id: number) => {
       if (ids[p] !== null) return
@@ -129,14 +135,21 @@ export function together(app: HTMLElement, o: Options) {
       if (me !== scene) return off.abort()
       const gap = Math.min(now - last, 100)
       last = now
-      if (s.phase === 'run') spent += s.picks.every(x => x !== null) ? gap * 4 : gap
+      const done = s.picks.every(x => x !== null)
+      if (s.phase === 'run') spent += done ? gap * 4 : gap
+      // 곧 지나간다는 것을 점점 빨라지는 똑딱 소리와 떠는 로봇으로 알린다.
+      if (!done && spent >= BEATS[beat]) { sfx('tick', o.muted(), beat * 2, 0.5 + beat * 0.1); beat++; stage.classList.add('hot') }
       bar.style.scale = `${Math.max(0, 1 - spent / each)} 1`
       if (spent >= each) {
-        const gone = ais.flatMap((x, k) => (x === s.at ? [k] : []))
-        gone.forEach(k => $(`[data-k="${k}"]`).classList.add('gone'))
-        say(gone.length ? `「${esc(q.cards[s.at].name)}」에서<br>로봇 ${gone.length}대가 뗐어요!` : '아무 로봇도 안 뗐어요')
+        const gone = ais.flatMap((x, k) => (x === s.at ? [k] : [])), name = `「${esc(q.cards[s.at].name)}」`
+        // 사람이 고른 작품에 로봇이 왔는지는 모두 끝난 뒤에 연다.
+        if (s.picks.includes(s.at)) say(`${name}에 로봇도 왔을까요?`)
+        else {
+          gone.forEach(k => { const b = $(`[data-k="${k}"]`); b.classList.add('gone'); b.innerHTML = bot(k, true) })
+          say(gone.length ? `${name}에서<br>로봇 ${gone.length}대가 뗐어요!` : '아무 로봇도 안 뗐어요')
+        }
         s = pass(s); spent = 0
-        if (s.phase === 'over') { off.abort(); return void setTimeout(() => { if (me === scene) reveal(s.picks) }, 900) }
+        if (s.phase === 'over') { off.abort(); return void setTimeout(() => { if (me === scene) void reveal(s.picks) }, 600) }
         card()
       }
       requestAnimationFrame(tick)
@@ -146,28 +159,57 @@ export function together(app: HTMLElement, o: Options) {
   /** 한 사람씩 몰래 고르는 판. 버튼뿐이라 키보드로도 한다. */
   function whisper(p: number, picks: Pick[]) {
     document.documentElement.classList.remove('table-on')
-    if (p === people) return reveal(picks)
+    if (p === people) return void reveal(picks)
     const q = list[shown.length], name = CATS[p][0]
-    draw(`<section class="party pass"><div class="sheet"><p class="versus">${step()}</p>${cat(p)}<h1>${tag(p)} 고양이 차례</h1><p class="lead">폰을 건네받고, 혼자만 보고 있을 때 누르세요.</p><button id="look" class="main">딱지 보기</button><button id="quit" class="line">그만하기</button></div></section>`)
+    draw(`<section class="party pass"><div class="sheet"><p class="versus">${step()}</p>${cat(p)}<h1>${tag(p)} 고양이 차례</h1><p class="lead">폰을 건네받고, 혼자만 보고 있을 때 누르세요.</p><button id="look" class="main">딱지 보기</button><div class="duo">${o.sound()}<button id="quit" class="line">그만하기</button></div></div></section>`)
     $('#look').onclick = () => {
-      draw(`<section class="party pass"><div class="sheet"><p class="versus">${tag(p)} ${step()}</p><h1>${esc(q.text)}</h1><div class="choices">${q.cards.map((c, i) => `<button data-i="${i}">${esc(c.name)}</button>`).join('')}</div><button id="quit" class="line">그만하기</button></div></section>`)
+      draw(`<section class="party pass"><div class="sheet"><p class="versus">${tag(p)} ${step()}</p><h1>${esc(q.text)}</h1><div class="choices">${q.cards.map((c, i) => `<button data-i="${i}">${esc(c.name)}</button>`).join('')}</div><div class="duo">${o.sound()}<button id="quit" class="line">그만하기</button></div></div></section>`)
       app.querySelectorAll<HTMLElement>('[data-i]').forEach(b => { b.onclick = () => whisper(p + 1, [...picks, Number(b.dataset.i)]) })
       $<HTMLElement>('[data-i]').focus({ preventScroll: true })
     }
     $('#look').setAttribute('aria-label', `${name} 고양이, 딱지 보기`)
   }
 
-  function reveal(picks: Pick[]) {
-    const s = show(list[shown.length], picks, boost())
+  /** 고른 작품을 하나씩 연다. 로봇이 한 대씩 뛰어온 뒤 혼자인지 겹쳤는지 알린다. */
+  async function reveal(picks: Pick[]) {
+    const s = show(list[shown.length], picks, boost()), all = scenes(s)
     shown.push(s)
+    if (!all.length) { sfx('dud', o.muted()); return table(s) }
+    document.documentElement.classList.add('table-on')
+    const me = draw(`<section class="party table open"><header><span>${shown.length} / ${PARTY_ROUNDS}판</span><div>${o.sound()}<button id="quit">그만하기</button></div></header>
+      <div class="stage"><div class="film"><p class="q">${esc(s.question.text)}</p><b class="title"></b><div class="came"></div><p class="verdict" role="status"></p></div></div>
+      <div class="call"><button id="skip">건너뛰기</button></div></section>`)
+    $('#skip').onclick = () => table(s)
+    const film = $('.film'), came = $('.came'), verdict = $('.verdict'), gone = async (ms: number) => { await wait(ms); return me !== scene }
+    for (const x of all) {
+      film.className = 'film'; void film.offsetWidth; film.classList.add('in')
+      $('.title').textContent = s.question.cards[x.i].name; verdict.innerHTML = ''
+      came.innerHTML = x.cats.map(p => `<span class="me">${cat(p)}${tag(p)}</span>`).join('')
+      if (await gone(calm ? 200 : 800)) return
+      for (const [n, k] of x.bots.entries()) {
+        came.insertAdjacentHTML('beforeend', `<span class="bot">${bot(k, true)}</span>`); sfx('stick', o.muted(), n * 2)
+        if (!calm && await gone(420)) return
+      }
+      // 아무도 오지 않는 순간이 가장 길게 느껴지게 둔다.
+      if (!calm && await gone(x.bots.length ? 250 : 700)) return
+      film.classList.add(x.end)
+      came.querySelectorAll<HTMLImageElement>('.me>img').forEach(i => { i.src = i.src.replace('bored', x.end === 'solo' ? 'happy' : 'shock') })
+      verdict.innerHTML = x.end === 'solo' ? `<b>혼자! 두 배!</b>+${x.gain}점` : x.end === 'dud' ? '<b>꽝!</b>AI가 말하지 않았어요' : `<b>겹쳤다!</b>${x.cats.length + x.bots.length}명이 나눠서 +${x.gain}점`
+      sfx(x.end === 'solo' ? 'solo' : 'dud', o.muted())
+      if (!calm && !o.muted()) navigator.vibrate?.(x.end === 'solo' ? [30, 40, 60] : 40)
+      if (await gone(calm ? 900 : 1500)) return
+    }
+    table(s)
+  }
+  /** 모든 작품의 답과 점수를 표로 본다. */
+  function table(s: Shown) {
     document.documentElement.classList.remove('table-on')
-    const totals = sums(shown, people), solo = s.gains.some((g, p) => g > 0 && [...s.picks, ...s.ais].filter(i => i === s.picks[p]).length === 1)
+    const totals = sums(shown, people)
     draw(`<section class="party shown"><div class="sheet"><p class="versus">${shown.length} / ${PARTY_ROUNDS}판</p><h1>${esc(s.question.text)}</h1>
       <ul class="flipped">${s.question.cards.map((c, i) => ({ c, i })).sort((a, b) => b.c.ais.length - a.c.ais.length).map(({ c, i }) => `<li${isDud(c) ? ' class="dud"' : ''}><b>${isDud(c) ? esc(c.name) : named(s.question, c.name)}</b><small>${isDud(c) ? '꽝' : `AI ${c.ais.length}곳이 말함`}</small><span>${s.picks.map((x, p) => (x === i ? tag(p) : '')).join('')}${s.ais.map((x, k) => (x === i ? face(k) : '')).join('')}</span></li>`).join('')}</ul>
       <ol class="gains">${s.gains.map((g, p) => `<li>${tag(p)}<b>${g ? `+${g}점` : '0점'}</b><small>${why(s, p)}</small><em>모두 ${totals[p]}점</em></li>`).join('')}</ol>
       <p class="note">로봇은 여섯 작품 가운데 그 AI가 가장 먼저 말한 이름을 골랐어요. ${weekText(o.set.week)} 답변, 출처: ${link(pageOf(s.question), '이 질문의 GenRank.com 원문')}</p>
-      <button id="on" class="main">${shown.length === PARTY_ROUNDS ? '오늘 볼 것 정하기' : '다음 판'}</button><button id="quit" class="line">그만하기</button></div></section>`)
-    sfx(solo ? 'solo' : 'dud', o.muted())
+      <button id="on" class="main">${shown.length === PARTY_ROUNDS ? '오늘 볼 것 정하기' : '다음 판'}</button><div class="duo">${o.sound()}<button id="quit" class="line">그만하기</button></div></div></section>`)
     if (!calm) $('.flipped').classList.add('pop')
     $('#on').onclick = next
   }
@@ -197,4 +239,5 @@ export function together(app: HTMLElement, o: Options) {
     $('#more').onclick = () => { list = partyQuestions(o.set.questions.filter(q => q.theme === 'drama'), `${Date.now()}`, new Set([...o.skip, ...list.map(q => q.url ?? '')])); setup() }
   }
   if (o.people) { people = o.people; way = !touches && people > 1 ? 'tap' : 'lift'; next() } else setup()
+  return leave
 }

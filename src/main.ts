@@ -10,6 +10,8 @@ import { prize, steps } from './prize'
 import { askedBox, sampleBox } from './sample'
 import { NOTICE, patiently } from './notice'
 import { oracleBox, oracleNews, wireOracle } from './oracle-view'
+import { backway } from './back'
+import { isMuted, setMuted } from './mute'
 import { together } from './together'
 import { usable } from './land'
 import FILMS from '../data/films.json'
@@ -59,7 +61,28 @@ let busy = false
 /** 한 게임에 한 번 엿본 답안지. at은 판, k는 로봇이다. */
 let peeked: { at: number; k: number } | null = null
 let hurry = false, choosing = false, skip = false, settled = false
-let muted = false
+let muted = isMuted(store)
+const soundWord = () => (muted ? L('소리 켜기', 'Sound on', '音を出す') : L('소리 끄기', 'Sound off', '音を消す'))
+/** 네 게임이 함께 쓰는 소리 단추. 어디서 끄든 이 기기에 남는다. */
+const sound = () => `<button id="mute" aria-pressed="${muted}">${soundWord()}</button>`
+app.addEventListener('click', e => {
+  const b = (e.target as HTMLElement).closest('#mute')
+  if (!b) return
+  setMuted(store, muted = !muted)
+  if (stage) stage.board.muted = muted
+  b.textContent = soundWord()
+  b.setAttribute('aria-pressed', String(muted))
+})
+/** 하던 게임을 멈추고 첫 화면으로 가는 일. 게임마다 다르다. */
+let close: (() => void) | null = null
+const way = backway(history, run => addEventListener('popstate', run), () => {
+  if (close) return close()
+  // 오늘의 문제는 움직이는 도중일 수 있어, 새로 열어서 깨끗이 멈춘다.
+  if (!app.querySelector('.play')) return home()
+  const url = new URL(location.href)
+  url.searchParams.delete('together')
+  location.replace(url)
+})
 /** 답을 이미 본 문제를 다시 하는 중이면 스티커를 주지 않는다. */
 let again = false
 /** 가장 아까운 판만 다르게 골라 보는 중. was는 원래 게임이고, 기록은 바꾸지 않는다. */
@@ -130,7 +153,8 @@ function prizes(won: string[]) {
 /** 휴대폰 하나로 여럿이 한다. 오늘의 드라마 문제는 혼자 할 때를 위해 남겨 둔다. */
 function party(people?: number) {
   set = now
-  together(app, { people, today, store, set: now, skip: new Set(dailyRounds(pool('drama'), today, now.week, THEME_ROUNDS).map(r => r.question.url ?? '')), muted: () => muted, send, home, reward: prizes, star: { box: () => starBox(store), wire: () => wireStar(app, store) } })
+  way.enter()
+  close = together(app, { people, today, store, set: now, skip: new Set(dailyRounds(pool('drama'), today, now.week, THEME_ROUNDS).map(r => r.question.url ?? '')), muted: () => muted, sound, send, home, reward: prizes, star: { box: () => starBox(store), wire: () => wireStar(app, store) } })
 }
 /** 첫 화면의 게임 카드. 목표를 한 줄로 말한다. */
 const card = (id: string, picture: string, name: string, goal: string) => `<button id="${id}"><img src="${art}st-${picture}.webp" alt="" width="96" height="96"><span><b>${name}</b><small>${goal}</small></span></button>`
@@ -151,7 +175,8 @@ function wireReal() {
       const [{ realGame }, { default: records }] = await patiently(Promise.all([import('./real-view'), import('./records.json')]), tell)
       if (!go.isConnected) return
       set = now
-      realGame(app, { set: now, records, skip: todays(), muted: () => muted, home, reward: prizes, star: { box: () => starBox(store), wire: () => wireStar(app, store) } })
+      way.enter()
+      close = realGame(app, { set: now, records, skip: todays(), muted: () => muted, sound, home, reward: prizes, star: { box: () => starBox(store), wire: () => wireStar(app, store) } })
     } catch { go.disabled = false; go.focus() }
   }
 }
@@ -166,7 +191,8 @@ function wireLand() {
       const { landGame } = await patiently(import('./land-view'), tell)
       if (!go.isConnected) return
       set = now
-      landGame(app, { set: now, skip: todays(), muted: () => muted, home, reward: prizes })
+      way.enter()
+      close = landGame(app, { set: now, skip: todays(), muted: () => muted, sound, home, reward: prizes })
     } catch { go.disabled = false; go.focus() }
   }
 }
@@ -199,6 +225,8 @@ const wanted = () => now.questions.find(q => q.url === asked)
 const dareScore = () => { const them = arena()[1]; return them ? total(them) : invited.rival }
 
 function home() {
+  close = null
+  way.leave()
   set = now
   const from = wanted(), dare = !!friend && invited.rival !== null, any = Object.keys(load(store)).length > 0
   const stuck = book(store), mine = Object.keys(stuck.got).length > 0
@@ -247,6 +275,7 @@ function home() {
 }
 /** 오늘의 문제에서 이야기를 고르는 화면. 한국어판의 첫 화면에서 들어온다. */
 function quiz() {
+  way.enter()
   const any = Object.keys(load(store)).length > 0
   app.innerHTML = `<section class="home quiz"><div class="crew">${[0, 1, 2].map(face).join('')}${cat('bored')}${[3, 4, 5].map(face).join('')}</div>
     <div class="sheet"><h1 tabindex="-1">오늘의 문제</h1><p class="lead">AI가 말했을 이름을 골라요.<br>로봇과 안 겹치면 <b>두 배!</b></p>
@@ -261,6 +290,7 @@ function quiz() {
 
 async function begin(list: Round[], them: Round[] | null = null, repeat = false, what: Redo | null = null) {
   wake()
+  way.enter()
   again = repeat
   redo = what
   rounds = list
@@ -271,7 +301,7 @@ async function begin(list: Round[], them: Round[] | null = null, repeat = false,
   stage?.game.destroy(true)
   stage = undefined
   app.innerHTML = `<section class="play${newcomer() ? ' first' : ''}${redo ? ' redo' : ''}">
-    <header><span id="step"></span><span id="place"></span><button id="mute" aria-pressed="false">${L('소리 끄기', 'Sound off', '音を消す')}</button></header>
+    <header><span id="step"></span><span id="place"></span>${sound()}</header>
     <p id="say" role="status"></p>
     <ol class="seats">${[-1, 0, 1, 2, 3, 4, 5].map(k => `<li${k < 0 ? ' class="me"' : ` title="${esc(set.names[k])}"`}><em class="aim"></em><b>0</b><span>${k < 0 ? L('나', 'Me', 'わたし') : esc(AI_NAMES[k].replace(/^AI ?(?=Mode|モード)/, ''))}</span><i>${k < 0 ? cat('bored') : face(k)}</i>${k < 0 ? '' : `<button class="peer" data-k="${k}" aria-label="${L(`${esc(set.names[k])} 살펴보기`, `About ${esc(set.names[k])}`, `${esc(set.names[k])}を見る`)}"></button>`}</li>`).join('')}</ol>
     <div class="sheet"><p class="banner" aria-hidden="true"></p><p class="asked">${L('AI들에게 이렇게 물었어요', 'We asked six AIs', 'AIにこう聞きました')}</p><h2 id="question" tabindex="-1"></h2><div class="canvas" aria-hidden="true"></div><div class="cards"></div></div>
@@ -280,13 +310,6 @@ async function begin(list: Round[], them: Round[] | null = null, repeat = false,
     <button id="how" class="line">${L('게임 방법', 'How to play', 'あそびかた')}</button>
     <dialog id="robot" aria-labelledby="robot-name"></dialog>
   </section>${foot()}`
-  $('#mute').onclick = e => {
-    muted = !muted
-    if (stage) stage.board.muted = muted
-    const b = e.currentTarget as HTMLElement
-    b.textContent = muted ? L('소리 켜기', 'Sound on', '音を出す') : L('소리 끄기', 'Sound off', '音を消す')
-    b.setAttribute('aria-pressed', String(muted))
-  }
   $('#act').onclick = () => void act()
   $('#how').onclick = guideAgain
   // 움직이는 동안 게임판을 누르면 빨리 넘긴다.
