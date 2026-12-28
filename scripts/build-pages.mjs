@@ -315,12 +315,12 @@ guidePage({ page, ext, day, esc, guides, catName, week: LATEST, weeks, GENRANK }
 insightPages({ page, ext, brand, day, short, esc, q, bot, ai, ask, NAMES, GENRANK, SITE })
 
 // ── 소개 영상. README와 같은 파일을 복사해 쓴다. 영상을 새로 찍으면 측정 주와 장면 시각도 맞춘다. ──
-const FILM_WEEK = '2026-12-20'
+const FILM_WEEK = '2026-12-27'
 mkdirSync('dist/video', { recursive: true })
 for (const f of ['intro.mp4', 'intro.jpg']) copyFileSync(`docs/images/${f}`, `dist/video/${f}`)
 page({
-  path: '/video/', title: '소개 영상: AI 눈치게임', h1: 'AI 눈치게임 소개 영상', desc: 'AI 6곳이 뭐라고 답했을지 맞히는 AI 눈치게임을 46초 영상으로 소개합니다. 몰리면 나눠 갖고 혼자 고르면 두 배를 얻습니다.',
-  lead: '몰리면 나눠 갖고, 혼자 고르면 2배. 46초면 다 볼 수 있어요.', card: { id: 'video', small: '46초 소개 영상', text: '몰리면 나눠 갖고, 혼자 고르면 2배', note: '실제 게임 화면' },
+  path: '/video/', title: '소개 영상: AI 눈치게임', h1: 'AI 눈치게임 소개 영상', desc: '셋이 폰 하나에 손가락을 올리고, AI 6곳이 말한 작품 가운데 오늘 볼 것을 정하는 과정을 38초 영상으로 소개합니다.',
+  lead: '오늘 볼 것을 손가락으로 정해요. 38초면 다 볼 수 있어요.', card: { id: 'video', small: '38초 소개 영상', text: '오늘 볼 것, 손가락으로 정해요', note: '실제 게임 화면' },
   head: `<meta property="og:video" content="${SITE}/video/intro.mp4">
 <meta property="og:video:type" content="video/mp4">
 <meta property="og:video:width" content="1280">
@@ -340,8 +340,8 @@ page({
   film.play().catch(() => { if (film.paused) film.muted = false })
 })()
 </script>
-<section><h2>영상에 나오는 장면</h2><ul><li>로봇 다섯과 함께 「오징어 게임」에 몰리면 1점</li><li>아무도 안 고른 「이상한 변호사 우영우」를 독차지하면 6점</li><li>스티커를 모으면 다섯 단계로 자라는 내 고양이</li><li>아까운 판만 「다르게 골라 보기」로 다시 해서 1등</li><li>친구에게 도전장을 보내고 서로 고른 것을 나란히 보기</li><li>AI의 첫 대답이 한 주 만에 얼마나 달라졌는지 보는 주간 분석</li></ul></section>`,
-  source: `<section class="source"><h2>출처</h2><ul><li>실제 게임 화면을 찍었고, 음악과 효과음은 직접 만들었습니다.</li><li>영상 속 AI 답변의 측정 주: ${day(FILM_WEEK)}. 출처: ${ext(GENRANK, 'GenRank.com')}</li></ul></section>`,
+<section><h2>영상에 나오는 장면</h2><ul><li>볼 것을 못 정한 셋이 폰 하나에 손가락을 올려요</li><li>둘이 「오징어 게임」에서 손을 뗐는데 로봇 다섯도 몰려 1점</li><li>버티다가 「사랑의 불시착」을 혼자 고르면 두 배, 6점</li><li>로봇이 따라 고른 AI의 진짜 답</li><li>오늘 볼 것을 정하고, 볼 수 있는 곳을 찾아 친구에게 보내기</li><li>AI가 말한 한국 영화 최고작에서 비어 있던 41년</li></ul></section>`,
+  source: `<section class="source"><h2>출처</h2><ul><li>실제 게임 화면을 찍었고, 음악과 효과음은 직접 만들었습니다.</li><li>영상 속 AI 답변의 측정 주: ${day(FILM_WEEK)}. 한국 영화 41년 장면만 ${day('2026-12-20')} 주의 답입니다. 출처: ${ext(GENRANK, 'GenRank.com')}, 한국영상자료원 한국영화 100선</li></ul></section>`,
 })
 
 // ── 첫 화면에도 스크립트 없이 읽을 내용을 넣는다. 게임이 켜지면 바뀐다. ──

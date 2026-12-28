@@ -42,9 +42,9 @@ pnpm build    # 게임과 질문, 분야, 주간 분석 페이지 만들기
 
 <div align="center">
 
-[![소개 영상 보기: 로봇 다섯은 오징어 게임에 몰려 1점, 고양이는 우영우를 독차지해 6점](docs/images/intro.jpg)](https://ai-nunchi-game.hyunolike.dev/video/)
+[![소개 영상 보기: 사랑의 불시착을 혼자 고른 노랑 고양이가 두 배로 6점을 얻은 장면](docs/images/intro.jpg)](https://ai-nunchi-game.hyunolike.dev/video/)
 
-_그림을 누르면 46초 소개 영상이 소리 없이 바로 재생됩니다. 자막이 있습니다._
+_그림을 누르면 38초 소개 영상이 소리 없이 바로 재생됩니다. 자막이 있습니다._
 
 </div>
 

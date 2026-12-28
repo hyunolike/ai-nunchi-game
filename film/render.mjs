@@ -1,19 +1,19 @@
 // node film/render.mjs still 1 4 9   → 정지 그림
 // node film/render.mjs thumb         → 썸네일 film/poster.jpg와 링크 미리보기 public/og.jpg
 // node film/render.mjs gif           → README의 움직이는 그림 docs/images/play.gif
-// node film/render.mjs all           → 소리와 함께 film/work/v3/film.mp4
+// node film/render.mjs all           → 소리와 함께 film/work/v4/film.mp4
 import { chromium } from '@playwright/test'
 import { execFileSync, spawn } from 'node:child_process'
 import { createServer } from 'node:http'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { extname } from 'node:path'
 import { CLIPS, ENDING, LENGTH, SCENES, TAPS, at, filmAt } from './edit.js'
-const W = 'film/work/v3', FPS = 60, metas = Object.fromEntries(Object.keys(CLIPS).map(id => [id, JSON.parse(readFileSync(`${W}/${id}/meta.json`))])), [mode, ...rest] = process.argv.slice(2)
+const W = 'film/work/v4', FPS = 60, metas = Object.fromEntries(Object.keys(CLIPS).map(id => [id, JSON.parse(readFileSync(`${W}/${id}/meta.json`))])), [mode, ...rest] = process.argv.slice(2)
 const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.ttf': 'font/ttf', '.woff2': 'font/woff2' }
 const server = createServer((q, s) => { const f = '.' + decodeURIComponent(q.url.split('?')[0]); if (f.includes('..') || !TYPE[extname(f)] || !existsSync(f)) return s.writeHead(404).end(); s.writeHead(200, { 'content-type': TYPE[extname(f)] }).end(readFileSync(f)) })
 await new Promise(done => server.listen(0, '127.0.0.1', done))
 const url = `http://127.0.0.1:${server.address().port}/film/film.html`
-const open = async () => { const b = await chromium.launch({ channel: 'chrome' }), p = await b.newPage({ viewport: { width: 1920, height: 1080 } }); p.on('pageerror', e => { console.log('오류', e.message); process.exit(1) }); await p.addInitScript(m => { window.FRAMES = m.play.frames && { play: m.play.frames, next: m.next.frames }; window.MARKS = { play: m.play.marks, next: m.next.marks } }, metas); await p.goto(url); await p.waitForFunction(() => window.ready); return { b, p } }
+const open = async () => { const b = await chromium.launch({ channel: 'chrome' }), p = await b.newPage({ viewport: { width: 1920, height: 1080 } }); p.on('pageerror', e => { console.log('오류', e.message); process.exit(1) }); await p.addInitScript(m => { window.FRAMES = Object.fromEntries(Object.entries(m).map(([id, x]) => [id, x.frames])); window.MARKS = Object.fromEntries(Object.entries(m).map(([id, x]) => [id, x.marks])) }, metas); await p.goto(url); await p.waitForFunction(() => window.ready); return { b, p } }
 if (mode === 'still') {
   const { b, p } = await open()
   for (const t of rest) { await p.evaluate(x => render(x), Number(t)); await p.screenshot({ path: `${W}/still-${t}.jpg`, type: 'jpeg', quality: 88 }) }
@@ -25,17 +25,17 @@ if (mode === 'still') {
   }
   await b.close()
 } else if (mode === 'gif') {
-  execFileSync('ffmpeg', ['-y', '-v', 'error', '-framerate', String(metas.play.fps), '-start_number', '60', '-i', `${W}/play/%05d.jpg`, '-vf', 'fps=12,scale=320:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=112:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle', 'docs/images/play.gif'], { stdio: 'inherit' })
+  execFileSync('ffmpeg', ['-y', '-v', 'error', '-framerate', '60', '-start_number', '60', '-i', 'film/work/v3/play/%05d.jpg', '-vf', 'fps=12,scale=320:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=112:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle', 'docs/images/play.gif'], { stdio: 'inherit' })
 } else {
-  const F = at('friend'), E = at('end')
+  const E = at('end')
   // 게임이 실제로 낸 소리를 영상의 시각으로 옮기고, 장면 전환과 도입의 소리를 더한다.
   const game = Object.keys(CLIPS).flatMap(id => metas[id].sound.map(e => ({ ...e, at: filmAt(id, e.at) })).filter(e => e.at !== null))
   const taps = TAPS.map(t => ({ kind: 'tap', at: filmAt(t.scene, metas[t.scene].marks.find(m => m.name === t.name).at) }))
   const pops = (from, gap, notes, gain = 1) => notes.map((m, i) => ({ kind: 'pop', at: from + i * gap, m, gain, pan: -.5 + i * .17 }))
-  const fx = [...game, ...taps, ...SCENES.slice(1).map(s => ({ kind: 'rip', at: s.at, length: .36, gain: 1.1, pan: 0 })), ...pops(.75, .25, [69, 71, 73, 76, 78, 66]), ...pops(23.15, .32, [69, 73, 76, 81, 85], .7), ...pops(2.75, .05, [81, 81, 81, 81, 81], .7),
-    { kind: 'pop', at: F + .6, m: 78 }, { kind: 'swish', at: F + 1.35, length: .6, gain: 1.4 }, { kind: 'pop', at: F + 1.95, m: 85 }, ...pops(E + .45, .06, [69, 71, 73, 76, 78, 81, 85], .6)]
-  writeFileSync(`${W}/plan.json`, JSON.stringify({ length: LENGTH, ending: ENDING, levels: [[0, 1], [4, 2], [9.5, 1], [11.5, 3], [14, 1], [16, 3], [17.5, 2], [22, 1], [22.5, 3], [26, 1], [30, 3], [39, 2], [42, 3]], rests: [[2.5, 3], [7.2, 7.7], [11.3, 11.8], [22, 22.5], [29.5, 30]], fx }))
-  execFileSync('film/work/venv/bin/python', ['film/music.py', `${W}/plan.json`, `${W}/film.wav`], { stdio: 'inherit' })
+  const fx = [...game, ...taps, ...SCENES.slice(1).map(s => ({ kind: 'rip', at: s.at, length: .36, gain: 1.1, pan: 0 })), ...pops(.5, .4, [69, 71, 73]), ...pops(2, .07, [76, 81, 85]),
+    ...pops(E + .45, .06, [69, 71, 73, 76, 78, 81, 85], .6)]
+  writeFileSync(`${W}/plan.json`, JSON.stringify({ length: LENGTH, ending: ENDING, levels: [[0, 1], [3, 2], [8, 1], [14, 2], [19.9, 3], [24.5, 3], [29.5, 2], [34, 3]], rests: [[7.6, 8.1], [18.5, 19.9]], fx }))
+  execFileSync('uv', ['run', '--with', 'numpy', '--with', 'scipy', 'python', 'film/music.py', `${W}/plan.json`, `${W}/film.wav`], { stdio: 'inherit' })
   if (mode === 'all') {
     const JOBS = 4, total = LENGTH * FPS, from = Date.now()
     await Promise.all(Array.from({ length: JOBS }, async (_, j) => {
