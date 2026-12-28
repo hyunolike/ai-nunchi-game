@@ -54,7 +54,8 @@ node film/capture.mjs play 60                 # 「오늘의 문제」 첫 판. 
 node film/render.mjs gif                      # docs/images/play.gif 만들기
 node film/capture.mjs world                   # 영어판, 일본어판 화면 찍기
 node film/together.mjs                        # 여럿이 하는 화면 찍기
-uv run --with pillow python film/screens.py   # docs/images/screens*.jpg, together.jpg 만들기. 이름을 붙이면 그것만 만든다
+node film/real.mjs                            # 「진짜 1위 맞히기」와 첫 화면 찍기
+uv run --with pillow python film/screens.py   # docs/images/screens*.jpg, together.jpg, real.jpg 만들기. 이름을 붙이면 그것만 만든다. phone을 붙이면 phone.jpg의 첫 화면만 바꾼다
 ```
 
 자막과 장면 시각은 `film/edit.js` 한 곳에 있습니다. 음악과 효과음은 외부 음원 없이 `film/music.py`가 만듭니다.
