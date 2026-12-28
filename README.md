@@ -175,6 +175,11 @@ AI 3곳이 말한 「이상한 변호사 우영우」를 혼자 골라 6점을 �
 |---|---|---|
 | `/q/<질문>/` 149개 | AI 6곳이 말한 이름과 순서, 최근 변화 | [글로벌하게 가장 인기 있는 K-드라마는?](https://ai-nunchi-game.hyunolike.dev/q/k-dramas-popular-globally-ko/) |
 | `/c/<분야>/` 46개 | 분야별로 자주 나온 이름 | [한국 영화](https://ai-nunchi-game.hyunolike.dev/c/content-film-korean/) |
+| `/insights/` | 먼저 맞혀 보고 실제 데이터로 확인하는 글 모음 | [AI의 답, 데이터로 읽기](https://ai-nunchi-game.hyunolike.dev/insights/) |
+| `/twin/` | 질문 8개로 첫 추천이 나와 가장 많이 겹친 AI | [나와 가장 닮은 AI는?](https://ai-nunchi-game.hyunolike.dev/twin/) |
+| `/steady/` | 한 주 뒤 첫 추천이 달라진 비율 | [같은 AI에게 한 주 뒤 다시 물으면?](https://ai-nunchi-game.hyunolike.dev/steady/) |
+| `/agree/` | AI의 의견이 모이는 분야와 갈리는 분야 | [AI의 의견은 언제 모이고 언제 갈릴까?](https://ai-nunchi-game.hyunolike.dev/agree/) |
+| `/on-time/` | AI가 말한 항공사와 국토교통부 등급 | [제시간에 뜨는 항공사, AI와 정부 평가는 같을까?](https://ai-nunchi-game.hyunolike.dev/on-time/) |
 | `/gap/` | AI가 꼽은 한국 영화 최고작에서 비어 있는 시절 | [AI의 한국 영화 최고작에는 41년이 비어 있다](https://ai-nunchi-game.hyunolike.dev/gap/) |
 | `/million/` | 천만 한국 영화를 AI마다 몇 편이나 말했는지 | [천만 한국 영화 25편, AI 6곳은 몇 편이나 말했을까](https://ai-nunchi-game.hyunolike.dev/million/) |
 | `/tongues/` | 세 언어로 물었을 때 달라지는 답 | [묻는 말을 바꾸면 명작도 바뀐다](https://ai-nunchi-game.hyunolike.dev/tongues/) |

@@ -10,6 +10,7 @@ import { question } from '../src/rules.ts'
 import { askedBox, sampleBox } from '../src/sample.ts'
 import { josa } from '../src/words.ts'
 import { changed, pool, rowsOf, spots, weekly, weeks } from './facts.mjs'
+import { insightPages } from './insight-pages.mjs'
 import { drawCard } from './og.mjs'
 
 const SITE = 'https://ai-nunchi-game.hyunolike.dev', GENRANK = 'https://www.genrank.com/ko-kr'
@@ -70,7 +71,7 @@ ${head}<meta name="theme-color" content="#4a2c22">
 <script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>
 </head>
 <body>
-<header class="top"><a class="logo" href="/">AI 눈치게임</a><nav aria-label="주요 메뉴"><a href="/weekly/">주간 분석</a><a href="/questions/">질문</a><a href="/about-data/">데이터</a></nav></header>
+<header class="top"><a class="logo" href="/">AI 눈치게임</a><nav aria-label="주요 메뉴"><a href="/insights/">인사이트</a><a href="/weekly/">주간</a><a href="/questions/">질문</a><a href="/about-data/">데이터</a></nav></header>
 <main>
 <nav class="crumbs" aria-label="현재 위치">${trail.slice(0, -1).map(([n, to]) => `<a href="${to}">${esc(n)}</a>`).join(' › ')}</nav>
 <article>
@@ -246,7 +247,7 @@ const films = JSON.parse(readFileSync('data/films.json', 'utf8'))
     body: `${strip}
 <div><section><h2>전문가의 100편에서는 ${inCanon}편이 그 시절 영화</h2><p>영화인들은 절반이 넘는 ${inCanon}편을 그 ${gap.years}년에서 골랐어요. 100선의 6위 「바보들의 행진」(1975), 공동 8위 「8월의 크리스마스」(1998), 10위 「돼지가 우물에 빠진 날」(1996)이 모두 여기에 있어요. 「서편제」와 「쉬리」, 「공동경비구역 JSA」도 마찬가지예요.</p><p>Claude와 GPT-6, 구글은 답변에서 이 100선을 직접 근거로 들었어요. 그런데도 빈칸에 있는 작품은 하나도 말하지 않았어요.</p></section>
 <section><h2>AI가 말한 ${said.length}편</h2><table><thead><tr><th scope="col">연도</th><th scope="col">작품</th><th scope="col">말한 AI</th></tr></thead><tbody>${said.map(([n, y, k], i) => `${y > gap.to && said[i - 1]?.[1] < gap.from ? `<tr class="hole"><td colspan="3">${gap.from}~${gap.to}년: 없음</td></tr>` : ''}<tr><td>${y}</td><td>${brand(week, slug, n)}</td><td>${k}곳</td></tr>`).join('')}</tbody></table></section></div>
-<p>다른 발견: <a href="/million/">천만 한국 영화 25편, AI 6곳은 몇 편이나 말했을까</a>, <a href="/tongues/">묻는 말을 바꾸면 명작도 바뀐다</a></p>
+<p><a href="/insights/">인사이트 모두 보기</a>: <a href="/million/">천만 한국 영화 25편, AI 6곳은 몇 편이나 말했을까</a>, <a href="/tongues/">묻는 말을 바꾸면 명작도 바뀐다</a></p>
 <p><a class="play" href="/?together">친구와 AI의 답 맞히기</a></p>`,
     source: `<section class="source"><h2>출처와 세는 법</h2><ul><li><b>측정 주:</b> ${day(week)}에 시작한 주</li><li><b>물은 것:</b> 「역대 최고의 한국 영화는?」을 AI ${models}곳에 한 번씩 물은 답입니다. ${ext(`${GENRANK}/q/${slug}`, 'GenRank.com 원문')}</li><li><b>견준 것:</b> 한국영상자료원 ${ext(KMDB, '한국영화 100선(2024)')}. 1934~2022년에 나온 영화가 대상이고, 연도는 그 목록의 제작 연도입니다.</li><li><b>세는 법:</b> 같은 작품은 한 번만 세고, 이웃한 두 작품 사이에서 가장 오래 비어 있는 기간을 찾습니다. 세는 코드는 ${ext('https://github.com/hyunolike/ai-nunchi-game/blob/main/scripts/films.mjs', 'scripts/films.mjs')}에 있습니다.</li><li><b>그대로 견줄 수 없는 점:</b> AI는 한 곳이 2~10편만 말했고 100선은 100편입니다. AI가 그 시절 영화를 모른다는 뜻이 아닙니다.</li><li><b>한 주의 답입니다:</b> 11월 29일 주에는 Claude와 Gemini의 답변에 「8월의 크리스마스」와 「박하사탕」이 나왔습니다. 다시 물으면 달라질 수 있습니다.</li></ul><p>출처: ${ext(GENRANK, 'GenRank.com')}, ${ext(KMDB, '한국영상자료원 KMDb')}</p></section>`,
   })
@@ -266,10 +267,12 @@ const films = JSON.parse(readFileSync('data/films.json', 'utf8'))
     body: `<div><section><h2>AI마다 말한 편수</h2><ul class="bars">${order.map(m => `<li><span>${esc(m.name)}</span><i style="--w:${n[m.k] / all.length}"></i><b>${n[m.k]}편</b></li>`).join('')}</ul></section>
 <p><a class="play" href="/?million">나는 몇 편? 90초 도전</a></p>
 <section><h2>천만 한국 영화 ${all.length}편</h2><table><thead><tr><th scope="col">영화</th><th scope="col">관객</th><th scope="col">말한 AI</th></tr></thead><tbody>${all.map((f, i) => `<tr><td>${nameOf(i)} (${f.year})</td><td>${man(f.value)}</td><td>${by[i].length}곳</td></tr>`).join('')}</tbody></table></section></div>
-<p>다른 발견: <a href="/gap/">AI의 한국 영화 최고작에는 41년이 비어 있다</a></p>`,
+<p><a href="/insights/">인사이트 모두 보기</a>: <a href="/gap/">AI의 한국 영화 최고작에는 41년이 비어 있다</a></p>`,
     source: `<section class="source"><h2>출처와 세는 법</h2><ul><li><b>측정 주:</b> ${day(week)}에 시작한 주</li><li><b>물은 것:</b> 「${esc(q.text)}」를 AI ${of}곳에 한 번씩 물은 답입니다. ${ext(`${GENRANK}/q/${slug}`, 'GenRank.com 원문')}</li><li><b>견준 것:</b> ${ext(url, provider)}에서 누적 관객이 천만 명을 넘은 한국 영화. ${day(asOf)}에 확인했습니다.</li><li><b>세는 법:</b> 「광해」와 「광해, 왕이 된 남자」처럼 같은 영화의 다른 이름은 한 편으로 셉니다. 함께 나온 외국 영화와 천만을 넘지 않은 영화는 세지 않았습니다. 세는 코드는 ${ext('https://github.com/hyunolike/ai-nunchi-game/blob/main/src/million.ts', 'src/million.ts')}에 있습니다.</li><li><b>조심할 점:</b> 질문은 전부 말해 달라는 뜻이 아닙니다. 검색 AI는 짧게 답하는 편이라 편수가 적다고 그 영화를 모른다는 뜻은 아닙니다. 한 번씩 물은 답이라 다시 물으면 달라질 수 있습니다.</li></ul><p>출처: ${ext(GENRANK, 'GenRank.com')}, ${ext(url, provider)}</p></section>`,
   })
 }
+
+insightPages({ page, ext, brand, day, short, esc, q, bot, ai, ask, NAMES, GENRANK, SITE })
 
 // ── 소개 영상. README와 같은 파일을 복사해 쓴다. 영상을 새로 찍으면 측정 주와 장면 시각도 맞춘다. ──
 const FILM_WEEK = '2026-12-20'

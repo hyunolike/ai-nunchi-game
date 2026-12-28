@@ -90,7 +90,7 @@ for (const [w, h] of [[360, 640], [390, 844], [430, 932]]) test(`${w}×${h}에�
   expect(await wide(page)).toBeLessThanOrEqual(0)
   expect(await small(page)).toEqual([])
   await page.locator('.next a').tap()
-  await expect(page).toHaveURL(/\/weekly\/$/)
+  await expect(page).toHaveURL(/\/insights\/$/)
   expect(errors).toEqual([])
 })
 

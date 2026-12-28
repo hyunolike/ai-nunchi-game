@@ -11,7 +11,7 @@ const tile = (url: string, art: string, name: string, about: string) =>
 export const footer = (week: string, late: boolean) => `<footer class="foot">
   ${late && LANG === 'ko' ? `<p class="late" role="status">새 측정 데이터가 늦어지고 있어 ${weekText(week)} 데이터로 놀아요.</p>` : ''}
   <nav class="more" aria-label="${L('더 보기', 'More', 'その他')}">${L(
-    tile('/weekly/', 'st-trophy', '주간 분석', '이번 주 AI의 답') + tile('/questions/', 'robot-1', '질문 모음', '원문과 함께 보기') + tile('/about-data/', 'st-star', '계산식', '데이터 세는 법'),
+    tile('/insights/', 'st-suitcase', '인사이트', '맞히고 확인하기') + tile('/weekly/', 'st-trophy', '주간 분석', '이번 주 AI의 답') + tile('/questions/', 'robot-1', '질문 모음', '원문과 함께 보기') + tile('/about-data/', 'st-star', '계산식', '데이터 세는 법'),
     tile(HOME, 'robot-1', 'AI answers', 'On GenRank.com') + tile(GITHUB, 'st-rocket', 'Source code', 'On GitHub'),
     tile(HOME, 'robot-1', 'AIの回答', 'GenRank.comで見る') + tile(GITHUB, 'st-rocket', 'ソースコード', 'GitHubで見る'))}</nav>
   <nav class="tongues" aria-label="${L('언어', 'Language', '言語')}">${(Object.keys(PLACES) as Lang[]).map(l => `<a href="${PLACES[l][0]}" lang="${l}" hreflang="${l}"${l === LANG ? ' aria-current="true"' : ''}><img src="${import.meta.env.BASE_URL}flags/${l}.svg" alt="" width="24" height="16">${PLACES[l][1]}</a>`).join('')}</nav>

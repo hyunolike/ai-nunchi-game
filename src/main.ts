@@ -206,6 +206,8 @@ function millionBox() {
   const [low, high] = [Math.min(...all), Math.max(...all)]
   return `<section class="ten-box"><h2>천만 영화 ${MILLION.films.length}편,<br>몇 편이나 떠올릴 수 있어요?</h2><p>같은 질문에 AI ${all.length}곳은 ${low === high ? `${low}편을` : `${low}편부터 ${high}편까지`} 말했어요.</p><button id="million" class="main">90초 천만 영화</button><p class="from">${weekText(now.week)} 답변, 출처: ${link(pageOf(q), 'GenRank.com 원문')}, ${link(MILLION.url, MILLION.provider)}</p></section>`
 }
+/** 데이터 인사이트로 가는 문. 답을 고르면 닮은 AI를 찾아 주는 페이지로 간다. */
+const twinBox = () => `<section class="twin-box"><h2>나와 가장 닮은 AI는?</h2><p>질문 8개에 답하고 AI 6곳의 실제 답과 견줘 봐요.</p><a class="main" href="/twin/">닮은 AI 찾기</a><p><a class="line" href="/insights/">AI의 답, 데이터로 읽기</a></p></section>`
 function wireMillion() {
   const go = app.querySelector<HTMLButtonElement>('#million')
   if (go) go.onclick = async () => {
@@ -275,7 +277,7 @@ function home() {
     </div>
     ${front ? oracleNews(now, store, today) : ''}
     ${told ? gapBox(FILMS) : ''}
-    ${front ? millionBox() : ''}
+    ${front ? millionBox() + twinBox() : ''}
     ${!told && spot ? spotBox(spot, now.week, LANG) : ''}
     ${any || front ? '' : growing(stuck)}
     ${front ? sampleBox(now.questions, now.week, AI_NAMES, soon) : ''}
@@ -760,7 +762,7 @@ function result(back?: { i: number; tried: Round[]; label: string }) {
         ${album(stuck)}
         ${attendance()}
         ${top ? `<p class="best">${L(`최고 기록 ${top}점`, `Best score: ${top}`, `最高記録 ${top}点`)}</p>` : ''}
-        <div class="next"><button id="retry" class="line">${L('같은 문제 다시', 'Same questions again', '同じ問題をもう一度')}</button>${L('<a class="line" href="/weekly/">이번 주 AI 분석</a>', '', '')}</div>
+        <div class="next"><button id="retry" class="line">${L('같은 문제 다시', 'Same questions again', '同じ問題をもう一度')}</button>${L('<a class="line" href="/insights/">AI의 답, 데이터로 읽기</a>', '', '')}</div>
         <details><summary>${L('나온 질문과 AI 답변 원문', 'Questions and original answers', '出た質問とAIの回答の原文')}</summary><ul>${rounds.map(r => `<li><span>${LANG !== 'ko' ? link(pageOf(r.question), esc(r.question.text)) : `<a href="/q/${r.question.url}/">${esc(r.question.text)}</a> ${link(pageOf(r.question), '원문')}`}</span><b>${busted(r) ? L('꽝', 'Dud', 'ハズレ') : L(`${points(r)}점`, `${points(r)}`, `${points(r)}点`)}</b></li>`).join('')}</ul></details>
       </details>
     </div>

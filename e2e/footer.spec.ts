@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-for (const [path, lang, tiles] of [['/', 'ko', 3], ['/en/', 'en', 2], ['/ja/', 'ja', 2]] as const) for (const width of [360, 1200]) test(`${path} 푸터가 ${width}px에서 메뉴, 언어, 출처를 나눠 보여 준다`, async ({ page }) => {
+for (const [path, lang, tiles] of [['/', 'ko', 4], ['/en/', 'en', 2], ['/ja/', 'ja', 2]] as const) for (const width of [360, 1200]) test(`${path} 푸터가 ${width}px에서 메뉴, 언어, 출처를 나눠 보여 준다`, async ({ page }) => {
   await page.setViewportSize({ width, height: 640 })
   await page.goto(path)
   const foot = page.locator('footer.foot')
