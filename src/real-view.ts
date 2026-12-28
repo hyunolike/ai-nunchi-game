@@ -1,6 +1,6 @@
 import { AI_NAMES, pageOf, type GameSet } from './data'
 import { nextStep } from './prize'
-import { found, REAL_ROUNDS, realQuestions, reveal, standing, story, type Real, type Records, type Reveal } from './real'
+import { asOfText, found, REAL_ROUNDS, realQuestions, reveal, standing, story, type Real, type Records, type Reveal } from './real'
 import { esc, face, link, weekText } from './recap'
 import { sfx } from './sfx'
 import { josa } from './words'
@@ -36,7 +36,7 @@ export function realGame(app: HTMLElement, o: Options) {
       <ol class="flipped">${r.facts.map((f, i) => ({ f, i })).sort((a, b) => b.f.value - a.f.value).map(({ f, i }) => `<li${i === me ? ' class="mine"' : ''}><i>${f.place}위</i><b>${esc(cards[i].name)}</b><em>${f.value.toLocaleString('ko-KR')}${s.unit}</em><u style="--w:${f.value / most}"></u><small>AI ${cards[i].ais.length}곳이 말함</small><span>${i === me ? face(-1) : ''}${t.ais.map((x, k) => (x === i ? face(k) : '')).join('')}</span></li>`).join('')}</ol>
       <p class="so">지금까지 <b>${sum.me}점</b>, 로봇 최고 ${best}점</p>
       <button id="on" class="main">${last ? '결과 보기' : '다음 판'}</button><div class="duo">${o.sound()}<button id="quit" class="line">그만하기</button></div>
-      <p class="note">로봇은 이 여섯 장 가운데 가장 먼저 말한 이름을 골랐어요.<br>${weekText(o.set.week)} 답변, 출처: ${link(pageOf(r.question), 'GenRank.com 원문')}<br>${s.measure}는 ${s.about}예요.<br>${r.facts[0].asOf} 회계연도, 출처: ${link(s.url, s.provider)}</p></div></section>`)
+      <p class="note">로봇은 이 여섯 장 가운데 가장 먼저 말한 이름을 골랐어요.<br>${weekText(o.set.week)} 답변, 출처: ${link(pageOf(r.question), 'GenRank.com 원문')}<br>${s.measure}는 ${s.about}예요.<br>${asOfText(s, r.facts[0].asOf)}, 출처: ${link(s.url, s.provider)}</p></div></section>`)
     sfx(r.facts[me].place === 1 ? 'solo' : 'dud', o.muted())
     if (!calm) $('.flipped').classList.add('pop')
     $('#on').onclick = last ? finish : ask
@@ -46,7 +46,7 @@ export function realGame(app: HTMLElement, o: Options) {
     const sum = standing(turns), pick = found(list.map((real, i) => ({ real, turn: turns[i] })))!, s = o.records.sources[pick.real.source], go = nextStep(pick.real.question.theme ?? null, pick.name)
     const table = [{ k: -1, n: sum.me }, ...sum.ais.map((n, k) => ({ k, n }))].sort((a, b) => b.n - a.n || a.k - b.k)
     draw(`<section class="party real end"><div class="sheet"><p class="versus">로봇 여섯과 겨뤄 ${sum.place}등</p><h1 tabindex="-1">${sum.me}점</h1>
-      <section class="gift"><h2>오늘은 여기 어때요?</h2><b>${esc(pick.name)}</b><p>${s.measure} 여섯 곳 중 ${pick.place}위${pick.alone ? ', 로봇은 아무도 고르지 않았어요' : ''}</p><div>${link(go.url, go.label)}</div></section>
+      <section class="gift"><h2>오늘은 ${pick.real.question.theme === 'drama' ? '이 영화' : '여기'} 어때요?</h2><b>${esc(pick.name)}</b><p>${s.measure} ${s.of} 중 ${pick.place}위${pick.alone ? ', 로봇은 아무도 고르지 않았어요' : ''}</p><div>${link(go.url, go.label)}</div></section>
       ${o.reward(['shop', ...(turns.some((t, i) => t.me !== null && list[i].facts[t.me].place === 1) ? ['crown'] : [])])}
       <button id="more" class="main">한 번 더</button><button id="quit" class="line">처음으로</button>
       <details class="rest"><summary>더 보기</summary><ol class="gains">${table.map(({ k, n }) => `<li${k < 0 ? ' class="mine"' : ''}>${face(k)}<span>${k < 0 ? '나' : esc(AI_NAMES[k])}</span><em>${n}점</em></li>`).join('')}</ol></details>

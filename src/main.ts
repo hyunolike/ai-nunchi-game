@@ -15,6 +15,8 @@ import { isMuted, setMuted } from './mute'
 import { together } from './together'
 import { usable } from './land'
 import FILMS from '../data/films.json'
+import MILLION from './million.json'
+import { counts } from './million'
 import { ABROAD, HINTS, LANG, others, t as L, s as many, shelf } from './lang'
 import { josa } from './words'
 import { album, confetti, count, fresh, goal, podium, wireAlbum, growing } from './album'
@@ -81,6 +83,7 @@ const way = backway(history, run => addEventListener('popstate', run), () => {
   if (!app.querySelector('.play')) return home()
   const url = new URL(location.href)
   url.searchParams.delete('together')
+  url.searchParams.delete('million')
   location.replace(url)
 })
 /** 답을 이미 본 문제를 다시 하는 중이면 스티커를 주지 않는다. */
@@ -165,7 +168,7 @@ const tell = (text: string) => { const el = app.querySelector('#state'); if (el)
 /** 오늘 풀 문제. 답을 미리 알려 주지 않으려고 다른 놀이에서 뺀다. */
 const todays = () => new Set(IDS.flatMap(t => dailyRounds(now.questions.filter(q => q.theme === t), today, now.week, THEME_ROUNDS)).map(r => r.question.url ?? ''))
 /** 공공데이터로 채점하는 놀이로 가는 버튼. 오늘 문제를 빼고 세 판이 안 되면 보이지 않는다. */
-const realButton = () => { const soon = todays(); return REAL.filter(u => !soon.has(u)).length < 3 ? '' : card('real', 'shop', '진짜 1위 맞히기', '매장이 가장 많은 곳을 맞혀요') }
+const realButton = () => { const soon = todays(); return REAL.filter(u => !soon.has(u)).length < 3 ? '' : card('real', 'shop', '진짜 1위 맞히기', '매장, 관객이 가장 많은 것을 맞혀요') }
 function wireReal() {
   const go = app.querySelector<HTMLButtonElement>('#real')
   if (go) go.onclick = async () => {
@@ -193,6 +196,27 @@ function wireLand() {
       set = now
       way.enter()
       close = landGame(app, { set: now, skip: todays(), muted: () => muted, sound, home, reward: prizes })
+    } catch { go.disabled = false; go.focus() }
+  }
+}
+/** 천만 영화를 떠올리는 놀이. AI가 말한 편수를 보여 주므로 그 질문이 오늘 문제인 날과 이번 주에 없는 날에는 숨긴다. */
+function millionBox() {
+  const q = now.questions.find(x => x.url === MILLION.slug), all = q && !todays().has(MILLION.slug) ? counts(MILLION.films, q.said ?? q.answers).filter(n => n !== null) : []
+  if (LANG !== 'ko' || !q || all.length < 3) return ''
+  const [low, high] = [Math.min(...all), Math.max(...all)]
+  return `<section class="ten-box"><h2>천만 영화 ${MILLION.films.length}편,<br>몇 편이나 떠올릴 수 있어요?</h2><p>같은 질문에 AI ${all.length}곳은 ${low === high ? `${low}편을` : `${low}편부터 ${high}편까지`} 말했어요.</p><button id="million" class="main">90초 천만 영화</button><p class="from">${weekText(now.week)} 답변, 출처: ${link(pageOf(q), 'GenRank.com 원문')}, ${link(MILLION.url, MILLION.provider)}</p></section>`
+}
+function wireMillion() {
+  const go = app.querySelector<HTMLButtonElement>('#million')
+  if (go) go.onclick = async () => {
+    wake()
+    go.disabled = true
+    try {
+      const { millionGame } = await patiently(import('./million-view'), tell)
+      if (!go.isConnected) return
+      set = now
+      way.enter()
+      close = millionGame(app, { set: now, muted: () => muted, sound, send, home })
     } catch { go.disabled = false; go.focus() }
   }
 }
@@ -251,6 +275,7 @@ function home() {
     </div>
     ${front ? oracleNews(now, store, today) : ''}
     ${told ? gapBox(FILMS) : ''}
+    ${front ? millionBox() : ''}
     ${!told && spot ? spotBox(spot, now.week, LANG) : ''}
     ${any || front ? '' : growing(stuck)}
     ${front ? sampleBox(now.questions, now.week, AI_NAMES, soon) : ''}
@@ -271,6 +296,7 @@ function home() {
   else wire()
   wireReal()
   wireLand()
+  wireMillion()
   if ($('#start')) $('#start').onclick = () => (dare ? duel() : practice(from!.theme!, from!.url))
 }
 /** 오늘의 문제에서 이야기를 고르는 화면. 한국어판의 첫 화면에서 들어온다. */
@@ -814,6 +840,10 @@ async function ready() {
   if (friend && invited.picks && !arena()[1]) { friend = null; trouble = L('도전장이 망가져서 점수를 견줄 수 없어요. 이야기를 골라 새로 시작해요.', 'This challenge is broken, so scores can’t be compared. Pick a country and start fresh.', '挑戦状がこわれていて、点数を比べられません。テーマを選んで、新しく始めましょう。') }
   if (dare && two.status === 'rejected') { console.warn('도전장의 문제를 받지 못했습니다.', two.reason); trouble = L('친구가 푼 문제를 받지 못했어요. 점수는 견줄 수 없지만, 이야기를 골라 새로 시작할 수 있어요.', 'Couldn’t load your friend’s questions. Pick a country and start fresh.', '友だちが解いた問題を読み込めませんでした。テーマを選んで、新しく始めましょう。') }
   if (LANG === 'ko' && new URLSearchParams(location.search).has('together')) party()
-  else home()
+  else {
+    home()
+    // 친구가 보낸 천만 영화 도전장은 바로 그 놀이를 연다. 숨기는 날이면 첫 화면이 나온다.
+    if (new URLSearchParams(location.search).has('million')) app.querySelector<HTMLButtonElement>('#million')?.click()
+  }
 }
 void ready()

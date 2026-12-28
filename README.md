@@ -6,6 +6,7 @@
 
 - 해 보기: https://ai-nunchi-game.hyunolike.dev ([여럿이 바로 하기](https://ai-nunchi-game.hyunolike.dev/?together), [English](https://ai-nunchi-game.hyunolike.dev/en/), [日本語](https://ai-nunchi-game.hyunolike.dev/ja/))
 - 찾은 것: 한국 영화 최고작을 물으면 1962년부터 2002년까지 41년이 비어 있습니다. AI가 말한 15편 중 0편, 영화인 240명이 뽑은 100편 중 59편입니다. ([연도별로 보기](https://ai-nunchi-game.hyunolike.dev/gap/))
+- 또 찾은 것: 천만 관객을 넘은 한국 영화를 물으면 25편 가운데 많게는 25편, 적게는 6편을 말합니다. 1,174만 명이 본 「태극기 휘날리며」를 말한 AI는 6곳 중 1곳입니다. ([표로 보기](https://ai-nunchi-game.hyunolike.dev/million/))
 - 데이터: [GenRank.com](https://www.genrank.com/ko-kr) API로 받은 AI 답변. GenRank.com 개발, 영상 공모전 2027 개발 트랙 예선 통과작 (참가번호 0604)
 
 ## 실행하기
@@ -131,13 +132,17 @@ AI 3곳이 말한 「이상한 변호사 우영우」를 혼자 골라 6점을 �
 
 ## 로봇보다 먼저 진짜 1위 맞히기
 
-"AI는 이렇게 말했는데, 실제로는 어디가 제일 클까?"를 겨루는 놀이입니다. 첫 화면의 **「진짜 1위 맞히기」**를 누르면 AI가 많이 말한 프랜차이즈 여섯 곳이 나옵니다. 그 가운데 **매장이 가장 많은 곳**을 로봇과 동시에 고릅니다.
+"AI는 이렇게 말했는데, 실제로는 어디가 제일 클까?"를 겨루는 놀이입니다. 첫 화면의 **「진짜 1위 맞히기」**를 누르면 AI가 많이 말한 이름 여섯이 나옵니다. 그 가운데 **실제 기록이 가장 큰 것**을 로봇과 동시에 고릅니다. 프랜차이즈는 매장 수, 영화는 관객 수, 산은 국립공원 탐방객 수로 견줍니다. 12월 20일 주에는 15문제입니다.
 
-- 매장 수 1위는 6점, 6위는 1점입니다. 로봇과 겹쳐도 깎이지 않고, 혼자 고르면 2배입니다.
+- 기록 1위는 6점, 6위는 1점입니다. 로봇과 겹쳐도 깎이지 않고, 혼자 고르면 2배입니다.
 - 로봇은 여섯 곳 가운데 자기가 답변에서 가장 먼저 말한 이름을 고릅니다.
-- 고른 뒤에는 여섯 곳의 실제 매장 수와 AI가 말한 수를 나란히 봅니다. 2026년 12월 20일 주에 햄버거를 물었을 때 로봇은 버거킹과 맥도날드로 갔지만, 매장은 맘스터치가 1,455곳으로 가장 많았습니다.
+- 고른 뒤에는 여섯의 실제 기록과 AI가 말한 수를 나란히 봅니다. 2026년 12월 20일 주에 햄버거를 물었을 때 로봇은 버거킹과 맥도날드로 갔지만, 매장은 맘스터치가 1,455곳으로 가장 많았습니다. 단풍 보기 좋은 산을 물었을 때 북한산을 말한 AI는 2곳이지만, 2025년 한 해 탐방객은 753만 명으로 여섯 곳 중 가장 많았습니다.
 
-질문과 로봇의 선택은 GenRank.com의 AI 답변에서, 순위는 공정거래위원회 가맹정보(2024 회계연도)에서 옵니다. 매장 수만 견준 순위이고, 맛이나 품질과는 상관없습니다. 이름과 브랜드는 사람이 하나씩 확인해 이었습니다. ([`src/real.ts`](src/real.ts))
+질문과 로봇의 선택은 GenRank.com의 AI 답변에서, 순위는 공정거래위원회 가맹정보(2024 회계연도), 영화진흥위원회 역대 박스오피스(2026년 12월 28일 기준), 국립공원공단 탐방객 현황(2025년)에서 옵니다. 숫자만 견준 순위이고, 맛이나 작품성, 단풍과는 상관없습니다. 이름과 기록은 하나씩 확인한 연결표로만 잇습니다. ([`src/real.ts`](src/real.ts))
+
+### 90초 천만 영화
+
+천만 관객을 넘은 한국 영화를 떠오르는 대로 적어, 같은 질문에 AI 6곳이 말한 편수를 하나씩 따라잡는 놀이입니다. 첫 화면 아래쪽에 있고 [바로 열 수도 있습니다](https://ai-nunchi-game.hyunolike.dev/?million). 그 질문이 오늘의 문제인 날에는 답이 드러나지 않게 숨깁니다. ([`src/million.ts`](src/million.ts))
 
 ## 한 판 더 하게 되는 이유
 
@@ -171,6 +176,7 @@ AI 3곳이 말한 「이상한 변호사 우영우」를 혼자 골라 6점을 �
 | `/q/<질문>/` 149개 | AI 6곳이 말한 이름과 순서, 최근 변화 | [글로벌하게 가장 인기 있는 K-드라마는?](https://ai-nunchi-game.hyunolike.dev/q/k-dramas-popular-globally-ko/) |
 | `/c/<분야>/` 46개 | 분야별로 자주 나온 이름 | [한국 영화](https://ai-nunchi-game.hyunolike.dev/c/content-film-korean/) |
 | `/gap/` | AI가 꼽은 한국 영화 최고작에서 비어 있는 시절 | [AI의 한국 영화 최고작에는 41년이 비어 있다](https://ai-nunchi-game.hyunolike.dev/gap/) |
+| `/million/` | 천만 한국 영화를 AI마다 몇 편이나 말했는지 | [천만 한국 영화 25편, AI 6곳은 몇 편이나 말했을까](https://ai-nunchi-game.hyunolike.dev/million/) |
 | `/tongues/` | 세 언어로 물었을 때 달라지는 답 | [묻는 말을 바꾸면 명작도 바뀐다](https://ai-nunchi-game.hyunolike.dev/tongues/) |
 | `/weekly/<주>/` | 일주일 사이에 달라진 답 | [12월 20일 주](https://ai-nunchi-game.hyunolike.dev/weekly/2026-12-20/) |
 
@@ -283,6 +289,8 @@ flowchart LR
 
 - AI 답변 데이터: [GenRank.com](https://www.genrank.com/ko-kr). 점수와 분석은 GenRank.com의 순위가 아니라 이 게임이 묶고 센 값입니다.
 - 매장 수: 공정거래위원회 가맹정보의 [브랜드 목록](https://www.data.go.kr/data/15125467/openapi.do)과 [가맹점 및 직영점 정보](https://www.data.go.kr/data/15125490/openapi.do) (공공데이터포털 오픈API). [`scripts/records.mjs`](scripts/records.mjs)로 미리 받아 저장소에 두고, 게임은 이 API를 부르지 않습니다.
+- 관객 수: 영화진흥위원회 영화관입장권통합전산망의 [역대 박스오피스](https://www.kobis.or.kr/kobis/business/stat/offc/findFormerBoxOfficeList.do). 전국 집계가 있는 2003년 이후 개봉작만 씁니다.
+- 탐방객 수: 국립공원공단 [국립공원별 탐방객 현황](https://www.data.go.kr/data/15178892/fileData.do) 2025년 (공공데이터포털 파일데이터)
 - 게임 엔진: [Phaser](https://phaser.io) (MIT)
 - 글꼴: [갈무리](https://github.com/quiple/galmuri), [Pretendard](https://github.com/orioncactus/pretendard) (OFL 1.1)
 - 공유 그림: [resvg-js](https://github.com/yisibl/resvg-js) (MPL 2.0)

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { LATEST } from './data'
-import { found, realQuestion, realQuestions, reveal, standing, story, widest, worth, type Records } from './real'
+import { asOfText, found, realQuestion, realQuestions, reveal, standing, story, widest, worth, type Records } from './real'
 import { aiPicks, question, seeded, type Question, type Round } from './rules'
 
-const source = { ask: '문제', measure: '매장 수', unit: '곳', about: '가맹점과 직영점을 더한 수', provider: '공정거래위원회', url: 'https://example.com' }
+const source = { of: '여섯 곳', when: '{} 회계연도', ask: '문제', measure: '매장 수', unit: '곳', about: '가맹점과 직영점을 더한 수', provider: '공정거래위원회', url: 'https://example.com' }
 /** 이름마다 기록 하나씩. ids로 여러 이름을 같은 대상에 이을 수 있다. */
 const records = (slug: string, values: Record<string, number>, ids: Record<string, string> = {}): Records => ({
   sources: { ftc: source },
@@ -150,5 +150,17 @@ describe.each([0, 0.5, 0.8])('모의 대결: 언급과 기록의 연결 %s', tie
     expect(count).toBeGreaterThan(1000)
     const { 아는사람, ...blind } = sum
     expect(아는사람).toBeGreaterThan(Math.max(...Object.values(blind)))
+  })
+})
+
+describe('출처마다 다른 말', () => {
+  const film = { ask: '', of: '여섯 편', when: '{} 기준', measure: '관객 수', unit: '명', about: '', provider: '', url: '' }
+  it('기준 시점을 회계연도와 날짜에 맞게 적는다', () => {
+    expect(asOfText({ ...film, when: '{} 회계연도' }, '2024')).toBe('2024 회계연도')
+    expect(asOfText(film, '2026-12-08')).toBe('2026년 12월 8일 기준')
+  })
+  it('영화는 여섯 편이라고 센다', () => {
+    const r = realQuestion(ask(said), records('q', values))!, lines = story(r, film, reveal(r, null, 1)).join(' ')
+    expect(lines).not.toContain('여섯 곳')
   })
 })

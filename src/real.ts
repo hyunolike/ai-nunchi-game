@@ -7,8 +7,8 @@ export const REAL_CARDS = 6
 /** 한 화면에 다 들어가는 이름의 길이와, 눈치 싸움이 되는 로봇 수 */
 const NAME = 11, BOTS = 4
 
-/** 무엇을 센 숫자인지. ask는 문제의 말, about은 화면에 붙이는 설명이다. */
-export type Source = { ask: string; measure: string; unit: string; about: string; provider: string; url: string }
+/** 무엇을 센 숫자인지. ask는 문제의 말, of는 여섯을 세는 말, about은 화면에 붙이는 설명, when은 기준 시점을 넣을 자리다. */
+export type Source = { ask: string; of: string; when: string; measure: string; unit: string; about: string; provider: string; url: string }
 /** src/records.json. questions에는 사람이 확인한 이름만 있고, 같은 대상을 다르게 적은 이름은 같은 관리번호로 이어진다. */
 export type Records = {
   sources: Record<string, Source>
@@ -61,6 +61,9 @@ export function reveal(r: Real, me: number | null, boost: number): Reveal {
   return { me, ais, gain: gain(me), aiGains: ais.map(gain) }
 }
 
+/** 「2024 회계연도」, 「2026년 12월 28일 기준」처럼 언제의 숫자인지 */
+export const asOfText = (s: Source, asOf: string) => s.when.replace('{}', asOf.replace(/^(\d+)-0?(\d+)-0?(\d+)$/, '$1년 $2월 $3일'))
+
 /** 크기 순서에서의 자리. 같은 값은 평균 자리로 센다. */
 const spot = (all: number[], v: number) => all.filter(x => x > v).length + (all.filter(x => x === v).length + 1) / 2
 
@@ -86,7 +89,7 @@ export function story(r: Real, s: Source, t: Reveal): string[] {
   if (missed) out.push(`로봇은 아무도 1위 ${tops.map(i => `「${cards[i].name}」`).join(', ')}${josa(cards[tops.at(-1)!].name, '을', '를')} 고르지 않았어요.`)
   if (gap) {
     const { name, ais } = cards[gap.card]
-    out.push(`AI ${ais.length}곳이 ${ais.length === r.question.answers.length ? '모두 ' : ''}말한 「${name}」, ${s.measure}는 여섯 곳 중 ${r.facts[gap.card].place}위예요.`)
+    out.push(`AI ${ais.length}곳이 ${ais.length === r.question.answers.length ? '모두 ' : ''}말한 「${name}」, ${s.measure}는 ${s.of} 중 ${r.facts[gap.card].place}위예요.`)
   } else if (!out.length) out.push(`AI가 많이 말한 순서와 ${s.measure} 순서가 대체로 같았어요.`)
   return out
 }

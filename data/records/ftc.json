@@ -1,9 +1,11 @@
 {
  "source": {
   "ask": "이 여섯 곳 중 매장이 가장 많은 곳은?",
+  "of": "여섯 곳",
   "measure": "매장 수",
   "unit": "곳",
   "about": "가맹점과 직영점을 더한 수",
+  "when": "{} 회계연도",
   "provider": "공정거래위원회 가맹정보",
   "url": "https://www.data.go.kr/data/15125490/openapi.do"
  },

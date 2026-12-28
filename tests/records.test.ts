@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 // @ts-expect-error 타입이 없는 스크립트
-import { buildRecords, storeCount, unknownNames } from '../scripts/records.mjs'
+import { boxOffice, buildRecords, parkVisitors, storeCount, unknownNames } from '../scripts/records.mjs'
 
 const row = (areaNm: string, all: number | null, acntgYr = '2024') => ({ areaNm, acntgYr, allFrcsDmsCnt: all, frcsCnt: all, dmsCnt: 0 })
 
@@ -42,5 +42,21 @@ describe('새로 나온 이름', () => {
     const names = { 가: 'a', 다: null }, questions = [{ slug: 'q', said: [['가', '나'], null, ['나', '다']] }, { slug: 'other', said: [['라']] }]
     expect(unknownNames({ q: { source: 'ftc', checked: '2026-12-27', names } }, questions)).toEqual({ q: ['나'] })
     expect(unknownNames({ q: { source: 'ftc', checked: null, names } }, questions)).toEqual({})
+  })
+})
+
+describe('영화 관객 수와 국립공원 탐방객 수', () => {
+  const tr = (title: string, date: string, people: string) => `<tr id="tr_1"><td>1</td><td><a>${title}</a></td><td>${date}</td><td>1,000</td><td>${people}</td><td>9</td></tr>`
+  it('역대 박스오피스 표에서 제목, 개봉 연도, 관객 수를 읽고 겹친 줄은 한 번만 쓴다', () => {
+    const html = `<table>${tr('명량', '2014-07-30', '17,613,682')}${tr('명량', '2014-07-30', '17,613,682')}${tr('장화, 홍련', '2003-06-13', '3,146,217')}</table>`
+    expect(boxOffice(html)).toEqual({ '명량(2014)': { name: '명량', year: 2014, value: 17613682 }, '장화, 홍련(2003)': { name: '장화, 홍련', year: 2003, value: 3146217 } })
+  })
+  it('전국 집계가 아닌 2003년 전 개봉작은 빼고, 읽을 것이 없으면 멈춘다', () => {
+    expect(boxOffice(`<table>${tr('엽기적인 그녀', '2001-07-27', '1,735,692')}${tr('명량', '2014-07-30', '17,613,682')}</table>`)).not.toHaveProperty('엽기적인 그녀(2001)')
+    expect(() => boxOffice('<table></table>')).toThrow('박스오피스')
+  })
+  it('국립공원 표에서 한 해의 값만 꺼낸다', () => {
+    expect(parkVisitors('\ufeff기준연도,국립공원명,탐방객수\r\n2024,북한산,7\r\n2025,북한산,7533114\r\n2025,설악산,1870405\r\n', '2025')).toEqual({ 북한산: { name: '북한산', value: 7533114, asOf: '2025' }, 설악산: { name: '설악산', value: 1870405, asOf: '2025' } })
+    expect(() => parkVisitors('기준연도,국립공원명,탐방객수\n2024,북한산,7', '2025')).toThrow('2025')
   })
 })

@@ -2,6 +2,7 @@
 export const flat = text => text.toLowerCase().replace(/\s/g, '')
 // 같은 브랜드를 부르는 여러 이름. 앞의 이름으로 묶어 한 장의 딱지로 만든다.
 const SAME = [
+  ['광해, 왕이 된 남자', '광해'],
   ['테무', 'Temu'], ['싱가포르항공', 'Singapore Airlines'], ['카타르항공', 'Qatar Airways'], ['전일본공수', 'ANA All Nippon Airways', 'ANA', 'ANA항공'], ['스칸디나비아항공', 'Scandinavian Airlines'], ['에티하드항공', 'Etihad', 'Etihad Airways'], ['홍콩익스프레스', 'HK Express'],
   ['블록 블라스트', 'Block Blast!', 'Block Blast'], ['원신', 'Genshin Impact'], ['붕괴: 스타레일', 'Honkai: Star Rail'], ['명조: 워더링 웨이브', 'Wuthering Waves', '명조'], ['검은사막 모바일', 'Black Desert Mobile'], ['캔디 크러쉬 사가', 'Candy Crush Saga', '캔디크러쉬사가'], ['뱀파이어 서바이버즈', 'Vampire Survivors', '뱀파이어 서바이버'], ['서브웨이 서퍼', 'Subway Surfers', '서브웨이 서퍼스'], ['모노폴리 고', 'Monopoly Go', 'Monopoly GO!'], ['라스트 워', 'Last War: Survival Game', '라스트 워: 서바이벌'], ['알비온 온라인', 'Albion Online'],
   ['포스타입', 'Postype'], ['시티매퍼', 'Citymapper'], ['하바', 'HABA'], ['드리미', 'Dreame'], ['라바짜', 'Lavazza'], ['브레빌', 'Breville'], ['쿠쿠', 'Cuckoo Electronics', '쿠쿠전자'], ['로리의 스토리 큐브', "Rory's Story Cubes", '로리의 스토리큐브'], ['러시아워', 'ThinkFun Rush Hour', 'Rush Hour', '러시 아워'],

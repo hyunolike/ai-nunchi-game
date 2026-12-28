@@ -5,6 +5,7 @@ import { focus, pairs, profiles, splits } from '../src/insight.ts'
 import { GUIDE, GUIDES } from '../src/guide.ts'
 import { abroad, others } from '../src/lang.ts'
 import { pickSpot, spotBox, gapBox } from '../src/spot.ts'
+import { counts, find, rare, saidBy } from '../src/million.ts'
 import { question } from '../src/rules.ts'
 import { askedBox, sampleBox } from '../src/sample.ts'
 import { josa } from '../src/words.ts'
@@ -245,9 +246,28 @@ const films = JSON.parse(readFileSync('data/films.json', 'utf8'))
     body: `${strip}
 <div><section><h2>전문가의 100편에서는 ${inCanon}편이 그 시절 영화</h2><p>영화인들은 절반이 넘는 ${inCanon}편을 그 ${gap.years}년에서 골랐어요. 100선의 6위 「바보들의 행진」(1975), 공동 8위 「8월의 크리스마스」(1998), 10위 「돼지가 우물에 빠진 날」(1996)이 모두 여기에 있어요. 「서편제」와 「쉬리」, 「공동경비구역 JSA」도 마찬가지예요.</p><p>Claude와 GPT-6, 구글은 답변에서 이 100선을 직접 근거로 들었어요. 그런데도 빈칸에 있는 작품은 하나도 말하지 않았어요.</p></section>
 <section><h2>AI가 말한 ${said.length}편</h2><table><thead><tr><th scope="col">연도</th><th scope="col">작품</th><th scope="col">말한 AI</th></tr></thead><tbody>${said.map(([n, y, k], i) => `${y > gap.to && said[i - 1]?.[1] < gap.from ? `<tr class="hole"><td colspan="3">${gap.from}~${gap.to}년: 없음</td></tr>` : ''}<tr><td>${y}</td><td>${brand(week, slug, n)}</td><td>${k}곳</td></tr>`).join('')}</tbody></table></section></div>
-<p>다른 발견: <a href="/tongues/">묻는 말을 바꾸면 명작도 바뀐다</a></p>
+<p>다른 발견: <a href="/million/">천만 한국 영화 25편, AI 6곳은 몇 편이나 말했을까</a>, <a href="/tongues/">묻는 말을 바꾸면 명작도 바뀐다</a></p>
 <p><a class="play" href="/?together">친구와 AI의 답 맞히기</a></p>`,
     source: `<section class="source"><h2>출처와 세는 법</h2><ul><li><b>측정 주:</b> ${day(week)}에 시작한 주</li><li><b>물은 것:</b> 「역대 최고의 한국 영화는?」을 AI ${models}곳에 한 번씩 물은 답입니다. ${ext(`${GENRANK}/q/${slug}`, 'GenRank.com 원문')}</li><li><b>견준 것:</b> 한국영상자료원 ${ext(KMDB, '한국영화 100선(2024)')}. 1934~2022년에 나온 영화가 대상이고, 연도는 그 목록의 제작 연도입니다.</li><li><b>세는 법:</b> 같은 작품은 한 번만 세고, 이웃한 두 작품 사이에서 가장 오래 비어 있는 기간을 찾습니다. 세는 코드는 ${ext('https://github.com/hyunolike/ai-nunchi-game/blob/main/scripts/films.mjs', 'scripts/films.mjs')}에 있습니다.</li><li><b>그대로 견줄 수 없는 점:</b> AI는 한 곳이 2~10편만 말했고 100선은 100편입니다. AI가 그 시절 영화를 모른다는 뜻이 아닙니다.</li><li><b>한 주의 답입니다:</b> 11월 29일 주에는 Claude와 Gemini의 답변에 「8월의 크리스마스」와 「박하사탕」이 나왔습니다. 다시 물으면 달라질 수 있습니다.</li></ul><p>출처: ${ext(GENRANK, 'GenRank.com')}, ${ext(KMDB, '한국영상자료원 KMDb')}</p></section>`,
+  })
+}
+
+// ── 천만 한국 영화 25편과 AI의 답. 측정 주를 고정한다. 영화 목록은 scripts/records.mjs가 받은 기록이다. ──
+{
+  const week = '2026-12-20', { slug, films: all, asOf, provider, url } = JSON.parse(readFileSync('src/million.json', 'utf8')), { questions, models } = JSON.parse(readFileSync(`data/weeks/${week}.json`, 'utf8'))
+  const q = questions[slug], said = models.map(m => q.answers[m.id]?.map(x => x.n) ?? null), n = counts(all, said), by = saidBy(all, said), of = n.filter(x => x !== null).length
+  const order = models.map((m, k) => ({ name: m.name, k })).filter(m => n[m.k] !== null).sort((a, b) => n[b.k] - n[a.k]), top = order[0], low = order.at(-1), miss = all[rare(all, said, all.map((_, i) => i))], missed = by[all.indexOf(miss)].length
+  const man = v => `${Math.floor(v / 10000).toLocaleString('ko-KR')}만`, nameOf = i => { const said = Object.values(q.answers).flatMap(l => l ?? []).find(x => find(all, x.n) === i); return said ? brand(week, slug, said.n).replace(esc(said.n), esc(all[i].name)) : esc(all[i].name) }
+  page({
+    path: '/million/', title: `천만 한국 영화 ${all.length}편, AI ${of}곳은 몇 편이나 말했을까`, h1: `천만 한국 영화 ${all.length}편, AI ${of}곳은 몇 편이나 말했을까`,
+    desc: `「${q.text}」를 AI ${of}곳에 물어 영화진흥위원회 기록과 견줬습니다. ${top.name}는 ${n[top.k]}편, ${low.name}은 ${n[low.k]}편을 말했습니다. ${day(week)} 주 측정, 출처 GenRank.com.`,
+    lead: `같은 질문인데 많이 말한 AI는 ${n[top.k]}편, 적게 말한 AI는 ${n[low.k]}편이었어요. ${man(miss.value)} 명이 본 「${esc(miss.name)}」${josa(miss.name, '을', '를')} 말한 AI는 ${of}곳 중 ${missed}곳뿐이에요.`,
+    card: { id: 'million', small: `${short(week)} 주 · AI ${of}곳의 답`, text: `천만 한국 영화 ${all.length}편, AI는 몇 편이나 말했을까`, note: `많게는 ${n[top.k]}편, 적게는 ${n[low.k]}편` },
+    body: `<div><section><h2>AI마다 말한 편수</h2><ul class="bars">${order.map(m => `<li><span>${esc(m.name)}</span><i style="--w:${n[m.k] / all.length}"></i><b>${n[m.k]}편</b></li>`).join('')}</ul></section>
+<p><a class="play" href="/?million">나는 몇 편? 90초 도전</a></p>
+<section><h2>천만 한국 영화 ${all.length}편</h2><table><thead><tr><th scope="col">영화</th><th scope="col">관객</th><th scope="col">말한 AI</th></tr></thead><tbody>${all.map((f, i) => `<tr><td>${nameOf(i)} (${f.year})</td><td>${man(f.value)}</td><td>${by[i].length}곳</td></tr>`).join('')}</tbody></table></section></div>
+<p>다른 발견: <a href="/gap/">AI의 한국 영화 최고작에는 41년이 비어 있다</a></p>`,
+    source: `<section class="source"><h2>출처와 세는 법</h2><ul><li><b>측정 주:</b> ${day(week)}에 시작한 주</li><li><b>물은 것:</b> 「${esc(q.text)}」를 AI ${of}곳에 한 번씩 물은 답입니다. ${ext(`${GENRANK}/q/${slug}`, 'GenRank.com 원문')}</li><li><b>견준 것:</b> ${ext(url, provider)}에서 누적 관객이 천만 명을 넘은 한국 영화. ${day(asOf)}에 확인했습니다.</li><li><b>세는 법:</b> 「광해」와 「광해, 왕이 된 남자」처럼 같은 영화의 다른 이름은 한 편으로 셉니다. 함께 나온 외국 영화와 천만을 넘지 않은 영화는 세지 않았습니다. 세는 코드는 ${ext('https://github.com/hyunolike/ai-nunchi-game/blob/main/src/million.ts', 'src/million.ts')}에 있습니다.</li><li><b>조심할 점:</b> 질문은 전부 말해 달라는 뜻이 아닙니다. 검색 AI는 짧게 답하는 편이라 편수가 적다고 그 영화를 모른다는 뜻은 아닙니다. 한 번씩 물은 답이라 다시 물으면 달라질 수 있습니다.</li></ul><p>출처: ${ext(GENRANK, 'GenRank.com')}, ${ext(url, provider)}</p></section>`,
   })
 }
 
@@ -287,7 +307,7 @@ const home = readFileSync('dist/index.html', 'utf8'), slot = '<main id="app"></m
 if (!home.includes(slot)) throw new Error('dist/index.html에 게임 자리가 없습니다.')
 // 쓰는 언어의 문제 묶음을 미리 받게 해서, 언어를 나누어도 첫 화면이 늦어지지 않게 한다.
 const MARKS = { ko: 'apps:', en: 'korea:', ja: 'anime:' }, packs = readdirSync('dist/assets').filter(f => /^data.*\.js$/.test(f))
-const packOf = lang => { const f = packs.filter(f => readFileSync(`dist/assets/${f}`, 'utf8').slice(0, 600).includes(MARKS[lang])); if (f.length !== 1) throw new Error(`${lang} 문제 묶음을 찾지 못했습니다: ${packs}`); return `<link rel="modulepreload" crossorigin href="/assets/${f[0]}">\n</head>` }
+const packOf = lang => { const f = packs.filter(f => readFileSync(`dist/assets/${f}`, 'utf8').slice(0, 2000).includes(MARKS[lang])); if (f.length !== 1) throw new Error(`${lang} 문제 묶음을 찾지 못했습니다: ${packs}`); return `<link rel="modulepreload" crossorigin href="/assets/${f[0]}">\n</head>` }
 const JP_FONT = html => html.replaceAll('pretendardvariable-dynamic-subset.min.css', 'pretendardvariable-jp-dynamic-subset.min.css')
 /** 한국어가 아닌 언어판의 첫 HTML. 게임이 켜지기 전에도 그 언어로 읽을 수 있게 한다. */
 const WORLDS = {
