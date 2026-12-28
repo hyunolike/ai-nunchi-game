@@ -75,7 +75,7 @@ test('분야를 고르면 어떻게 물을지 알려 주고, 스크립트가 없
   // 견준 기록이 모자라면 모른다고 적고, 넉넉하면 달라진 비율을 보여 준다.
   const unknown = (await page.locator('.answer').innerText()).includes('아직 몰라요')
   await expect(page.locator('.answer .bars li')).toHaveCount(unknown ? 1 : 2)
-  const bare = await (await browser.newContext({ javaScriptEnabled: false, baseURL: 'http://localhost:5182' })).newPage()
+  const bare = await (await browser.newContext({ javaScriptEnabled: false, baseURL: process.env.E2E_BASE })).newPage()
   await bare.goto('/guide/')
   await expect(bare.locator('.pick')).toBeHidden()
   await expect(bare.locator('.fold details')).toHaveCount(46)

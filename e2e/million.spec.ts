@@ -83,7 +83,7 @@ test('천만 질문이 오늘의 문제인 날과 다른 언어판에는 나오�
   await expect(page.locator('#million')).toHaveCount(0)
 })
 test('발견 글은 스크립트 없이도 편수와 표, 두 원문을 보여 준다', async ({ browser }) => {
-  const page = await (await browser.newContext({ viewport: { width: 320, height: 568 }, javaScriptEnabled: false, baseURL: 'http://localhost:5182' })).newPage()
+  const page = await (await browser.newContext({ viewport: { width: 320, height: 568 }, javaScriptEnabled: false, baseURL: process.env.E2E_BASE })).newPage()
   await page.goto('/million/')
   await expect(page.locator('.bars li b')).toHaveText(['25편', '24편', '22편', '10편', '7편', '6편'])
   await expect(page.locator('tbody tr')).toHaveCount(data.films.length)

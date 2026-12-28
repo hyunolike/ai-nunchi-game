@@ -52,7 +52,7 @@ test('터치가 끊기면 고른 것으로 치지 않고, 다시 올리면 같�
   await expect(page.locator('.flipped li').filter({ hasText: name! }).locator('.who')).toHaveText(['● 하늘'], { timeout: 8000 })
 })
 test('컴퓨터에서는 스페이스 바를 누르고 있다가 떼며, 세는 중에 떼면 다시 기다린다', async ({ browser }) => {
-  const page = await (await browser.newContext({ viewport: { width: 1200, height: 800 }, hasTouch: false, isMobile: false, baseURL: 'http://localhost:5182', reducedMotion: 'reduce' })).newPage()
+  const page = await (await browser.newContext({ viewport: { width: 1200, height: 800 }, hasTouch: false, isMobile: false, baseURL: process.env.E2E_BASE, reducedMotion: 'reduce' })).newPage()
   await page.goto('/?together')
   await expect(page.locator('[data-n="1"]')).toHaveAttribute('aria-pressed', 'true')
   await page.locator('#go').press('Enter')

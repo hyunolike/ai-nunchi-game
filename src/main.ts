@@ -169,7 +169,7 @@ const tell = (text: string) => { const el = app.querySelector('#state'); if (el)
 /** 오늘 풀 문제. 답을 미리 알려 주지 않으려고 다른 놀이에서 뺀다. */
 const todays = () => new Set(IDS.flatMap(t => dailyRounds(now.questions.filter(q => q.theme === t), today, now.week, THEME_ROUNDS)).map(r => r.question.url ?? ''))
 /** 공공데이터로 채점하는 놀이로 가는 버튼. 오늘 문제를 빼고 세 판이 안 되면 보이지 않는다. */
-const realButton = () => { const soon = todays(); return REAL.filter(u => !soon.has(u)).length < 3 ? '' : card('real', 'shop', '진짜 1위 맞히기', '매장, 관객이 가장 많은 것을 맞혀요') }
+const realButton = () => { const soon = todays(); return REAL.filter(u => !soon.has(u)).length < 3 ? '' : card('real', 'shop', '진짜 1위 맞히기', '하나씩 지워 1위만 남겨요') }
 function wireReal() {
   const go = app.querySelector<HTMLButtonElement>('#real')
   if (go) go.onclick = async () => {

@@ -48,7 +48,7 @@ test('robots.txt와 sitemap이 이어지고, 배포 파일에 키나 원문 저�
   }
 })
 for (const [w, h] of [[360, 640], [390, 844], [1280, 900]]) test(`분석 페이지가 ${w}×${h}에서 넘치지 않고 스크립트가 꺼져도 읽힌다`, async ({ browser }) => {
-  const page = await (await browser.newContext({ viewport: { width: w, height: h }, javaScriptEnabled: false, baseURL: 'http://localhost:5182' })).newPage()
+  const page = await (await browser.newContext({ viewport: { width: w, height: h }, javaScriptEnabled: false, baseURL: process.env.E2E_BASE })).newPage()
   for (const u of ['/', '/weekly/', '/questions/', '/about-data/', '/video/', urls.find(x => x.startsWith('/q/'))!, urls.find(x => x.startsWith('/c/'))!]) {
     await page.goto(u)
     await expect(page.locator('h1')).toBeVisible()
@@ -101,7 +101,7 @@ test('묻는 말에 따라 달라지는 답을 먼저 맞히고 확인하며, �
   // 표마다 세 언어의 원문으로 간다.
   await expect(page.locator('.told a[href*="genrank.com"]')).toHaveCount(21)
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
-  const plain = await (await browser.newContext({ javaScriptEnabled: false, baseURL: 'http://localhost:5182' })).newPage()
+  const plain = await (await browser.newContext({ javaScriptEnabled: false, baseURL: process.env.E2E_BASE })).newPage()
   await plain.goto('/tongues/')
   await expect(plain.locator('.told')).toBeVisible()
   await expect(plain.locator('.guess')).toBeHidden()
@@ -109,7 +109,7 @@ test('묻는 말에 따라 달라지는 답을 먼저 맞히고 확인하며, �
 
 test('시작하기 전에도 한 판의 결과와 다음에 할 일을 보고, 스크립트가 없어도 같다', async ({ browser }) => {
   for (const javaScriptEnabled of [true, false]) {
-    const page = await (await browser.newContext({ viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true, locale: 'ko-KR', baseURL: 'http://localhost:5182', javaScriptEnabled })).newPage()
+    const page = await (await browser.newContext({ viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true, locale: 'ko-KR', baseURL: process.env.E2E_BASE, javaScriptEnabled })).newPage()
     await page.goto('/')
     const box = page.locator('.sample')
     await expect(box.locator('.gift h2')).toHaveText('오늘은 이거!')
@@ -124,7 +124,7 @@ test('시작하기 전에도 한 판의 결과와 다음에 할 일을 보고, �
 
 test('한국 영화의 빈칸과 100선의 편수를 가리지 않고 보여 주며, 스크립트가 꺼져도 같다', async ({ browser }) => {
   for (const javaScriptEnabled of [true, false]) {
-    const page = await (await browser.newContext({ viewport: { width: 360, height: 640 }, isMobile: true, javaScriptEnabled, baseURL: 'http://localhost:5182' })).newPage()
+    const page = await (await browser.newContext({ viewport: { width: 360, height: 640 }, isMobile: true, javaScriptEnabled, baseURL: process.env.E2E_BASE })).newPage()
     await page.goto('/gap/')
     await expect(page.locator('.lead')).toContainText('15편 중 0편')
     await expect(page.locator('.lead')).toContainText('100편 중에서는 59편')

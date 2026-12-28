@@ -57,6 +57,14 @@ uv run --with pillow python film/screens.py   # docs/images/screens*.jpg, togeth
 
 자막과 장면 시각은 `film/edit.js` 한 곳에 있습니다. 음악과 효과음은 외부 음원 없이 `film/music.py`가 만듭니다.
 
+## 지난주와 견주기
+
+자동 갱신 서버에는 지난주 답변의 원문이 없을 수 있습니다. 그러면 `data/changes/<주>.json`의 `moves`와 `firsts`가 비고, 주간 분석과 첫 화면의 이번 주 발견이 나오지 않습니다. 지난주 원문(`cache/api`)이 있는 컴퓨터에서 다시 견줍니다.
+
+```bash
+node --env-file=.env scripts/recompare.mjs && pnpm data
+```
+
 ## 도전장 주소
 
 예: `http://localhost:5180/?d=2026-12-24&s=12&w=2026-12-20&t=food`. 게임이 만든 주소에는 고른 딱지(`p=32-1-604`)가 더 붙습니다. 테마(`t`)가 없는 예전 주소는 그때의 다섯 문제(`data/games`)로 열립니다.
