@@ -1,6 +1,6 @@
 import { AI_NAMES, pageOf, type GameSet } from './data'
 import { nextStep } from './prize'
-import { asOfText, begin, found, next, REAL_CARDS, REAL_ROUNDS, realQuestions, standing, stop, story, strike, type Real, type Records, type Turn } from './real'
+import { asOfText, begin, found, next, poolOf, REAL_CARDS, REAL_ROUNDS, realQuestions, standing, stop, story, strike, type Real, type Records, type Turn } from './real'
 import { esc, face, link, weekText } from './recap'
 import { sfx } from './sfx'
 import { josa } from './words'
@@ -8,12 +8,23 @@ import { josa } from './words'
 const art = `${import.meta.env.BASE_URL}art/`
 type Options = { set: GameSet; records: Records; skip: Set<string>; muted: () => boolean; sound: () => string; home: () => void; reward: (won: string[]) => string; star: { box: () => string; wire: () => void } }
 
+/** 이 페이지를 연 뒤에 한 문제. 처음으로 나갔다 와도 새 문제부터 낸다. */
+const seen = new Set<string>()
+
 /** 진짜 1위 맞히기. 1위가 아닌 이름을 하나씩 지워 1위만 남긴다. 문제와 로봇의 선택은 AI의 답에서, 순위는 공공데이터에서 온다. 하루 기록은 건드리지 않고 스티커만 준다. */
 export function realGame(app: HTMLElement, o: Options) {
   const $ = <T extends HTMLElement>(s: string) => app.querySelector<T>(s)!
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
-  const deal = (skip: Set<string>) => realQuestions(o.set.questions, o.records, `${Date.now()}`, skip)
-  let list = deal(o.skip), turns: Turn[] = []
+  const pool = poolOf(o.set.week, o.set.questions, o.records)
+  /** 한 문제를 뺀다. 남은 문제가 모자라면 방금 한 셋만 빼고, 그래도 모자라면 처음부터 다시 섞는다. */
+  const deal = (last: Real[] = []) => {
+    const from = (skip: Iterable<string>) => realQuestions(pool, o.records, `${Date.now()}`, new Set([...o.skip, ...skip])), urls = (rs: Real[]) => rs.map(r => r.question.url ?? '')
+    let got = from(seen)
+    if (!got.length) { seen.clear(); got = from(urls(last)); if (!got.length) got = from([]) }
+    urls(got).forEach(u => seen.add(u))
+    return got
+  }
+  let list = deal(), turns: Turn[] = []
   if (!list.length) { o.home(); return o.home }
   // 화면이 바뀔 때마다 제목으로 초점을 옮겨, 화면을 읽어 주는 기기에서도 바뀐 것을 안다.
   const draw = (html: string) => { app.innerHTML = html; scrollTo({ top: 0, behavior: 'instant' }); $('h1').focus({ preventScroll: true }); $('#quit').onclick = o.home }
@@ -107,10 +118,10 @@ export function realGame(app: HTMLElement, o: Options) {
   }
 
   function finish() {
-    const sum = standing(turns), pick = found(list.map((real, i) => ({ real, turn: turns[i] }))), s = o.records.sources[pick.real.source], go = nextStep(pick.real.question.theme ?? null, pick.name)
+    const sum = standing(turns), pick = found(list.map((real, i) => ({ real, turn: turns[i] }))), s = o.records.sources[pick.real.source], go = nextStep(s.theme, pick.name)
     const table = [{ k: -1, n: sum.me }, ...sum.ais.map((n, k) => ({ k, n }))].sort((a, b) => b.n - a.n || a.k - b.k)
     draw(`<section class="party real end"><div class="sheet"><p class="versus">로봇 여섯과 겨뤄 ${sum.place}등</p><h1 tabindex="-1">${sum.me}점</h1>
-      <section class="gift"><h2>오늘은 ${pick.real.question.theme === 'drama' ? '이 영화' : '여기'} 어때요?</h2><b>${esc(pick.name)}</b><p>${s.measure} ${s.of} 중 1위${pick.alone ? ', 로봇은 아무도 고르지 않았어요' : ''}</p><div>${link(go.url, go.label)}</div></section>
+      <section class="gift"><h2>오늘은 ${s.theme === 'drama' ? '이 영화' : '여기'} 어때요?</h2><b>${esc(pick.name)}</b><p>${s.measure} ${s.of} 중 1위${pick.alone ? ', 로봇은 아무도 고르지 않았어요' : ''}</p><div>${link(go.url, go.label)}</div></section>
       ${o.reward(['shop', ...(turns.some(t => t.end === 'clear') ? ['crown'] : [])])}
       <button id="more" class="main">한 번 더</button><button id="quit" class="line">처음으로</button>
       <details class="rest"><summary>더 보기</summary><ol class="gains">${table.map(({ k, n }) => `<li${k < 0 ? ' class="mine"' : ''}>${face(k)}<span>${k < 0 ? '나' : esc(AI_NAMES[k])}</span><em>${n}점</em></li>`).join('')}</ol></details>
@@ -118,9 +129,7 @@ export function realGame(app: HTMLElement, o: Options) {
     o.star.wire()
     if (sum.place === 1) sfx('win', o.muted())
     $('#more').onclick = () => {
-      // 방금 한 문제를 뺀다. 남은 문제가 모자라면 다시 섞는다.
-      const fresh = deal(new Set([...o.skip, ...list.map(r => r.question.url ?? '')]))
-      list = fresh.length ? fresh : deal(o.skip)
+      list = deal(list)
       turns = []
       ask()
     }

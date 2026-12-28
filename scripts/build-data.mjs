@@ -1,9 +1,9 @@
 // 가장 최근에 완성된 테마 문제(data/themes)를 게임이 쓰는 src/data.json과 src/records.json으로 옮긴다. API를 부르지 않는다.
 // --check 는 파일을 바꾸지 않고 둘이 같은지만 본다.
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
-import { realQuestion } from '../src/real.ts'
+import { poolOf, realQuestion } from '../src/real.ts'
 import { question } from '../src/rules.ts'
-import { spots } from './facts.mjs'
+import { rowsOf, spots } from './facts.mjs'
 import { buildMillion, buildRecords, unknownNames } from './records.mjs'
 
 const list = dir => readdirSync(dir).filter(f => /^\d.*json$/.test(f)).map(f => f.slice(0, 10)).sort()
@@ -13,8 +13,14 @@ const game = JSON.parse(readFileSync(`data/themes/${weeks.at(-1)}.json`, 'utf8')
 // 「진짜 1등 찾기」의 채점 기록. 사람이 확인한 연결만 싣고, 이번 주에 낼 수 있는 문제의 주소를 data.json에 함께 적는다.
 const match = JSON.parse(readFileSync('data/records/match.json', 'utf8'))
 const record = name => JSON.parse(readFileSync(`data/records/${name}.json`, 'utf8')), kobis = record('kobis')
-const records = buildRecords(match, { ftc: record('ftc'), kobis, knps: record('knps') })
-const real = game.questions.filter(q => realQuestion({ ...question(q.text, q.answers, q.duds, q.slug), said: q.said }, records)).map(q => q.slug)
+const records = buildRecords(match, { kobis, ...Object.fromEntries(['ftc', 'world', 'knps', 'air', 'foreign', 'nation'].map(name => [name, record(name)])) })
+// 꽝을 만들 수 없어 오늘의 문제에서 빠진 질문도 이 모드에는 낼 수 있다. 새 주가 열리기 전에는 지난주로 놀므로 두 주를 싣는다.
+records.more = Object.fromEntries(weeks.slice(-2).map(week => {
+  const own = new Set(JSON.parse(readFileSync(`data/themes/${week}.json`, 'utf8')).questions.map(q => q.slug))
+  return [week, rowsOf(week).filter(r => !own.has(r.slug) && realQuestion({ text: r.text, url: r.slug, said: r.said, cards: [], answers: [] }, records))
+    .map(({ slug, text, said }) => ({ slug, text, said: said.map(l => l?.filter(n => n in records.questions[slug].names) ?? null) }))]
+}))
+const real = poolOf(game.week, game.questions.map(q => ({ ...question(q.text, q.answers, q.duds, q.slug), said: q.said })), records).filter(q => realQuestion(q, records)).map(q => q.url)
 const outs = { 'src/million.json': JSON.stringify(buildMillion(kobis, record('also'), 'film-korean-best-general')) + '\n', 'src/records.json': JSON.stringify(records) + '\n', 'src/data.json': JSON.stringify({ weeks, old, real, themes: JSON.parse(readFileSync('data/pool.json', 'utf8')).themes, spots: spots(weeks.at(-1)), ...game }) + '\n' }
 if (process.argv.includes('--check')) {
   for (const [file, text] of Object.entries(outs)) if (!existsSync(file) || readFileSync(file, 'utf8') !== text) { console.error(`${file}이 최신 문제와 다릅니다. pnpm data를 실행하세요.`); process.exit(1) }

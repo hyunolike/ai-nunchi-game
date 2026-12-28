@@ -1,15 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import { LATEST } from './data'
-import { asOfText, begin, found, next, realQuestion, realQuestions, standing, stop, story, strike, widest, worth, type Real, type Records, type Turn } from './real'
+import { asOfText, begin, found, next, poolOf, realQuestion, realQuestions, standing, stop, story, strike, widest, worth, type Real, type Records, type Turn } from './real'
 import book from './records.json'
 import { question, seeded, shuffle, type Question } from './rules'
 
-const source = { of: '여섯 곳', when: '{} 회계연도', ask: '문제', measure: '매장 수', unit: '곳', about: '가맹점과 직영점을 더한 수', provider: '공정거래위원회', url: 'https://example.com' }
+const source = { theme: 'food', of: '여섯 곳', when: '{} 회계연도', ask: '문제', measure: '매장 수', unit: '곳', about: '가맹점과 직영점을 더한 수', provider: '공정거래위원회', url: 'https://example.com' }
 /** 이름마다 기록 하나씩. ids로 여러 이름을 같은 대상에 이을 수 있다. */
 const records = (slug: string, values: Record<string, number>, ids: Record<string, string> = {}): Records => ({
   sources: { ftc: source },
   values: { ftc: Object.fromEntries(Object.entries(values).map(([n, value]) => [ids[n] ?? n, { value, asOf: '2025' }])) },
   questions: { [slug]: { source: 'ftc', names: Object.fromEntries([...Object.keys(values), ...Object.keys(ids)].map(n => [n, ids[n] ?? n])) } },
+  more: {},
 })
 const ask = (said: (string[] | null)[], url = 'q'): Question => ({ ...question('질문', said.map(l => l ?? []), ['꽝'], url), said })
 const names = (r: ReturnType<typeof realQuestion>) => r!.question.cards.map(c => c.name).sort()
@@ -152,11 +153,32 @@ describe('세 문제 뽑기', () => {
     expect(urls('1', ['a']).sort()).toEqual(['b', 'c', 'd'])
     expect(urls('1', ['a', 'b'])).toEqual([])
   })
+  it('1위가 서로 다른 셋을 먼저 뽑는다', () => {
+    // a와 b는 1위가 같고 c와 d는 다르다.
+    const mix = { ...book, sources: { ...book.sources, x: source, y: source }, values: { ...book.values, x: records('x', { ...values, 마: 61 }).values.ftc, y: records('y', { ...values, 마: 62 }).values.ftc }, questions: { ...book.questions, c: { ...book.questions.c, source: 'x' }, d: { ...book.questions.d, source: 'y' } } }
+    for (let s = 0; s < 40; s++) {
+      const got = realQuestions(pool, mix, `${s}`, new Set()).map(r => r.question.url)
+      expect(got.filter(u => u === 'a' || u === 'b')).toHaveLength(1)
+    }
+  })
+  it('한 게임에는 출처가 서로 다른 문제를 먼저 뽑는다', () => {
+    const two: Records = { ...book, sources: { ...book.sources, x: { ...source, provider: '둘' }, y: { ...source, provider: '셋' } }, values: { ...book.values, x: book.values.ftc, y: book.values.ftc }, questions: { ...book.questions, c: { ...book.questions.c, source: 'x' }, d: { ...book.questions.d, source: 'y' } } }
+    // 1위까지 모두 달라야 하는 첫 순서에서는 하나만 뽑히므로, 값도 출처마다 다르게 둔다.
+    two.values.x = records('x', { ...values, 마: 61 }).values.ftc
+    two.values.y = records('y', { ...values, 마: 62 }).values.ftc
+    for (let s = 0; s < 40; s++) expect(new Set(realQuestions(pool, two, `${s}`, new Set()).map(r => two.sources[r.source].provider)).size).toBe(3)
+  })
+  it('오늘의 문제에 없는 질문도 그 주의 것만 더한다', () => {
+    const extra = { ...book, more: { w1: [{ slug: 'z', text: '덧붙인 질문', said }] }, questions: { ...book.questions, z: book.questions.a } }
+    expect(poolOf('w1', pool, extra).map(q => q.url)).toEqual(['a', 'b', 'c', 'd', 'z'])
+    expect(poolOf('w2', pool, extra)).toHaveLength(4)
+    expect(realQuestion(poolOf('w1', [], extra)[0], extra)!.question.cards).toHaveLength(6)
+  })
 })
 
 /** 게임에 쓰는 진짜 기록으로 겨룬다. 세 판의 합이 로봇 여섯 가운데 가장 높은 점수 이상이면 이긴다. */
 describe('모의 대결: 진짜 기록', () => {
-  const pool = LATEST.questions.flatMap(q => realQuestion(q, book as unknown as Records) ?? []), random = seeded('keep')
+  const pool = poolOf(LATEST.week, LATEST.questions, book as unknown as Records).flatMap(q => realQuestion(q, book as unknown as Records) ?? []), random = seeded('keep')
   type Way = (r: Real, t: Turn, i: number) => number
   const wins = (way: Way, keep = 1) => {
     let won = 0
@@ -183,7 +205,7 @@ describe('모의 대결: 진짜 기록', () => {
 })
 
 describe('출처마다 다른 말', () => {
-  const film = { ask: '', of: '여섯 편', when: '{} 기준', measure: '관객 수', unit: '명', about: '', provider: '', url: '' }
+  const film = { theme: 'drama', ask: '', of: '여섯 편', when: '{} 기준', measure: '관객 수', unit: '명', about: '', provider: '', url: '' }
   it('기준 시점을 회계연도와 날짜에 맞게 적는다', () => {
     expect(asOfText({ ...film, when: '{} 회계연도' }, '2024')).toBe('2024 회계연도')
     expect(asOfText(film, '2026-12-08')).toBe('2026년 12월 8일 기준')

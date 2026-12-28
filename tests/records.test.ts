@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import million from '../src/million.json' with { type: 'json' }
+import book from '../src/records.json' with { type: 'json' }
 // @ts-expect-error 타입이 없는 스크립트
-import { boxOffice, buildRecords, parkVisitors, storeCount, unknownNames } from '../scripts/records.mjs'
+import { boxOffice, buildRecords, flights, parkVisitors, storeCount, unknownNames } from '../scripts/records.mjs'
 
 const row = (areaNm: string, all: number | null, acntgYr = '2024') => ({ areaNm, acntgYr, allFrcsDmsCnt: all, frcsCnt: all, dmsCnt: 0 })
 
@@ -42,6 +44,42 @@ describe('새로 나온 이름', () => {
     const names = { 가: 'a', 다: null }, questions = [{ slug: 'q', said: [['가', '나'], null, ['나', '다']] }, { slug: 'other', said: [['라']] }]
     expect(unknownNames({ q: { source: 'ftc', checked: '2026-12-27', names } }, questions)).toEqual({ q: ['나'] })
     expect(unknownNames({ q: { source: 'ftc', checked: null, names } }, questions)).toEqual({})
+  })
+})
+
+describe('인천공항 승객 수', () => {
+  const head = '년도,월,항공사(ICAO),항공사(IATA),항공사명,국제_국내,노선,국가,공항,도착_출발,정기_부정기,여객_화물,운항(편),유임승객(명),무임승객(명),환승객(명)'
+  const line = (o: { month?: string; name?: string; where?: string; nation?: string; regular?: string; kind?: string; paid?: number; year?: string }) => `${o.year ?? '2026년'},${o.month ?? '01월'},X,X,${o.name ?? '가항공'},${o.where ?? '국제'},노선,${o.nation ?? '일본'},NRT,도착,${o.regular ?? '정기'},${o.kind ?? '여객'},1 ,${o.paid ?? 10} ,2 ,3 `
+  const csv = (...l: string[]) => '\ufeff' + [head, ...l].join('\r\n') + '\r\n'
+  it('유임, 무임, 환승 승객을 항공사별과 나라별로 더한다', () => {
+    const { air, nation } = flights(csv(line({}), line({ month: '02월', nation: '대만' }), line({ name: '나항공' })))
+    expect(air).toEqual({ 가항공: { name: '가항공', value: 30, asOf: '2026년 1~2월' }, 나항공: { name: '나항공', value: 15, asOf: '2026년 1~2월' } })
+    expect(nation.일본.value).toBe(30)
+  })
+  it('국내선, 화물기, 전세기는 세지 않는다', () => {
+    const { air } = flights(csv(line({}), line({ where: '국내', nation: '한국' }), line({ kind: '화물' }), line({ regular: '부정기', name: '전세기' })))
+    expect(Object.keys(air)).toEqual(['가항공'])
+    expect(air.가항공.value).toBe(15)
+  })
+  it('칸이 바뀌었거나, 두 해가 섞였거나, 달이 비면 멈춘다', () => {
+    expect(() => flights(csv(line({})).replace('환승객(명)', '환승'))).toThrow('칸')
+    expect(() => flights(csv(line({}), line({ year: '2025년' })))).toThrow('1월부터')
+    expect(() => flights(csv(line({}), line({ month: '03월' })))).toThrow('1월부터')
+  })
+})
+
+describe('게임에 실린 연결', () => {
+  it('외국 항공사 문제에는 국내 항공사가 없고, 티웨이항공의 두 이름은 하나다', () => {
+    const q = Object.values(book.questions), home = ['대한항공', '아시아나항공', '제주항공', '진에어', '티웨이항공', '에어부산', '에어서울', '에어프레미아', '이스타항공', '에어로케이', '파라타항공']
+    const foreign = q.filter(x => x.source === 'foreign')
+    expect(foreign).toHaveLength(4)
+    for (const x of foreign) expect(Object.keys(x.names).filter(n => home.includes(n))).toEqual([])
+    const budget = book.questions['budget-airlines-offer-value-ko'].names as Record<string, string>
+    expect(budget.트리니티항공).toBe(budget.티웨이항공)
+  })
+  it('외국 영화는 「90초 천만 영화」에 들어가지 않는다', () => {
+    expect(million.films.map(f => f.name)).not.toContain('아바타')
+    expect(million.films).toHaveLength(25)
   })
 })
 

@@ -7,13 +7,15 @@ export const REAL_CARDS = 6
 /** 한 화면에 다 들어가는 이름의 길이와, 눈치 싸움이 되는 로봇 수 */
 const NAME = 11, BOTS = 4
 
-/** 무엇을 센 숫자인지. ask는 문제의 말, of는 여섯을 세는 말, about은 화면에 붙이는 설명, when은 기준 시점을 넣을 자리다. */
-export type Source = { ask: string; of: string; when: string; measure: string; unit: string; about: string; provider: string; url: string }
+/** 무엇을 센 숫자인지. ask는 문제의 말, of는 여섯을 세는 말, about은 화면에 붙이는 설명, when은 기준 시점을 넣을 자리, theme은 끝난 뒤 이름을 찾을 곳(지도, 영상, 검색)을 정한다. */
+export type Source = { theme: string | null; ask: string; of: string; when: string; measure: string; unit: string; about: string; provider: string; url: string }
 /** src/records.json. questions에는 사람이 확인한 이름만 있고, 같은 대상을 다르게 적은 이름은 같은 관리번호로 이어진다. */
 export type Records = {
   sources: Record<string, Source>
   values: Record<string, Record<string, { value: number; asOf: string }>>
   questions: Record<string, { source: string; names: Record<string, string> }>
+  /** 오늘의 문제에는 없지만 이 모드에는 낼 수 있는 질문. 측정 주마다 있다. */
+  more: Record<string, { slug: string; text: string; said: (string[] | null)[] }[]>
 }
 /** facts[i]는 딱지 i의 실제 기록이다. place는 여섯 장 안의 순위다. */
 export type Real = { question: Question; source: string; facts: { value: number; asOf: string; place: number }[] }
@@ -46,10 +48,18 @@ export function realQuestion(q: Question, records: Records): Real | null {
   return { question: { ...q, cards: picked.map(({ name, ais }) => ({ name, ais })), answers }, source: known.source, facts }
 }
 
-/** 낼 수 있는 문제에서 셋을 뽑는다. skip은 답을 미리 알려 주면 안 되는 오늘의 공식 문제다. 셋이 안 되면 비운다. */
+/** 그 주에 이 모드가 살펴볼 질문 전부 */
+export const poolOf = (week: string, questions: Question[], records: Records): Question[] => [...questions, ...(records.more[week] ?? []).map(q => ({ text: q.text, url: q.slug, said: q.said, cards: [], answers: [] }))]
+
+const topOf = (r: Real) => Math.max(...r.facts.map(f => f.value))
+/** 낼 수 있는 문제에서 출처와 1위가 서로 다른 셋을 뽑는다. 그렇게 셋이 안 되면 출처, 그다음은 1위가 겹쳐도 채운다. 한 게임이 나라나 항공사 문제로만 채워지지 않게 한다. skip은 답을 미리 알려 주면 안 되는 오늘의 공식 문제와 이미 한 문제다. 셋이 안 되면 비운다. */
 export function realQuestions(pool: Question[], records: Records, seed: string, skip: Set<string>): Real[] {
   const list = pool.filter(q => !skip.has(q.url ?? '')).flatMap(q => realQuestion(q, records) ?? [])
-  return list.length < REAL_ROUNDS ? [] : shuffle(list, seeded(seed)).slice(0, REAL_ROUNDS)
+  if (list.length < REAL_ROUNDS) return []
+  const mixed = shuffle(list, seeded(seed)), got: Real[] = []
+  const clash = (key: (r: Real) => unknown) => (r: Real) => got.some(o => key(o) === key(r)), sameTop = clash(topOf), sameKind = clash(r => records.sources[r.source].provider)
+  for (const bad of [(r: Real) => sameTop(r) || sameKind(r), sameTop, () => false]) for (const r of mixed) if (got.length < REAL_ROUNDS && !got.includes(r) && !bad(r)) got.push(r)
+  return got
 }
 
 /** n번째로 지우면 n점이고, 로봇이 서 있던 이름이면 두 배다. */
