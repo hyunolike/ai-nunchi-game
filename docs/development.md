@@ -25,7 +25,9 @@ pnpm records   # 공공데이터의 매장 수를 다시 받기 (.env의 DATA_GO
 pnpm world     # 새 영어, 일본어 측정이 있으면 받아 문제 만들기 (이름을 훑어본 뒤 올리기)
 ```
 
-받지 못하면 이유를 알리고 코드 2로 끝나며 아무 파일도 바꾸지 않습니다. 받은 응답은 `cache/api`에 두고 ETag로 바뀐 것만 다시 받습니다. [GitHub Actions](../.github/workflows/weekly.yml)가 매일 아침 이 과정을 돌리고, 사이트의 주가 저장소와 다를 때만 배포합니다. 저장소 비밀 값 `GENRANK_API_KEY`, `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`가 필요합니다.
+받지 못하면 이유를 알리고 코드 2로 끝나며 아무 파일도 바꾸지 않습니다. 받은 응답은 `cache/api`에 두고 ETag로 바뀐 것만 다시 받습니다. 새 주는 직접 받아 검사하고 배포합니다.
+
+이 과정을 매일 돌리는 [GitHub Actions](../.github/workflows/weekly.yml)는 꺼 두었습니다. 다시 쓰려면 `gh workflow enable weekly.yml`로 켭니다. 저장소 비밀 값 `GENRANK_API_KEY`, `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`가 필요합니다.
 
 ## 그림과 효과음
 
@@ -59,7 +61,7 @@ uv run --with pillow python film/screens.py   # docs/images/screens*.jpg, togeth
 
 ## 지난주와 견주기
 
-이름의 표기만 바뀐 것을 변화로 세지 않으려고 두 주의 답변 원문을 대조합니다. 원문은 저장소에 두지 않고 `cache/api`(자동 갱신에서는 GitHub Actions 캐시)에만 둡니다. 지난주 원문이 없으면 `data/changes/<주>.json`의 `moves`와 `firsts`가 비고, 화면은 견주지 못했다고 적습니다.
+이름의 표기만 바뀐 것을 변화로 세지 않으려고 두 주의 답변 원문을 대조합니다. 원문은 저장소에 두지 않고 `cache/api`에만 둡니다. 지난주 원문이 없으면 `data/changes/<주>.json`의 `moves`와 `firsts`가 비고, 화면은 견주지 못했다고 적습니다.
 
 `pnpm collect`는 실행할 때마다 최근 주의 비교가 비었는지 보고, 비었으면 모자란 원문을 받아 채웁니다. 하루 한도에 걸리면 다음 실행에서 이어 받습니다.
 
@@ -69,7 +71,6 @@ uv run --with pillow python film/screens.py   # docs/images/screens*.jpg, togeth
 
 ## 앞으로 할 일
 
-- [ ] 새 주 데이터의 자동 배포를 실제로 한 번 확인하기
 - [ ] 친구와 실시간으로 겨루기
 
 이전 기획인 「지우는 못 먹어요」는 [`snack`](https://github.com/hyunolike/ai-nunchi-game/tree/snack) 브랜치에 있습니다.

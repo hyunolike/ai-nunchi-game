@@ -26,13 +26,13 @@ pnpm build    # 게임과 질문, 분야, 주간 분석 페이지 만들기
 
 | 경로 | 쓰는 곳 |
 |---|---|
-| `GET /runs?language=ko` | 새 측정이 끝났는지 매일 확인 |
+| `GET /runs?language=ko` | 새 측정이 끝났는지 확인 |
 | `GET /questions/results?slugs=…&language=ko` | 이번 주 질문 149개의 답. 이름과 말한 순서가 로봇의 선택이 되고, 말한 AI 수가 별이 됩니다 |
 | `GET /questions/{slug}/results?language=ko&week=…` | 지난 주의 같은 질문. 주간 분석에서 달라진 답을 찾습니다. `language`를 `en`, `ja`로 바꿔 언어별 답도 견줍니다 |
 
-받는 코드는 [`scripts/genrank.mjs`](scripts/genrank.mjs)와 [`scripts/collect.mjs`](scripts/collect.mjs)에 있습니다. [`.github/workflows/weekly.yml`](.github/workflows/weekly.yml)이 매일 새 측정을 확인하고, 끝났으면 다시 읽어 저장합니다.
+받는 코드는 [`scripts/genrank.mjs`](scripts/genrank.mjs)와 [`scripts/collect.mjs`](scripts/collect.mjs)에 있습니다. 새 측정이 끝나면 만든 사람이 이 코드를 직접 돌려 받고, 검사를 통과한 답만 올립니다.
 
-새 답이 하루 요청 한도보다 많으면 받은 만큼 저장해 두고 다음 날 이어서 받습니다. 빠진 답이 없는 주만 게임에 싣습니다.
+새 답이 하루 요청 한도보다 많으면 받은 만큼 저장해 두고 다음에 돌릴 때 이어서 받습니다. 빠진 답이 없는 주만 게임에 싣습니다.
 
 ## 휴대폰 화면
 
@@ -162,7 +162,7 @@ AI 3곳이 말한 「이상한 변호사 우영우」를 혼자 골라 6점을 �
 
 [영어판](https://ai-nunchi-game.hyunolike.dev/en/)은 번역이 아니라 **영어로 물은 AI의 답**으로 놉니다. 한국, 일본, 미국, 중남미 가운데 하나를 고릅니다. [일본어판](https://ai-nunchi-game.hyunolike.dev/ja/)은 일본어로 물은 답으로 만들었고, 애니메이션, 드라마, 음악, 먹을 것, 여행, 가게 문제가 나옵니다.
 
-새 답이 하루 요청 한도보다 많으면 받은 만큼 저장해 두고 다음 날 이어서 받습니다. 빠진 답이 없는 주만 게임에 싣습니다.
+새 답이 하루 요청 한도보다 많으면 받은 만큼 저장해 두고 다음에 돌릴 때 이어서 받습니다. 빠진 답이 없는 주만 게임에 싣습니다.
 
 ## 휴대폰 화면
 
@@ -254,7 +254,7 @@ AI마다 한 주에 한 번 물은 답이라 우연히 달라졌을 수 있고, 
 
 ```mermaid
 flowchart LR
-  A[GenRank.com<br/>AI 답변] -->|매일 확인| B{빠진 답이<br/>없는지 검사}
+  A[GenRank.com<br/>AI 답변] -->|직접 받기| B{빠진 답이<br/>없는지 검사}
   B -->|통과| C[이번 주 문제 만들기]
   B -->|문제 있음| D[지난 정상 데이터로 계속]
   C --> E[게임]
@@ -266,7 +266,7 @@ flowchart LR
 | 게임 화면 | TypeScript 7, Phaser 4 |
 | 빌드와 배포 | Vite 8, Vercel |
 | 테스트 | Vitest 5, Playwright |
-| 데이터 확인 | GitHub Actions, GenRank.com API |
+| 데이터 | GenRank.com API |
 
 ### 문제가 생기면
 

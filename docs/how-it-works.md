@@ -49,7 +49,7 @@
 
 | API 엔드포인트 (`https://www.genrank.com/api/v2`) | 게임과 분석에서 |
 |---|---|
-| `GET /runs?language=ko` | 새 측정이 끝났는지 매일 확인 |
+| `GET /runs?language=ko` | 새 측정이 끝났는지 확인 |
 | `GET /questions/results?slugs=…&language=ko` | 이번 주 149문제의 AI별 답변. 이름과 **말한 순서**가 로봇의 선택, 말한 AI 수가 별 |
 | `GET /questions/{slug}/results?language=ko&week=…` | 지난 주의 같은 질문. 주별 변화 비교 |
 
@@ -84,7 +84,7 @@
 
 ```mermaid
 flowchart LR
-  G[GenRank.com API] -->|매일 확인, 새 주만 받기| C{검사}
+  G[GenRank.com API] -->|새 주를 직접 받기| C{검사}
   C -->|통과| W[data/weeks, changes<br/>주간 기록]
   C -->|장애, 빈 응답| K[마지막 정상 데이터 유지]
   W --> A[data/themes<br/>테마별 고정된 문제]
