@@ -1,13 +1,13 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 // @ts-expect-error 타입이 없는 스크립트
 import { client } from '../scripts/genrank.mjs'
 // @ts-expect-error 타입이 없는 스크립트
-import { collect } from '../scripts/collect.mjs'
+import { collect, recompare } from '../scripts/collect.mjs'
 // @ts-expect-error 타입이 없는 스크립트
 import { MODELS } from '../scripts/snapshot.mjs'
 
@@ -152,4 +152,44 @@ it('질문 목록이 바뀌면 전에 받은 묶음을 잘못 쓰지 않는다',
   const c = await api(b.handler)
   expect(await collect({ api: c, dir, games: join(root, 'games'), changed: join(root, 'changes'), raw: join(root, 'cache'), pool: other, log: () => {} })).toEqual({ status: 'new', week: NEW })
   expect(Object.keys(JSON.parse(readFileSync(join(dir, `${NEW}.json`), 'utf8')).questions)).toHaveLength(pool.length)
+})
+
+const again = (a: unknown) => recompare({ api: a, dir, changed: join(root, 'changes'), raw: join(root, 'cache'), pool, log: () => {} })
+const change = () => JSON.parse(readFileSync(join(root, 'changes', `${NEW}.json`), 'utf8'))
+/** 지난 주는 질문 하나씩 답한다. limit만큼 답한 뒤에는 한도에 걸린다. */
+const past = (limit = 1000) => { let used = 0; return { next: () => { used = 0 }, handler: ((req, res, n) => { const m = /^\/questions\/([^/]+)\/results\?.*week=([\d-]+)/.exec(req.url!); if (!m) return good(req, res, n); if (++used > limit) return send(res, 429, { code: 'QUOTA_EXCEEDED' }); send(res, 200, result(decodeURIComponent(m[1]), { week: m[2] })) }) as Handler } }
+it('지난주 원문이 없어 비어 있던 비교를 받아서 채우고, 답변과 문제는 고치지 않는다', async () => {
+  const a = await api(past().handler)
+  expect((await run(a)).status).toBe('new')
+  expect(change().moves).toBeNull()
+  const kept = [join(dir, `${NEW}.json`), join(root, 'games', `${NEW}.json`)].map(f => readFileSync(f, 'utf8'))
+  seen.length = 0
+  expect(await again(a)).toBe('filled')
+  expect(change().moves).toEqual([])
+  expect(change().firsts).toHaveLength(MODELS.length)
+  expect(seen).toHaveLength(Object.keys(last.questions).length)
+  expect([join(dir, `${NEW}.json`), join(root, 'games', `${NEW}.json`)].map(f => readFileSync(f, 'utf8'))).toEqual(kept)
+  // 채운 뒤에는 더 묻지 않는다.
+  seen.length = 0
+  expect(await again(a)).toBe('full')
+  expect(seen).toEqual([])
+})
+it('하루 한도에 걸리면 비운 채로 두고, 다음 날 남은 질문만 받아 채운다', async () => {
+  const day = past(100), a = await api(day.handler)
+  await run(a)
+  expect(await again(a)).toBe('later')
+  expect(change().moves).toBeNull()
+  day.next()
+  seen.length = 0
+  expect(await again(a)).toBe('filled')
+  expect(seen).toHaveLength(Object.keys(last.questions).length - 100)
+})
+it('받은 원문이 저장된 답과 다르면 견주지 않는다', async () => {
+  const a = await api(past().handler)
+  await run(a)
+  const file = join(dir, `${NEW}.json`), made = JSON.parse(readFileSync(file, 'utf8'))
+  delete made.questions[pool[0].slug]
+  writeFileSync(file, JSON.stringify(made))
+  expect(await again(a)).toBe('later')
+  expect(change().moves).toBeNull()
 })

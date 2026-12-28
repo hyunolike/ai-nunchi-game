@@ -59,11 +59,9 @@ uv run --with pillow python film/screens.py   # docs/images/screens*.jpg, togeth
 
 ## 지난주와 견주기
 
-자동 갱신 서버에는 지난주 답변의 원문이 없을 수 있습니다. 그러면 `data/changes/<주>.json`의 `moves`와 `firsts`가 비고, 주간 분석과 첫 화면의 이번 주 발견이 나오지 않습니다. 지난주 원문(`cache/api`)이 있는 컴퓨터에서 다시 견줍니다.
+이름의 표기만 바뀐 것을 변화로 세지 않으려고 두 주의 답변 원문을 대조합니다. 원문은 저장소에 두지 않고 `cache/api`(자동 갱신에서는 GitHub Actions 캐시)에만 둡니다. 지난주 원문이 없으면 `data/changes/<주>.json`의 `moves`와 `firsts`가 비고, 화면은 견주지 못했다고 적습니다.
 
-```bash
-node --env-file=.env scripts/recompare.mjs && pnpm data
-```
+`pnpm collect`는 실행할 때마다 최근 주의 비교가 비었는지 보고, 비었으면 모자란 원문을 받아 채웁니다. 하루 한도에 걸리면 다음 실행에서 이어 받습니다.
 
 ## 도전장 주소
 

@@ -56,14 +56,16 @@ jobs:
             git commit -m "data: $(node -p "require('./src/data.json').week") 주 AI 답변"
             git push
           fi
-      - name: 사이트의 주가 저장소와 다르면 배포
+      - name: 사이트의 데이터가 저장소와 다르면 배포
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
         run: |
-          want=$(node -p "require('./src/data.json').week")
-          have=$(curl -fsS --max-time 20 https://ai-nunchi-game.hyunolike.dev/data/version.json | node -p "JSON.parse(require('fs').readFileSync(0)).week" || true)
+          # 주가 같아도 지난주와 견준 결과가 뒤늦게 채워졌으면 다시 배포한다.
+          pick='const v = JSON.parse(require("fs").readFileSync(0)); v.week + " " + v.compared'
+          want=$(node -p "$pick" < dist/data/version.json)
+          have=$(curl -fsS --max-time 20 https://ai-nunchi-game.hyunolike.dev/data/version.json | node -p "$pick" || true)
           echo "저장소 $want, 사이트 ${have:-모름}"
           if [ "$want" != "$have" ]; then npx --yes vercel@latest deploy --prod --yes --token="$VERCEL_TOKEN"; fi
       - name: 받지 못했으면 실패로 알리기

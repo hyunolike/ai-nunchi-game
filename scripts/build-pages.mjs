@@ -386,7 +386,7 @@ out('index.html', home.replace('</head>', () => packOf('ko')).replace(slot, `<ma
 // ── 나머지 파일 ──
 for (const f of readdirSync('data/games').filter(f => /^\d.*json$/.test(f))) { mkdirSync('dist/data', { recursive: true }); copyFileSync(`data/games/${f}`, `dist/data/${f}`) }
 for (const f of readdirSync('data/themes').filter(f => /^\d.*json$/.test(f))) copyFileSync(`data/themes/${f}`, `dist/data/t-${f}`)
-out('data/version.json', JSON.stringify({ week: LATEST }) + '\n')
+out('data/version.json', JSON.stringify({ week: LATEST, compared: Boolean(changed(LATEST).moves) }) + '\n')
 out('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['/', ...Object.keys(measured), ...pages].map(p => `<url><loc>${SITE}${p}</loc><lastmod>${/^\/weekly\/\d/.test(p) ? p.slice(8, 18) : measured[p] ?? LATEST}</lastmod></url>`).join('\n')}\n</urlset>\n`)
 out('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`)
 mkdirSync('dist/og', { recursive: true })
