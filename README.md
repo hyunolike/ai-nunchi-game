@@ -1,20 +1,49 @@
-<div align="center">
-
 **한국어** | [English](README.en.md) | [日本語](README.ja.md)
+
+# AI 눈치게임
+
+오늘 뭐 볼지 못 정한 사람들이 폰 하나에 손가락을 올리고, **AI 6곳이 진짜로 말한 작품** 가운데 하나를 2분 만에 고르는 웹 게임입니다. 작품이 지나갈 때 손을 떼면 그 작품을 고른 것이고, 친구나 AI 로봇과 겹치지 않으면 점수가 두 배입니다.
+
+- 해 보기: https://ai-nunchi-game.hyunolike.dev ([여럿이 바로 하기](https://ai-nunchi-game.hyunolike.dev/?together), [English](https://ai-nunchi-game.hyunolike.dev/en/), [日本語](https://ai-nunchi-game.hyunolike.dev/ja/))
+- 찾은 것: 한국 영화 최고작을 물으면 1962년부터 2002년까지 41년이 비어 있습니다. AI가 말한 15편 중 0편, 영화인 240명이 뽑은 100편 중 59편입니다. ([연도별로 보기](https://ai-nunchi-game.hyunolike.dev/gap/))
+- 데이터: [GenRank.com](https://www.genrank.com/ko-kr) API로 받은 AI 답변. GenRank.com 개발, 영상 공모전 2027 개발 트랙 예선 통과작 (참가번호 0604)
+
+## 실행하기
+
+Node.js 22와 pnpm이 필요합니다. 데이터가 저장소에 들어 있어 API 키 없이 실행할 수 있습니다.
+
+```bash
+pnpm install
+pnpm dev      # http://localhost:5180
+pnpm test     # 단위 테스트
+pnpm build    # 게임과 질문, 분야, 주간 분석 페이지 만들기
+```
+
+## 쓰는 GenRank.com API
+
+주소는 모두 `https://www.genrank.com/api/v2`로 시작합니다. 키는 데이터를 받을 때만 쓰고, 방문자의 브라우저는 이 API를 부르지 않습니다.
+
+| 경로 | 쓰는 곳 |
+|---|---|
+| `GET /runs?language=ko` | 새 측정이 끝났는지 매일 확인 |
+| `GET /questions/results?slugs=…&language=ko` | 이번 주 질문 149개의 답. 이름과 말한 순서가 로봇의 선택이 되고, 말한 AI 수가 별이 됩니다 |
+| `GET /questions/{slug}/results?language=ko&week=…` | 지난 주의 같은 질문. 주간 분석에서 달라진 답을 찾습니다. `language`를 `en`, `ja`로 바꿔 언어별 답도 견줍니다 |
+
+받는 코드는 [`scripts/genrank.mjs`](scripts/genrank.mjs)와 [`scripts/collect.mjs`](scripts/collect.mjs)에 있습니다. [`.github/workflows/weekly.yml`](.github/workflows/weekly.yml)이 매일 새 측정을 확인하고, 끝났으면 다시 읽어 저장합니다.
+
+새 답이 하루 요청 한도보다 많으면 받은 만큼 저장해 두고 다음 날 이어서 받습니다. 빠진 답이 없는 주만 게임에 싣습니다.
+
+## 휴대폰 화면
+
+<img src="docs/images/phone.jpg" width="860" alt="왼쪽부터 인원 단추가 있는 첫 화면, 볼 수 있는 곳과 다음 주 예언이 있는 결과 화면, 한국 영화의 41년 빈칸을 연도 띠로 보여 주는 화면">
+
+왼쪽부터 첫 화면, 결과와 다음 주 예언, 한국 영화의 빈칸입니다.
+
+<div align="center">
 
 [![소개 영상 보기: 로봇 다섯은 오징어 게임에 몰려 1점, 고양이는 우영우를 독차지해 6점](docs/images/intro.jpg)](https://ai-nunchi-game.hyunolike.dev/video/)
 
 _그림을 누르면 46초 소개 영상이 소리 없이 바로 재생됩니다. 자막이 있습니다._
-
-# AI 눈치게임
-
-**뭐 볼지 못 정한 금요일 밤, AI의 답을 맞히며 노는 2분 눈치 싸움**
-
-### [▶ 지금 해 보기](https://ai-nunchi-game.hyunolike.dev)   |   [👥 여럿이 바로 하기](https://ai-nunchi-game.hyunolike.dev/?together)
-
-[Play in English](https://ai-nunchi-game.hyunolike.dev/en/) | [日本語で遊ぶ](https://ai-nunchi-game.hyunolike.dev/ja/) | [이번 주 AI 분석](https://ai-nunchi-game.hyunolike.dev/weekly/)
-
-GenRank.com 개발, 영상 공모전 2027 개발 트랙 예선 통과작 (참가번호 0604)
 
 </div>
 
@@ -22,10 +51,11 @@ GenRank.com 개발, 영상 공모전 2027 개발 트랙 예선 통과작 (참가
 
 금요일 밤, 친구 셋이 모였는데 뭐 볼지 정하지 못하고 있을 때 여는 게임입니다.
 
-1. 폰을 가운데 놓고, 첫 화면에서 **「손가락 눈치게임」**을 누른 뒤 인원을 고릅니다. 1명에서 4명까지 할 수 있습니다.
+1. 폰을 가운데 놓고, 첫 화면에서 인원을 누르면 **「손가락 눈치게임」**이 바로 시작됩니다. 1명에서 4명까지 할 수 있습니다.
 2. 각자 자기 색 고양이를 꾹 누르고 있으면 작품 여섯 개가 하나씩 지나갑니다. **원하는 작품에서 손을 떼면** 그 작품을 고른 것입니다. 로봇들도 자기 작품에서 하나씩 손을 뗍니다.
 3. 친구와 겹쳐도, AI 로봇과 겹쳐도 점수를 나눕니다. **AI가 말했지만 아무도 안 고른 작품**을 혼자 고르면 2배입니다.
-4. 세 판이 끝나면 이긴 사람이 고른 작품이 **「오늘은 이거!」**로 나오고, 예고편을 찾아보거나 친구에게 보낼 수 있습니다.
+4. 세 판이 끝나면 이긴 사람이 고른 작품이 **「오늘은 이거!」**로 나옵니다. 볼 수 있는 곳과 예고편을 찾고 친구에게 보낼 수 있습니다.
+5. 다음 주에는 AI 몇 곳이 그 작품을 말할지 **예언**을 걸어 둡니다. 새 측정이 나오면 첫 화면에서 맞혔는지 알려 줍니다.
 
 <div align="center">
 
@@ -126,6 +156,8 @@ AI 3곳이 말한 「이상한 변호사 우영우」를 혼자 골라 6점을 �
 
 [영어판](https://ai-nunchi-game.hyunolike.dev/en/)은 번역이 아니라 **영어로 물은 AI의 답**으로 놉니다. 한국, 일본, 미국, 중남미 가운데 하나를 고릅니다. [일본어판](https://ai-nunchi-game.hyunolike.dev/ja/)은 일본어로 물은 답으로 만들었고, 애니메이션, 드라마, 음악, 먹을 것, 여행, 가게 문제가 나옵니다.
 
+새 답이 하루 요청 한도보다 많으면 받은 만큼 저장해 두고 다음 날 이어서 받습니다. 빠진 답이 없는 주만 게임에 싣습니다.
+
 ## 휴대폰 화면
 
 320, 360, 390, 430px 너비에서 첫 화면, 게임판, 결과, 분석 페이지를 재어 **어느 화면도 옆으로 넘치지 않는 것**을 확인했습니다. 이 확인은 [자동 테스트](e2e/width.spec.ts)로 남겨 화면을 고칠 때마다 다시 합니다.
@@ -223,38 +255,21 @@ flowchart LR
 | 테스트 | Vitest 5, Playwright |
 | 데이터 확인 | GitHub Actions, GenRank.com API |
 
-### 쓰는 GenRank.com API
-
-주소는 모두 `https://www.genrank.com/api/v2`로 시작합니다. 키는 데이터를 받을 때만 쓰고, 방문자의 브라우저는 이 API를 부르지 않습니다.
-
-| 경로 | 쓰는 곳 |
-|---|---|
-| `GET /runs?language=ko` | 새 측정이 끝났는지 매일 확인 |
-| `GET /questions/results?slugs=…&language=ko` | 이번 주 질문 149개의 답. 이름과 말한 순서가 로봇의 선택이 되고, 말한 AI 수가 별이 됩니다 |
-| `GET /questions/{slug}/results?language=ko&week=…` | 지난 주의 같은 질문. 주간 분석에서 달라진 답을 찾습니다. `language`를 `en`, `ja`로 바꿔 언어별 답도 견줍니다 |
-
-받는 코드는 [`scripts/genrank.mjs`](scripts/genrank.mjs)와 [`scripts/collect.mjs`](scripts/collect.mjs)에 있습니다. [`.github/workflows/weekly.yml`](.github/workflows/weekly.yml)이 매일 새 측정을 확인하고, 끝났으면 다시 읽어 저장합니다.
-
 ### 문제가 생기면
 
 | 상황 | 화면과 동작 |
 |---|---|
 | API가 늦거나, 오류나 빈 답을 보낼 때 | 다시 시도하고, 그래도 안 되면 저장하지 않습니다. 게임은 마지막 정상 데이터로 계속됩니다 |
 | 새 측정이 늦어질 때 | "새 측정 데이터가 늦어지고 있어 …주 데이터로 놀아요." |
+| 연결이 느릴 때 | 첫 화면은 4초 뒤 "연결이 느려요. 게임을 받는 중이에요…", 게임을 고른 뒤에는 3초 뒤 "연결이 느려요. 조금만 더 기다려 주세요."라고 알립니다 |
+| 고른 게임을 받지 못할 때 | "받지 못했어요. 연결을 확인하고 다시 눌러 주세요." |
+| 낼 문제가 모자랄 때 | "오늘의 문제를 빼면 낼 문제가 모자라서 오늘은 쉬는 게임이 있어요." |
+| 예언한 질문이 새 주에 없을 때 | "이번 주 문제에 같은 질문이 없어 확인하지 못했어요."와 원문 링크 |
 | 게임 파일을 받지 못할 때 | 한 번 저절로 다시 불러오고, 또 안 되면 "게임을 불러오지 못했어요."와 「다시 열기」 버튼을 보여 줍니다 |
 | 친구가 푼 문제를 5초 안에 받지 못할 때 | "친구가 푼 문제를 받지 못했어요."라고 알리고 새로 시작하게 합니다 |
 | 그림이 뜨지 않을 때 | 버튼만으로 끝까지 할 수 있습니다 |
 
 화면에 나오는 안내는 [연결을 일부러 끊거나 늦춰 보는 테스트](e2e/rescue.spec.ts)와 [게임 테스트](e2e/game.spec.ts)로 확인합니다.
-
-### 실행하기
-
-Node.js 22와 pnpm이 필요합니다. 데이터가 저장소에 들어 있어 API 키 없이 실행할 수 있습니다.
-
-```bash
-pnpm install
-pnpm dev      # http://localhost:5180
-```
 
 ### 더 읽기
 

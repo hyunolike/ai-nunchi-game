@@ -24,6 +24,11 @@ export function gapOf(years) {
   sorted.slice(1).forEach((y, i) => { const n = y - sorted[i] - 1; if (n > best.years) best = { from: sorted[i] + 1, to: y - 1, years: n } })
   return best
 }
+/** 빈칸의 바로 앞뒤 작품과 GenRank.com의 작품 주소 이름 */
+export function edgeOf(films, gap) {
+  const all = Object.values(JSON.parse(readFileSync(`data/weeks/${WEEK}.json`, 'utf8')).questions[SLUG].answers).flatMap(l => l ?? [])
+  return [gap.from - 1, gap.to + 1].map(year => { const name = films.find(f => f[1] === year)[0]; return { name, year, slug: all.find(x => x.n === name).s } })
+}
 export const within = (canon, { from, to }) => Object.entries(canon).reduce((n, [y, k]) => n + (y >= from && y <= to ? k : 0), 0)
 export const answersOf = () => Object.values(JSON.parse(readFileSync(`data/weeks/${WEEK}.json`, 'utf8')).questions[SLUG].answers).map(l => l?.map(x => x.n))
 
@@ -39,7 +44,7 @@ async function canonNow() {
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const canon = await canonNow(), answers = answersOf(), films = filmsOf(answers), gap = gapOf(films.map(f => f[1]))
-  const data = { week: WEEK, slug: SLUG, models: answers.length, gap, inCanon: within(canon, gap), films, canon }
+  const data = { week: WEEK, slug: SLUG, models: answers.length, gap, edge: edgeOf(films, gap), inCanon: within(canon, gap), films, canon }
   writeFileSync('data/films.json', JSON.stringify(data) + '\n')
   console.log(`${gap.from}~${gap.to}년 ${gap.years}년 동안 AI 0편, 100선 ${data.inCanon}편`)
 }

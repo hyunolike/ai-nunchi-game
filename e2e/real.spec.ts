@@ -76,7 +76,7 @@ for (const [w, h] of [[320, 568], [360, 640], [390, 844]]) test(`${w}×${h}에�
   await page.locator('#more').tap()
   await expect(page.locator('.versus')).toContainText('1 / 3판')
   await page.locator('#quit').tap()
-  await expect(page.locator('.games button')).toHaveCount(4)
+  await expect(page.locator('.games button')).toHaveCount(3)
   expect(errors).toEqual([])
 })
 test('키보드만으로 고르고 다음 판으로 간다', async ({ browser }) => {
@@ -101,9 +101,9 @@ test('기록은 누른 뒤에 받고, 받지 못하면 알려 주며 다시 누�
   expect(got).toEqual([])
   await page.route(/assets\/records/, r => r.abort())
   await page.locator('#real').tap()
-  await expect(page.locator('#real')).toContainText('다시')
+  await expect(page.locator('#state')).toHaveText('받지 못했어요. 연결을 확인하고 다시 눌러 주세요.')
   await expect(page.locator('#real')).toBeEnabled()
-  await expect(page.locator('.games button')).toHaveCount(4)
+  await expect(page.locator('.games button')).toHaveCount(3)
 })
 test('오늘의 문제를 끝낸 뒤 처음으로 돌아가서도 하고, 다른 언어판에는 없다', async ({ page }) => {
   for (const u of ['/en/', '/ja/']) {

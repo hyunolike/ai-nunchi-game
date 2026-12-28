@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { LATEST } from './data'
-import { nextStep, prize } from './prize'
+import { nextStep, prize, steps } from './prize'
 import { dailyRounds, isDud, play, question, stop, type Round } from './rules'
 
 const round = (answers: string[][], duds = ['꽝1', '꽝2']): Round => ({ question: question('q', answers, duds), turns: [], over: false, boost: 1, bonus: 3 })
@@ -34,5 +34,9 @@ describe('오늘은 이거', () => {
     expect(nextStep('drama', '나의 아저씨').url).toBe('https://www.youtube.com/results?search_query=%EB%82%98%EC%9D%98%20%EC%95%84%EC%A0%80%EC%94%A8')
     expect(nextStep('travel', 'A&B').url).toBe('https://www.google.com/maps/search/?api=1&query=A%26B')
     expect(nextStep('apps', '당근').label).toBe('검색해 보기')
+  })
+  it('드라마와 영화는 볼 수 있는 곳을 먼저, 예고편을 그다음에 준다', () => {
+    expect(steps('drama', '살인의 추억').map(x => [x.label, new URL(x.url).host])).toEqual([['볼 수 있는 곳', 'kinolights.com'], ['예고편 보기', 'www.youtube.com']])
+    expect(steps('food', '떡볶이')).toEqual([nextStep('food', '떡볶이')])
   })
 })

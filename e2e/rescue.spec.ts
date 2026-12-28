@@ -8,7 +8,7 @@ test('게임 파일을 한 번 받지 못해도 저절로 다시 불러와 켜�
   await page.route(GAME, r => (failed++ ? r.continue() : r.abort()))
   const n = visits(page, '/')
   await page.goto('/')
-  await expect(page.locator('.games button')).toHaveCount(4)
+  await expect(page.locator('.games button')).toHaveCount(3)
   expect(n.count).toBe(2)
   await expect(page.locator('#stuck')).toHaveCount(0)
   expect(await page.evaluate(() => sessionStorage.getItem('ai-nunchi.reload'))).toBeNull()
@@ -39,7 +39,7 @@ test('오류 없이 멈춰 있어도 10초 뒤 다시 불러온다', async ({ pa
   await page.clock.fastForward(9_000)
   expect(held).toBe(1)
   await page.clock.fastForward(1_500)
-  await expect(page.locator('.games button')).toHaveCount(4)
+  await expect(page.locator('.games button')).toHaveCount(3)
 })
 test('문제 묶음만 받지 못해도 다시 불러와 켜진다', async ({ page }) => {
   await page.route(/\/assets\/data\.en-[^/]+\.js$/, r => r.abort())

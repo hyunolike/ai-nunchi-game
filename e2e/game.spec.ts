@@ -28,11 +28,11 @@ for (const [w, h] of [[360, 640], [390, 844], [430, 932]]) test(`${w}×${h}에�
   const errors = problems(page)
   await page.setViewportSize({ width: w, height: h })
   await page.goto('/')
-  // 게임 넷과 저마다의 목표가 스크롤 없이 보인다.
-  await expect(page.locator('.games button')).toHaveCount(4)
+  // 바로 시작하는 인원 단추와 게임 셋이 스크롤 없이 보인다.
+  await expect(page.locator('.hero [data-people]')).toHaveCount(4)
+  for (const b of await page.locator('.hero button').all()) await expect(b).toBeInViewport({ ratio: 1 })
+  await expect(page.locator('.games button')).toHaveCount(3)
   for (const b of await page.locator('.games button').all()) { await expect(b).toBeInViewport({ ratio: 1 }); await expect(b.locator('small')).not.toBeEmpty() }
-  const tall = await page.locator('.games button').evaluateAll(l => l.map(b => b.getBoundingClientRect().height))
-  expect(tall[0]).toBeGreaterThan(Math.max(...tall.slice(1)))
   expect(await wide(page)).toBeLessThanOrEqual(0)
   expect(await small(page)).toEqual([])
   await topics(page)
@@ -340,9 +340,9 @@ test('처음 온 사람도 첫 화면에서 이번 주 발견과 그 질문의 �
   await page.setViewportSize({ width: 360, height: 640 })
   await page.goto('/')
   const spot = page.locator('.spot:not(.gap)'), gap = page.locator('.gap')
-  // 앞세운 발견은 작은 화면에서도 스크롤 없이 보인다.
-  await expect(gap.locator('h2')).toBeInViewport({ ratio: 1 })
-  await expect(gap.locator('p').first()).toBeInViewport({ ratio: 0.5 })
+  // 발견은 두 목록의 편수로 말하고, 스크롤 전에 제목이 보인다.
+  await expect(gap.locator('li')).toHaveText([/AI 6곳.*15편 중 0편/, /영화인 240명.*100편 중 59편/])
+  await expect(gap.locator('a[href^="https://www.genrank.com/ko-kr/e/"]')).toHaveCount(2)
   await expect(gap.locator('a[href^="https://www.genrank.com/ko-kr/q/"]')).toHaveCount(1)
   await expect(spot).toContainText('AI 6곳')
   await expect(spot).toContainText('주')
@@ -594,8 +594,9 @@ test('결과 첫 화면에서 오늘 고른 이름과 다음 할 일, 도전장�
   const gift = page.locator('.gift'), name = (await gift.locator('b').textContent())!
   // 꽝이 아니라 AI가 말한 이름이다.
   expect(data.questions.some(q => q.theme === 'drama' && q.answers.some((l: string[]) => l.includes(name)))).toBe(true)
-  await expect(gift.locator('a')).toHaveAttribute('href', `https://www.youtube.com/results?search_query=${encodeURIComponent(name)}`)
-  for (const s of ['.score', '.gift a', '#ask', '#share']) await expect(page.locator(s)).toBeInViewport({ ratio: 1 })
+  await expect(gift.locator('div a').first()).toHaveAttribute('href', `https://kinolights.com/search?keyword=${encodeURIComponent(name)}`)
+  await expect(gift.locator('div a').last()).toHaveAttribute('href', `https://www.youtube.com/results?search_query=${encodeURIComponent(`${name} 예고편`)}`)
+  for (const s of ['.score', '.gift div', '#ask', '#share']) await expect(page.locator(s)).toBeInViewport({ ratio: 1 })
   expect(await wide(page)).toBeLessThanOrEqual(0)
   expect(errors).toEqual([])
 })

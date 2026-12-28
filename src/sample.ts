@@ -1,5 +1,5 @@
 import { chosen, show, trim } from './party.ts'
-import { nextStep } from './prize.ts'
+import { steps } from './prize.ts'
 import { isDud, seeded, type Question } from './rules.ts'
 import { josa } from './words.ts'
 
@@ -21,12 +21,21 @@ export function sampleBox(questions: Question[], week: string, names: string[], 
   const open = questions.filter(q => q.theme === 'drama' && !soon.has(q.url ?? '')), first = open.find(q => q.url === FIRST)
   const s = [...(first ? [first] : []), ...open].map(sampleRound).find(Boolean)
   if (!s) return ''
-  const q = s.question, pick = chosen([s], CATS.length), go = nextStep('drama', pick.name), said = q.cards.find(c => c.name === pick.name)!.ais.map(k => names[k])
+  const q = s.question, pick = chosen([s], CATS.length), said = q.cards.find(c => c.name === pick.name)!.ais.map(k => names[k])
   const on = (i: number) => ({ cats: s.picks.flatMap((x, p) => (x === i ? [p] : [])), bots: s.ais.flatMap((x, k) => (x === i ? [k] : [])) })
   const rows = q.cards.map((c, i) => ({ c, i, ...on(i) })).filter(r => r.cats.length || r.bots.length).sort((a, b) => b.cats.length + b.bots.length - a.cats.length - a.bots.length)
   const url = `https://www.genrank.com/ko-kr/q/${esc(q.url ?? '')}`
   return `<section class="sheet sample"><h2>한 판은 이렇게 끝나요</h2><p class="lead">${esc(q.text)}</p>
-<ul class="flipped">${rows.map(r => `<li><b>${esc(r.c.name)}</b><small>AI ${r.c.ais.length}곳이 말함</small><span>${r.cats.map(tag).join('')}${r.bots.map(k => `<img src="/art/robot-${k}.webp" alt="${esc(names[k])}" loading="lazy">`).join('')}</span>${r.cats.length ? `<em>${r.cats.length + r.bots.length === 1 ? `혼자 골라서 ${s.gains[r.cats[0]]}점` : `${r.cats.length + r.bots.length}명이 몰려 ${s.gains[r.cats[0]]}점씩`}</em>` : ''}</li>`).join('')}</ul>
-<section class="gift"><h2>오늘은 이거!</h2><b>${esc(pick.name)}</b><p>${CATS[pick.by!][0]} 고양이가 골랐고, ${said.map(esc).join(', ')}${josa(said.at(-1)!, '이', '가')} 말했어요</p><div>${out(go.url, go.label)}<a href="/?together">친구와 해 보기</a></div></section>
-<p class="note">고양이 셋이 고른 것은 보기예요. 로봇이 고른 것과 AI 수는 ${Number(week.slice(5, 7))}월 ${Number(week.slice(8))}일 주의 진짜 답변이고, 점수는 게임과 똑같이 셌어요. 출처: ${out(url, 'GenRank.com 원문')}</p></section>`
+<ul class="flipped">${rows.map(r => `<li><b>${named(q, r.c.name)}</b><small>AI ${r.c.ais.length}곳이 말함</small><span>${r.cats.map(tag).join('')}${r.bots.map(k => `<img src="/art/robot-${k}.webp" alt="${esc(names[k])}" loading="lazy">`).join('')}</span>${r.cats.length ? `<em>${r.cats.length + r.bots.length === 1 ? `혼자 골라서 ${s.gains[r.cats[0]]}점` : `${r.cats.length + r.bots.length}명이 몰려 ${s.gains[r.cats[0]]}점씩`}</em>` : ''}</li>`).join('')}</ul>
+<section class="gift"><h2>오늘은 이거!</h2><b>${named(q, pick.name)}</b><p>${CATS[pick.by!][0]} 고양이가 골랐고, ${said.map(esc).join(', ')}${josa(said.at(-1)!, '이', '가')} 말했어요</p><div>${steps('drama', pick.name).map(x => out(x.url, x.label)).join('')}<a href="/?together">친구와 해 보기</a></div></section>
+<p class="note">고양이 셋이 고른 것은 보기예요. 로봇이 고른 것과 AI 수는 ${Number(week.slice(5, 7))}월 ${Number(week.slice(8))}일 주의 진짜 답변이고, 점수는 게임과 똑같이 셌어요. 출처: ${out(url, '이 질문의 GenRank.com 원문')}</p></section>`
+}
+/** 작품 이름을 GenRank.com의 그 작품 페이지로 잇는다. 주소를 모르면 이름만 쓴다. */
+const named = (q: Question, name: string) => (q.links?.[name] ? out(`https://www.genrank.com/ko-kr/e/${encodeURIComponent(q.links[name])}`, esc(name)) : esc(name))
+
+/** 게임이 쓰는 질문 가운데 몇 개. 우리 분석 페이지와 GenRank.com의 그 질문을 함께 단다. */
+export function askedBox(questions: Question[], week: string, soon: Set<string> = new Set()): string {
+  const list = questions.filter(q => q.theme === 'drama' && !soon.has(q.url ?? '')).slice(0, 5)
+  if (!list.length) return ''
+  return `<section class="sheet asks"><h2>AI에게 이렇게 물었어요</h2><ul>${list.map(q => `<li><a href="/q/${esc(q.url ?? '')}/">${esc(q.text)}</a>${out(`https://www.genrank.com/ko-kr/q/${esc(q.url ?? '')}`, 'GenRank.com 원문')}</li>`).join('')}</ul><p class="note">${Number(week.slice(5, 7))}월 ${Number(week.slice(8))}일 주 측정. <a href="/questions/">질문 모두 보기</a></p></section>`
 }

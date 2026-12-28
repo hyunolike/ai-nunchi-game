@@ -36,7 +36,8 @@ for (const [w, h] of [[320, 568], [360, 640], [390, 844]]) test(`${w}×${h}에�
     await page.locator('#on').tap()
   }
   await expect(page.locator('.gift h2')).toHaveText('오늘은 이거!')
-  await expect(page.locator('.gift a')).toHaveAttribute('href', /youtube\.com\/results/)
+  await expect(page.locator('.gift div a').first()).toHaveAttribute('href', /kinolights\.com\/search/)
+  await expect(page.locator('.gift div a').last()).toHaveAttribute('href', /youtube\.com\/results/)
   for (const s of ['.gift', '#ask']) await expect(page.locator(s)).toBeInViewport({ ratio: 1 })
   await expect(page.locator('.star a')).toHaveAttribute('href', 'https://github.com/hyunolike/ai-nunchi-game')
   // 스티커만 남고 하루 기록은 그대로다.
@@ -44,7 +45,7 @@ for (const [w, h] of [[320, 568], [360, 640], [390, 844]]) test(`${w}×${h}에�
   await expect(page.locator('.growing-bar')).toBeVisible()
   expect(await page.evaluate(() => Object.keys(localStorage))).toEqual(['ai-nunchi.stickers.v1'])
   await page.locator('#quit').tap()
-  await expect(page.locator('.games button')).toHaveCount(4)
+  await expect(page.locator('.games button')).toHaveCount(3)
   expect(errors).toEqual([])
 })
 test('첫 화면의 큰 카드로 들어가 인원을 고르고, 질문이 화면 안에 크게 보이며, 세는 중에 그만하면 처음 화면에 머문다', async ({ page }) => {
@@ -65,7 +66,7 @@ test('첫 화면의 큰 카드로 들어가 인원을 고르고, 질문이 화�
   await expect(page.locator('#call')).toContainText('셋')
   await page.locator('#quit').evaluate(b => (b as HTMLElement).click())
   await page.waitForTimeout(3500)
-  await expect(page.locator('.games button')).toHaveCount(4)
+  await expect(page.locator('.games button')).toHaveCount(3)
   await expect(page.locator('.party')).toHaveCount(0)
 })
 test('여러 손가락을 못 쓰는 컴퓨터에서는 숫자 키로 함께 고른다', async ({ browser }) => {

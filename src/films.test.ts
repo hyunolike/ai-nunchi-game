@@ -21,10 +21,11 @@ describe('한국 영화 41년의 빈칸', () => {
     expect(Object.values(data.canon).reduce((a, b) => a + b)).toBe(100)
     expect(data.inCanon).toBe(within(data.canon, data.gap))
   })
-  it('첫 화면에 빈 기간과 측정 주, 원문을 함께 보인다', () => {
+  it('첫 화면에 두 목록의 편수와 측정 주, 두 원문을 함께 보인다', () => {
     const html = gapBox(data)
-    for (const s of ['1962년부터 2002년까지', '41년', 'AI 6곳', '12월 20일 주', 'https://www.genrank.com/ko-kr/q/korean-films-all-time-ko', 'href="/gap/"']) expect(html).toContain(s)
-    // 페이지에서 맞힐 답은 미리 알려 주지 않는다.
-    expect(html).not.toContain(`${data.inCanon}편`)
+    for (const s of ['1962~2002년', '41년', 'AI 6곳', `${data.films.length}편 중 <b>0편</b>`, `100편 중 <b>${data.inCanon}편</b>`, '12월 20일 주', 'https://www.genrank.com/ko-kr/q/korean-films-all-time-ko', 'https://www.kmdb.or.kr/', 'href="/gap/"']) expect(html).toContain(s)
+    // 빈칸의 양 끝 작품은 GenRank의 작품 페이지로 잇는다.
+    expect(data.edge.map(e => [e.name, e.year])).toEqual([['오발탄', data.gap.from - 1], ['살인의 추억', data.gap.to + 1]])
+    for (const e of data.edge) expect(html).toContain(`https://www.genrank.com/ko-kr/e/${encodeURIComponent(e.slug)}`)
   })
 })

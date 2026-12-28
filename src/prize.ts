@@ -26,3 +26,8 @@ export function nextStep(theme: string | null, name: string): { label: string; u
   if (theme && GO.includes(theme)) return { label: L('지도에서 찾기', 'Find it on the map', 'マップで探す'), url: `https://www.google.com/maps/search/?api=1&query=${q}` }
   return { label: L('검색해 보기', 'Look it up', 'もっと知る'), url: LANG === 'ko' ? `https://search.naver.com/search.naver?query=${q}` : `https://www.google.com/search?q=${q}` }
 }
+/** 결과에서 보여 줄 다음 할 일. 한국어판의 드라마와 영화는 볼 수 있는 곳부터 찾게 한다. */
+export function steps(theme: string | null, name: string): { label: string; url: string }[] {
+  if (LANG !== 'ko' || theme !== 'drama') return [nextStep(theme, name)]
+  return [{ label: '볼 수 있는 곳', url: `https://kinolights.com/search?keyword=${encodeURIComponent(name)}` }, { label: '예고편 보기', url: `https://www.youtube.com/results?search_query=${encodeURIComponent(`${name} 예고편`)}` }]
+}
