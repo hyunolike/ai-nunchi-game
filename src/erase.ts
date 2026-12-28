@@ -36,14 +36,14 @@ export function eraseBox(d: Firsts, seen: Set<string> | null): string {
   const top = d.films.slice(0, 3), sum = top.reduce((n, f) => n + f.n, 0), last = top.at(-1)!.name
   const fact = `첫 추천 ${d.of}번 가운데 <b>${sum}번</b>이 ${top.map(f => `「${esc(f.name)}」`).join(', ')}${josa(last, '이었어요', '였어요')}.`
   const head = '<h2 id="erase">이 중에 본 영화는?</h2>'
-  if (!seen) return `<section class="erase" aria-labelledby="erase">${head}<p>AI ${d.models}곳에 한국 영화를 골라 달라고 했더니 ${fact}</p><ul class="told-films">${d.films.map(f => `<li>${about(f)} <small>${f.n}번</small></li>`).join('')}</ul>${d.fresh.length ? `<p>지난주 답에 없던 영화 ${d.fresh.length}편: ${d.fresh.map(about).join(', ')}</p>` : ''}${from(d)}</section>`
+  if (!seen) return `<section class="erase" aria-labelledby="erase">${head}<p>AI ${d.models}곳에 한국 영화를 골라 달라고 했더니 ${fact}</p><ul class="told-films">${d.films.map(f => `<li>${about(f)} <small>${f.n}번</small></li>`).join('')}</ul>${d.fresh.length ? `<p>지난주 답에 없던 영화 ${d.fresh.length}편: ${d.fresh.map(about).join(', ')}</p>` : ''}<p><a href="/map/">안 본 영화 지도: AI의 답을 어디부터 읽을까</a></p>${from(d)}</section>`
   return `<section class="erase" aria-labelledby="erase">${head}<ul class="films">${d.films.slice(0, SHOWN).map(f => chip(f, seen.has(f.name), f.n)).join('')}</ul><div class="mine" role="status">${mineBox(d, seen)}</div></section>`
 }
 /** 첫 화면의 아래쪽. 나머지 영화와 이번 주에 새로 나온 영화, 센 방법을 펼쳐 본다. */
 export function moreBox(d: Firsts, seen: Set<string>): string {
   const t = tally(d, seen), rest = d.films.slice(SHOWN), top = d.films.slice(0, 3)
   const fresh = d.fresh.length ? `<h2>이번 주 AI가 새로 말한 영화 ${d.fresh.length}편</h2><p id="fresh-left">${freshText(t.left)}</p><details data-more="fresh"><summary>새 영화 보고 지우기</summary><ul class="films">${d.fresh.map(f => chip(f, seen.has(f.name))).join('')}</ul><p class="from">지난주 한국 영화 질문의 답에 없던 이름이에요. 표기가 달라 새것으로 센 이름이 있을 수 있어요.</p></details>` : ''
-  return `<section class="more-films">${fresh}<details data-more="rest"><summary>맨 먼저 권한 영화 ${rest.length}편 더 지우기</summary><ul class="films">${rest.map(f => chip(f, seen.has(f.name), f.n)).join('')}</ul></details><details data-more="how"><summary>어떻게 셌나요?</summary><p>세 편이 ${d.of}번 가운데 ${top.reduce((n, f) => n + f.n, 0)}번을 차지했어요: ${top.map(f => `${about(f)} ${f.n}번`).join(', ')}. <a href="/t/">작품별로 보기</a></p>${from(d)}</details></section>`
+  return `<section class="more-films"><a class="to-map" href="/map/">안 본 영화 지도 보기</a>${fresh}<details data-more="rest"><summary>맨 먼저 권한 영화 ${rest.length}편 더 지우기</summary><ul class="films">${rest.map(f => chip(f, seen.has(f.name), f.n)).join('')}</ul></details><details data-more="how"><summary>어떻게 셌나요?</summary><p>세 편이 ${d.of}번 가운데 ${top.reduce((n, f) => n + f.n, 0)}번을 차지했어요: ${top.map(f => `${about(f)} ${f.n}번`).join(', ')}. <a href="/t/">작품별로 보기</a></p>${from(d)}</details></section>`
 }
 const freshText = (left: number) => (left ? `아직 지우지 않은 영화가 <b>${left}편</b> 있어요.` : '모두 봤어요!')
 

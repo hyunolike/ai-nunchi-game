@@ -204,7 +204,7 @@ ${script(`  ${press}
     lead: 'AI의 추천은 얼마나 믿고 참고하면 좋을까요? 먼저 맞혀 보고 실제 데이터로 확인해 보세요.',
     card: { id: 'insights', small: 'AI 6곳의 실제 답', text: 'AI 답에서 찾은 것', note: '먼저 맞혀 보고 확인하는 이야기' },
     body: `<a class="twin" href="/twin/"><span>${[0, 1, 2, 3, 4, 5].map(bot).join('')}</span><b>나와 가장 닮은 AI는?</b><small>질문 ${TWIN.slugs.length}개로 알아봐요</small></a>
-<section><h2>고를 때 쓰기</h2><ul class="cards"><li><h3><a href="/guide/">분야별 AI 추천 사용법</a></h3><p>한 곳에만 물어봐도 될지 분야마다 정리했어요.</p></li></ul></section>
+<section><h2>고를 때 쓰기</h2><ul class="cards"><li><h3><a href="/map/">안 본 영화 지도</a></h3><p>본 영화를 지우면 AI의 답을 어디부터 읽을지 알려 드려요. AI가 말하지 않은 흥행작도 있어요.</p></li><li><h3><a href="/guide/">분야별 AI 추천 사용법</a></h3><p>한 곳에만 물어봐도 될지 분야마다 정리했어요.</p></li></ul></section>
 <section><h2>맞혀 보고 확인하기</h2><ul class="cards">${list.map(x => `<li><h3><a href="/${x.id}/">${esc(x.name)}</a></h3><p>${esc(x.about)}</p></li>`).join('')}</ul></section>
 <section><h2>매주 새로 나와요</h2><ul class="cards"><li><h3><a href="/weekly/">이번 주 AI의 답은 얼마나 달라졌을까</a></h3><p>새 측정이 나올 때마다 다시 세요.</p></li><li><h3><a href="/questions/">질문마다 AI 6곳의 답 보기</a></h3><p>AI가 말한 순서와 원문을 볼 수 있어요.</p></li></ul></section>`,
     source: `<section class="source"><h2>출처</h2><ul><li>AI의 답은 ${ext(GENRANK, 'GenRank.com')}이 매주 AI 6곳에 물어 공개한 것입니다. 측정 주와 원문은 글마다 적었습니다.</li><li>견준 기록은 국토교통부, 영화진흥위원회, 한국영상자료원에서 왔습니다.</li><li>이름이 많이 나왔다는 뜻이며 품질이나 순위가 아닙니다. <a href="/about-data/">계산식과 한계</a></li></ul></section>`,

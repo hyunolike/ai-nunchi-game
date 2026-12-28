@@ -6,6 +6,7 @@
 
 - 해 보기: https://ai-nunchi-game.hyunolike.dev ([여럿이 바로 하기](https://ai-nunchi-game.hyunolike.dev/?together), [English](https://ai-nunchi-game.hyunolike.dev/en/), [日本語](https://ai-nunchi-game.hyunolike.dev/ja/))
 - 찾은 것: 한국 영화를 골라 달라고 다섯 가지로 물었더니 AI 6곳의 첫 추천 30번 가운데 **14번이 「기생충」, 「살인의 추억」, 「8월의 크리스마스」 세 편**이었습니다(2026년 12월 27일 주). 첫 화면에서 본 영화를 지우면 내 숫자가 나옵니다.
+- 공공데이터와 견줘 찾은 것: 관객이 많은 한국 영화 100편 가운데 61편을 AI 6곳이 말하지 않았습니다(2026년 12월 27일 주, 한국 영화 질문 6개). 943만 명이 본 「엑시트」와 913만 명이 본 「관상」도 2주 연속 없었습니다. [안 본 영화 지도](https://ai-nunchi-game.hyunolike.dev/map/)
 - 또 찾은 것: 그 첫 추천 30번 가운데 적어도 23번은 관객 150만 명을 넘긴 작품이었습니다(영화진흥위원회 기록과 견줌). 우리 중 누가 봤는지는 AI도 모르니 마지막에 손으로 물어봅니다.
 - 또 찾은 것: 한국 영화 최고작을 물으면 1962년부터 2002년까지 41년이 비어 있었습니다(2026년 12월 20일 주). AI가 말한 15편 중 0편, 영화인 240명이 뽑은 100편 중 59편입니다. 한 주 뒤에는 16편 중 3편이 나왔습니다. ([연도별로 보기](https://ai-nunchi-game.hyunolike.dev/gap/))
 - 또 찾은 것: 천만 관객을 넘은 한국 영화를 물으면 25편 가운데 많게는 25편, 적게는 6편을 말합니다. 1,174만 명이 본 「태극기 휘날리며」를 말한 AI는 6곳 중 1곳입니다. ([표로 보기](https://ai-nunchi-game.hyunolike.dev/million/))
@@ -216,6 +217,7 @@ AI 3곳이 말한 「이상한 변호사 우영우」를 혼자 골라 6점을 �
 | `/steady/` | 한 주 뒤 첫 추천이 달라진 비율 | [같은 AI에게 한 주 뒤 다시 물으면?](https://ai-nunchi-game.hyunolike.dev/steady/) |
 | `/agree/` | AI의 의견이 모이는 분야와 갈리는 분야 | [AI의 의견은 언제 모이고 언제 갈릴까?](https://ai-nunchi-game.hyunolike.dev/agree/) |
 | `/on-time/` | AI가 말한 항공사와 국토교통부 등급 | [제시간에 뜨는 항공사, AI와 정부 평가는 같을까?](https://ai-nunchi-game.hyunolike.dev/on-time/) |
+| `/map/` | 본 영화를 지우면 AI마다 몇 번째부터 읽을지, 흥행작 100편 중 AI가 말하지 않은 영화 | [안 본 영화 지도](https://ai-nunchi-game.hyunolike.dev/map/) |
 | `/gap/` | AI가 꼽은 한국 영화 최고작에서 비어 있는 시절 | [AI의 한국 영화 최고작에는 41년이 비어 있었다](https://ai-nunchi-game.hyunolike.dev/gap/) |
 | `/million/` | 천만 한국 영화를 AI마다 몇 편이나 말했는지 | [천만 한국 영화 25편, AI 6곳은 몇 편이나 말했을까](https://ai-nunchi-game.hyunolike.dev/million/) |
 | `/tongues/` | 세 언어로 물었을 때 달라지는 답 | [묻는 말을 바꾸면 명작도 바뀐다](https://ai-nunchi-game.hyunolike.dev/tongues/) |

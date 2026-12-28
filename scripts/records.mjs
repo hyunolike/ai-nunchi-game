@@ -1,6 +1,7 @@
 // 「진짜 1등 찾기」와 「90초 천만 영화」의 채점에 쓰는 공공데이터를 받는다. 손으로만 실행하고, 게임과 매일 도는 작업은 부르지 않는다.
 // pnpm records 는 모두, pnpm records kobis 는 하나만 받는다.
 // ftc 매장 수, kobis 한국 영화 관객 수, world 외국 영화 관객 수, knps 국립공원 탐방객 수, air 항공사 승객 수, foreign 외국 항공사 승객 수, nation 나라별 승객 수
+// top 관객이 많은 한국 영화 100편. 「안 본 영화 지도」에서 AI가 말하지 않은 영화를 찾는 데 쓴다. 연결표가 필요 없다.
 // 어느 이름이 어느 대상인지는 data/records/match.json에서 사람이 정한다. 비슷한 이름을 자동으로 잇지 않는다.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
@@ -33,6 +34,9 @@ export function boxOffice(html) {
   if (!Object.keys(out).length) throw new Error('역대 박스오피스 표를 읽지 못했습니다.')
   return out
 }
+
+/** 관객이 많은 순서로 n편 */
+export const topOf = (all, n = 100) => Object.values(all).sort((a, b) => b.value - a.value).slice(0, n)
 
 /** 국립공원공단의 연도별 탐방객 수 CSV에서 한 해의 값 */
 export function parkVisitors(csv, year) {
@@ -136,11 +140,11 @@ async function portalFile(id) {
 }
 const only = (all, ids) => ({ none: ids.filter(id => !all[id]), values: Object.fromEntries(Object.entries(all).filter(([id]) => ids.includes(id)).sort((a, b) => b[1].value - a[1].value)) })
 
+const BOX_OFFICE = 'https://www.kobis.or.kr/kobis/business/stat/offc/findFormerBoxOfficeList.do?loadEnd=0&searchType=search&sMultiMovieYn=&sRepNationCd='
+const today = () => new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10)
 /** nation은 K 한국, F 외국이다. */
 async function films(ids, nation) {
-  const url = 'https://www.kobis.or.kr/kobis/business/stat/offc/findFormerBoxOfficeList.do'
-  const all = boxOffice(await (await get(`${url}?loadEnd=0&searchType=search&sMultiMovieYn=&sRepNationCd=${nation}`)).text())
-  const asOf = new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10)
+  const url = BOX_OFFICE.split('?')[0], all = boxOffice(await (await get(BOX_OFFICE + nation)).text()), asOf = today()
   const kept = Object.entries(all).filter(([id, v]) => ids.includes(id) || (nation === 'K' && v.value >= MILLIONS)).sort((a, b) => b[1].value - a[1].value)
   return { none: ids.filter(id => !all[id]), values: Object.fromEntries(kept.map(([id, v]) => [id, { ...v, asOf }])), source: { ask: '이 여섯 편 중 관객이 가장 많은 영화는?', of: '여섯 편', theme: 'drama', measure: '관객 수', unit: '명', about: '전국 극장의 누적 관객 수', when: '{} 기준', provider: '영화진흥위원회 역대 박스오피스', url } }
 }
@@ -162,6 +166,10 @@ const JOBS = {
     return { none, year: YEAR, values, source: { ask: '이 여섯 곳 중 매장이 가장 많은 곳은?', of: '여섯 곳', theme: 'food', measure: '매장 수', unit: '곳', about: '가맹점과 직영점을 더한 수', when: '{} 회계연도', provider: '공정거래위원회 가맹정보', url: 'https://www.data.go.kr/data/15125490/openapi.do' } }
   },
   kobis: ids => films(ids, 'K'),
+  async top() {
+    const url = `${BOX_OFFICE}K`, values = topOf(boxOffice(await (await get(url)).text()))
+    return { none: [], asOf: today(), values, source: { provider: '영화진흥위원회 역대 박스오피스', about: `${SINCE}년 이후 개봉한 한국 영화의 전국 극장 누적 관객 수`, url: BOX_OFFICE.split('?')[0] } }
+  },
   // 「90초 천만 영화」는 한국 영화만 세므로 외국 영화는 파일을 나눈다.
   world: ids => films(ids, 'F'),
   async knps(ids) {
