@@ -17,11 +17,10 @@ export const spotBox = (s: Spot, week: string, lang: Lang = 'ko') => {
   return box(`이번 주 발견: ${day(week)}, AI ${s.of}곳의 답`, `/q/${slug}/`, false, s.text, `출처: <a href="${page('ko-kr')}" target="_blank" rel="noopener">이 질문의 GenRank.com 원문</a>`)
 }
 
-/** scripts/films.mjs가 센 것. gap은 AI가 말한 작품 사이에서 가장 오래 비어 있는 기간이고, edge는 그 앞뒤 작품이다. */
-export type Films = { week: string; slug: string; models: number; gap: { from: number; to: number; years: number }; edge: { name: string; year: number; slug: string }[]; inCanon: number; films: unknown[]; later: { week: string; of: number; said: number; films: unknown[] } }
-/** 첫 화면에 앞세우는 발견. 두 목록에서 같은 시절의 작품이 몇 편인지 나란히 견주고 원문을 모두 단다. */
-export const gapBox = ({ week, slug, models, gap, edge, inCanon, films, later }: Films) => {
-  const out = (url: string, text: string) => `<a href="${url}" target="_blank" rel="noopener">${text}</a>`, film = (e: Films['edge'][number]) => `<span class="film-name">${out(`https://www.genrank.com/ko-kr/e/${encodeURIComponent(e.slug)}`, `「${esc(e.name)}」`)}(${e.year})</span>`
-  const row = (who: string, n: number, of: number) => `<li><span>${who}</span><em>${of}편 중 <b>${n}편</b></em><i style="--w:${n / of}"></i></li>`
-  return `<section class="spot gap"><h2>AI의 한국 영화 최고작에는 ${gap.years}년이 비어 있었어요</h2><p class="span">${gap.from}~${gap.to}년에 나온 작품</p><ul>${row(`AI ${models}곳이 말한 영화`, 0, films.length)}${row('영화인 240명이 뽑은 영화', inCanon, 100)}</ul><p class="from">${film(edge[0])} 다음이 바로 ${film(edge[1])}이에요. ${day(later.week)}에 다시 물었더니 ${later.of}편 중 ${later.films.length}편이 이 시절 작품이었어요. <a href="/gap/">연도별로 보기</a></p><p class="from">${day(week)} 측정, 출처: ${out(`https://www.genrank.com/ko-kr/q/${esc(slug)}`, '「역대 최고의 한국 영화는?」 GenRank.com 원문')}, ${out('https://www.kmdb.or.kr/eng/list/detail/242/0003', '한국영상자료원 100선')}</p></section>`
+/** scripts/crowd.mjs가 센 것. known은 관객 기록이 있는 작품을 맨 먼저 권한 횟수, low는 그 가운데 관객이 가장 적은 작품이다. */
+export type Crowd = { week: string; models: number; of: number; known: number; low: { value: number }; asOf: string; source: { provider: string; url: string }; asked: { slug: string; text: string }[] }
+/** 첫 화면의 발견. 왜 마지막에 본 사람을 묻는지로 이어진다. 답이 되는 작품 이름은 적지 않는다. */
+export const crowdBox = ({ week, models, of, known, low, asOf, source, asked }: Crowd) => {
+  const out = (url: string, text: string) => `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(text)}</a>`, floor = Math.floor(low.value / 100_000) * 10
+  return `<section class="spot gap"><h2>AI가 맨 먼저 권한 한국 영화는 이미 많이 본 작품이었어요</h2><ul><li><span>${floor}만 명 넘게 본 작품</span><em>${of}번 가운데 적어도 <b>${known}번</b></em><i style="--w:${known / of}"></i></li></ul><p>우리 중 누가 봤는지는 AI도 몰라요.<br>그래서 마지막에 손으로 물어봐요.</p><details><summary>어떻게 셌나요?</summary><p class="from">${day(week)}, AI ${models}곳에 질문 ${asked.length}개를 물어 맨 먼저 나온 이름을 관객 기록과 견줬어요. 기록에 없는 ${of - known}번은 세지 않았어요. 관객 수로 답이 정해지는 천만 영화 질문은 뺐어요.</p><p class="from">출처: GenRank.com ${asked.map(a => out(`https://www.genrank.com/ko-kr/q/${a.slug}`, `「${a.text}」`)).join(', ')}, ${out(source.url, source.provider)}(${asOf} 기준)</p></details></section>`
 }

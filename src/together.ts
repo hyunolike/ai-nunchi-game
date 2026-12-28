@@ -1,10 +1,12 @@
 import { AI_NAMES, brandOf, pageOf, type GameSet } from './data'
 import { cut, lift, pass, release, start, touch } from './lift'
-import { chosen, partyQuestions, PARTY_ROUNDS, scenes, show, sums, winners, type Pick, type Shown } from './party'
+import { partyQuestions, PARTY_ROUNDS, scenes, show, sums, winners, type Pick, type Shown } from './party'
 import { oracleBox, wireOracle } from './oracle-view'
 import { steps } from './prize'
 import { esc, face, link, weekText } from './recap'
 import { isDud, type Question } from './rules'
+import { candidates, forget, remember, seenBefore, type Settled } from './seen'
+import { roomBox, seenCheck, wireRoom } from './seen-view'
 import { sfx, wake } from './sfx'
 import { josa } from './words'
 
@@ -50,7 +52,7 @@ export function together(app: HTMLElement, o: Options) {
   /** 여러 손가락을 받지 못하는 기기에서 여럿이면 눌러서 고른다. */
   const pickWay = (w: typeof way) => { way = w; press('[data-way]', $(`[data-way=${w}]`)) }
   const press = (all: string, on: HTMLElement) => app.querySelectorAll(all).forEach(b => b.setAttribute('aria-pressed', `${b === on}`))
-  const next = () => (shown.length === PARTY_ROUNDS ? finish() : way === 'secret' ? whisper(0, []) : hold(way === 'tap'))
+  const next = () => (shown.length === PARTY_ROUNDS ? confirm() : way === 'secret' ? whisper(0, []) : hold(way === 'tap'))
   const step = () => `${shown.length + 1} / ${PARTY_ROUNDS}판${shown.length + 1 === PARTY_ROUNDS ? ', 점수 2배' : ''}`
   const boost = () => (shown.length + 1 === PARTY_ROUNDS ? 2 : 1)
 
@@ -221,21 +223,30 @@ export function together(app: HTMLElement, o: Options) {
     return cats || bots ? `${[cats && `고양이 ${cats}명`, bots && `로봇 ${bots}명`].filter(Boolean).join(', ')}과 나눔` : '혼자 골라서 2배'
   }
 
-  function finish() {
+  /** 세 판에서 나온 작품을 놓고, 아무도 안 본 것이 나올 때까지 묻는다. */
+  function confirm() {
+    const list = candidates(shown, people, seenBefore(o.store))
+    seenCheck({ app, people, tap: way !== 'lift', muted: o.muted, sound: o.sound, draw, live: () => scene, cats: CATS, cat, bot }, list, r => { remember(o.store, r?.passed.map(x => x.name) ?? []); finish(r, r?.pick ?? list[0]) })
+  }
+
+  function finish(r: Settled | null, pick: ReturnType<typeof candidates>[number]) {
+    document.documentElement.classList.remove('table-on')
     const solo = shown.some(s => s.gains.some((g, p) => g > 0 && [...s.picks, ...s.ais].filter(i => i === s.picks[p]).length === 1))
-    const totals = sums(shown, people), win = winners(totals), pick = chosen(shown, people), go = steps('drama', pick.name)
+    const totals = sums(shown, people), win = winners(totals), go = steps('drama', pick.name)
     const said = pick.question.answers.flatMap((l, k) => (l.includes(pick.name) ? [AI_NAMES[k]] : []))
     draw(`<section class="party end"><div class="sheet"><p class="versus">${people === 1 ? `세 판에 ${totals[0]}점!` : win.length === people ? '모두 비겼어요!' : `${win.map(tag).join(' ')} 고양이 승리!`}</p>
-      <section class="gift"><h2>오늘은 이거!</h2><b>${named(pick.question, pick.name)}</b><p>${pick.by === null ? '' : `${CATS[pick.by][0]} 고양이가 골랐고, `}${said.join(', ')}${josa(said.at(-1)!, '이', '가')} 말했어요</p><div>${go.map(x => link(x.url, x.label)).join('')}<button id="ask">친구에게 보내기</button></div><p id="asked" role="status"></p></section>
+      <section class="gift"><h2>오늘은 이거!</h2><b>${named(pick.question, pick.name)}</b>${r ? `<p class="none">${r.clean ? (people === 1 ? '아직 안 본 작품이에요' : '우리 중 아무도 안 봤어요') : '모두 누가 본 작품이라 가장 적게 본 것이에요'}</p>` : ''}<p>${pick.by === null ? '' : `${CATS[pick.by][0]} 고양이가 골랐고, `}${said.join(', ')}${josa(said.at(-1)!, '이', '가')} 말했어요</p><div>${go.map(x => link(x.url, x.label)).join('')}<button id="ask">친구에게 보내기</button></div><p id="asked" role="status"></p></section>
       <ol class="gains">${totals.map((t, p) => ({ t, p })).sort((a, b) => b.t - a.t).map(({ t, p }) => `<li>${tag(p)}<b>${t}점</b></li>`).join('')}</ol>
+      ${roomBox(r, people, tag)}
       ${oracleBox(pick.question, pick.name, o.set.week, o.store, o.today)}
       ${o.reward(['finger', ...(solo ? ['solo'] : [])])}
       <button id="more" class="main">한 번 더</button><button id="quit" class="line">처음으로</button>
       <p class="note">AI가 말한 이름일 뿐 작품의 순위가 아니에요. ${weekText(o.set.week)} 답변, 출처: ${link(pageOf(pick.question), '이 질문의 GenRank.com 원문')}</p></div>${o.star.box()}</section>`)
     o.star.wire()
     wireOracle(app, pick.question, pick.name, o.set.week, o.store, o.today)
+    wireRoom(app, r, o.set.week, () => forget(o.store))
     sfx('win', o.muted())
-    $('#ask').onclick = () => void o.send($('#asked'), `우리 오늘은 「${pick.name}」 보자!\nAI ${said.length}곳이 말한 작품이야. 볼 수 있는 곳: ${go[0].url}`, `${location.origin}/?together`)
+    $('#ask').onclick = () => void o.send($('#asked'), `우리 오늘은 「${pick.name}」 보자!${r?.clean && people > 1 ? ' 아무도 안 봤어.' : ''}\nAI ${said.length}곳이 말한 작품이야. 볼 수 있는 곳: ${go[0].url}`, `${location.origin}/?together`)
     $('#more').onclick = () => { list = partyQuestions(o.set.questions.filter(q => q.theme === 'drama'), `${Date.now()}`, new Set([...o.skip, ...list.map(q => q.url ?? '')])); setup() }
   }
   if (o.people) { people = o.people; way = !touches && people > 1 ? 'tap' : 'lift'; next() } else setup()

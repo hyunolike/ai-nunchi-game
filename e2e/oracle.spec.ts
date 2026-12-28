@@ -16,6 +16,7 @@ test('결과에서 볼 곳을 찾고 다음 주를 예언하면, 첫 화면이 �
   await page.locator('[data-way=secret]').tap()
   await page.locator('#go').tap()
   for (let n = 0; n < 3; n++) { await page.locator('#look').tap(); await page.locator('.choices button').first().tap(); await page.locator('#on').tap() }
+  await page.locator('#skip').tap()
   await expect(page.locator('.oracle')).toContainText(/답한 \d곳 중 \d곳이/)
   await page.locator('[data-bet=more]').tap()
   await expect(page.locator('[data-bet=more]')).toHaveAttribute('aria-pressed', 'true')

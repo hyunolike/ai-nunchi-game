@@ -5,9 +5,16 @@ import data from '../src/data.json' with { type: 'json' }
 /** 이번 주를 지난주 원문과 견준 기록. 원문이 없던 주는 firsts가 비어 있다. */
 const news = JSON.parse(readFileSync(`data/changes/${data.week}.json`, 'utf8'))
 
-test('첫 화면은 대표 게임 다음에 알아보기와 더 놀기를 나눠 보여 준다', async ({ page }) => {
+test('첫 화면은 손가락 눈치게임 하나를 앞세우고 다른 놀이와 알아보기를 그 아래에 모은다', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 })
   await page.goto('/')
+  await expect(page.locator('.sheet').first().locator('.games')).toHaveCount(0)
+  await expect(page.locator('.steps li')).toHaveCount(3)
+  const top = async (s: string) => (await page.locator(s).first().boundingBox())!.y
+  expect(await top('.hero')).toBeLessThan(await top('.spot'))
+  expect(await top('.spot')).toBeLessThan(await top('.games'))
+  expect(await top('.games')).toBeLessThan(await top('.doors'))
+  await expect(page.locator('.ten-box h2')).toHaveText('다른 놀이')
   await expect(page.locator('.doors h2')).toHaveText('AI의 답 알아보기')
   await expect(page.locator('.doors a')).toHaveCount(3)
   for (const a of await page.locator('.doors a').all()) expect((await a.boundingBox())!.height).toBeGreaterThanOrEqual(44)

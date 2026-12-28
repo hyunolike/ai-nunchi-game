@@ -5,7 +5,7 @@ import { bestLine, lesson, profiles, trait } from './insight'
 import { COLOR, MARK, esc, face, lessonText, link, recap, side, weekText } from './recap'
 import { STAGES, catFile, headFile, levelOf, type Mood } from './evolve'
 import { showGuide } from './guide'
-import { pickSpot, spotBox, gapBox } from './spot'
+import { crowdBox, pickSpot, spotBox } from './spot'
 import { doorsBox } from './doors'
 import { prize, steps } from './prize'
 import { askedBox, sampleBox } from './sample'
@@ -15,7 +15,7 @@ import { backway } from './back'
 import { isMuted, setMuted } from './mute'
 import { together } from './together'
 import { usable } from './land'
-import FILMS from '../data/films.json'
+import CROWD from '../data/crowd.json'
 import MILLION from './million.json'
 import { counts } from './million'
 import { ABROAD, HINTS, LANG, others, t as L, s as many, shelf } from './lang'
@@ -163,7 +163,7 @@ function party(people?: number) {
 /** 첫 화면의 게임 카드. 목표를 한 줄로 말한다. */
 const card = (id: string, picture: string, name: string, goal: string) => `<button id="${id}"><img src="${art}st-${picture}.webp" alt="" width="96" height="96"><span><b>${name}</b><small>${goal}</small></span></button>`
 /** 손가락 눈치게임은 인원을 누르면 바로 시작한다. */
-const hero = () => `<section class="hero"><img src="${art}st-finger.webp" alt="" width="96" height="96"><div><h2 id="many">손가락 눈치게임</h2><p>작품이 지나갈 때 손을 떼요.<br>로봇과 안 겹치면 <b>두 배!</b></p></div><div class="many" role="group" aria-labelledby="many">${[1, 2, 3, 4].map(n => `<button data-people="${n}">${n}명</button>`).join('')}</div><button id="party" class="line">누르고 있기 어렵다면</button></section>`
+const hero = () => `<section class="hero"><img src="${art}st-finger.webp" alt="" width="96" height="96"><div><h2 id="many">손가락 눈치게임</h2><p>휴대폰 하나에 모두<br><b>손가락을 올려요.</b></p></div><div class="many" role="group" aria-labelledby="many">${[1, 2, 3, 4].map(n => `<button data-people="${n}">${n}명</button>`).join('')}</div><button id="party" class="line">누르고 있기 어렵다면</button></section>`
 /** 게임을 받는 동안의 상황을 첫 화면의 한 줄에 알린다. */
 const tell = (text: string) => { const el = app.querySelector('#state'); if (el) el.textContent = text }
 /** 오늘 풀 문제. 답을 미리 알려 주지 않으려고 다른 놀이에서 뺀다. */
@@ -205,8 +205,15 @@ function millionBox() {
   const q = now.questions.find(x => x.url === MILLION.slug), all = q && !todays().has(MILLION.slug) ? counts(MILLION.films, q.said ?? q.answers).filter(n => n !== null) : []
   if (LANG !== 'ko' || !q || all.length < 3) return ''
   const [low, high] = [Math.min(...all), Math.max(...all)]
-  return `<section class="ten-box"><h2>더 놀기</h2><div class="rows">${card('million', 'crown', '90초 천만 영화', `${MILLION.films.length}편 가운데 AI는 ${low === high ? `${low}편` : `${low}편부터 ${high}편까지`} 말했어요. 나는?`)}</div><p class="from">${weekText(now.week)} 답변, 출처: ${link(pageOf(q), 'GenRank.com 원문')}, ${link(MILLION.url, MILLION.provider)}</p></section>`
+  return `<div class="rows">${card('million', 'crown', '90초 천만 영화', `${MILLION.films.length}편 가운데 AI는 ${low === high ? `${low}편` : `${low}편부터 ${high}편까지`} 말했어요. 나는?`)}</div><p class="from">${weekText(now.week)} 답변, 출처: ${link(pageOf(q), 'GenRank.com 원문')}, ${link(MILLION.url, MILLION.provider)}</p>`
 }
+/** 손가락 눈치게임 말고 할 수 있는 것을 한데 모은다. 어느 것을 해도 같은 고양이가 자란다. */
+function plays(stuck: ReturnType<typeof book>, mine: boolean) {
+  const land = landButton(), real = realButton()
+  return `<section class="ten-box"><h2>다른 놀이</h2><div class="games">${card('quiz', 'star', '오늘의 문제', '로봇 여섯보다 높은 점수를 내요')}${land}${real}</div><p id="state" role="status">${land && real ? '' : NOTICE.empty}</p>${millionBox()}${growing(stuck)}${mine ? album(stuck) : ''}</section>`
+}
+/** 처음 온 사람이 누르기 전에 무엇을 하는지 안다. */
+const STEPS = '<ol class="steps"><li>작품이 한 편씩 지나가요</li><li>고르고 싶을 때 손을 떼요. 로봇과 안 겹치면 두 배!</li><li>본 사람이 없는 작품이 오늘 볼 것이에요</li></ol>'
 function wireMillion() {
   const go = app.querySelector<HTMLButtonElement>('#million')
   if (go) go.onclick = async () => {
@@ -257,8 +264,7 @@ function home() {
   const stuck = book(store), mine = Object.keys(stuck.got).length > 0
   // 오늘 풀 문제의 답을 미리 알려 주지 않는다.
   const soon = todays(), spot = now === LATEST ? pickSpot(SPOTS, new Set(now.questions.map(q => q.url ?? '')), soon) : undefined
-  // 한국 영화의 빈칸은 한국어판에서만 앞세우고, 그 질문이 오늘 문제로 나오는 날에는 이번 주 발견을 보인다.
-  const told = LANG === 'ko' && !soon.has(FILMS.slug)
+  const told = LANG === 'ko'
   // 도전장이나 질문을 보고 온 사람에게는 오늘의 문제를 바로 보인다.
   const front = LANG === 'ko' && invited.rival === null && !invited.broken && !from
   app.innerHTML = `<section class="home">
@@ -269,15 +275,15 @@ function home() {
       ${trouble ? `<p class="trouble" role="status">${trouble}</p>` : ''}
       ${dare ? `<p class="rival">${L(`친구가 ${invited.theme ? `「${THEMES[invited.theme]}」에서 ` : ''}${dareScore()}점을 냈어요!`, `Your friend scored ${dareScore()}${invited.theme ? ` in ${THEMES[invited.theme]}` : ''}!`, `友だちが${invited.theme ? `「${THEMES[invited.theme]}」で` : ''}${dareScore()}点を出しました！`)}</p><button id="start" class="main">${L('도전 받기', 'Accept the challenge', '挑戦を受ける')}</button>`
         : from ? `<p class="lead">${L(`「${esc(from.text)}」<br>AI들은 뭐라고 답했을까요?`, `“${esc(from.text)}”<br>What did the AIs say?`, `「${esc(from.text)}」<br>AIは何と答えた？`)}</p><button id="start" class="main">${L('이 질문으로 시작', 'Start with this question', 'この質問で始める')}</button>`
-        : front ? `<p class="lead">오늘 뭐 볼지 못 정했다면<br><b>AI 6곳이 말한 작품</b>으로 정해요</p>${hero()}<div class="games">${card('quiz', 'star', '오늘의 문제', '로봇 여섯보다 높은 점수를 내요')}${landButton()}${realButton()}</div><p id="state" role="status">${landButton() && realButton() ? '' : NOTICE.empty}</p>`
+        : front ? `<p class="lead">오늘 뭐 볼지 못 정했다면<br><b>아무도 안 본 작품</b>으로 정해요</p>${hero()}${STEPS}`
         : L('', '<p class="lead">Guess <b>what AIs said</b><br>about K-pop, anime and more.<br>Dodge robots, <b>score double!</b></p>', '<p class="lead">AIが<b>何と答えたか</b>を当てるゲーム。<br>ロボットとかぶらなければ<b>2倍！</b></p>')}
-      ${front ? growing(stuck) : `<h2 class="ask">${dare || from ? L('다른 이야기로 하기', 'Or pick a country', '別のテーマで遊ぶ') : L('혼자 푸는 오늘의 문제', 'Today’s quiz: where to?', '今日の問題、どれで遊ぶ？')}</h2>${picker()}${any ? growing(stuck) + attendance() : ''}`}
-      ${mine ? album(stuck) : ''}
+      ${front ? '' : `<h2 class="ask">${dare || from ? L('다른 이야기로 하기', 'Or pick a country', '別のテーマで遊ぶ') : L('혼자 푸는 오늘의 문제', 'Today’s quiz: where to?', '今日の問題、どれで遊ぶ？')}</h2>${picker()}${any ? growing(stuck) + attendance() : ''}`}
+      ${mine && !front ? album(stuck) : ''}
     </div>
     ${front ? oracleNews(now, store, today) : ''}
-    ${told ? gapBox(FILMS) : ''}
+    ${told ? crowdBox(CROWD) : ''}
     ${!told && spot ? spotBox(spot, now.week, LANG) : ''}
-    ${front ? doorsBox + millionBox() : ''}
+    ${front ? plays(stuck, mine) + doorsBox : ''}
     ${any || front ? '' : growing(stuck)}
     ${front ? sampleBox(now.questions, now.week, AI_NAMES, soon) : ''}
     ${told && spot ? spotBox(spot, now.week, LANG) : ''}

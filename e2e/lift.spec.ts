@@ -67,6 +67,10 @@ test('컴퓨터에서는 스페이스 바를 누르고 있다가 떼며, 세는 
     await expect(page.locator('.flipped .who')).toHaveCount(1, { timeout: 8000 })
     await page.locator('#on').press('Enter')
   }
+  // 마지막 확인에서도 스페이스 바를 누르고 있으면 안 본 것이다.
+  await page.keyboard.down('Space')
+  await expect(page.locator('.gift .none')).toHaveText('아직 안 본 작품이에요', { timeout: 8000 })
+  await page.keyboard.up('Space')
   await expect(page.locator('.gift')).toBeVisible()
   if (S) await page.screenshot({ path: `${S}/end.png` })
 })

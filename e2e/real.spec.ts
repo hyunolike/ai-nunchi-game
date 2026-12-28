@@ -27,7 +27,8 @@ for (const [w, h] of [[320, 568], [360, 640], [390, 844]]) test(`${w}×${h}에�
   const errors = problems(page)
   await page.setViewportSize({ width: w, height: h })
   await page.goto('/')
-  await expect(page.locator('#real')).toBeInViewport({ ratio: h >= 640 ? 1 : 0.1 })
+  await page.locator('#real').scrollIntoViewIfNeeded()
+  await expect(page.locator('#real')).toBeInViewport({ ratio: 1 })
   expect(await small(page)).toEqual([])
   await page.locator('#real').tap()
   let sum = 0

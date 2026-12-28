@@ -4,7 +4,7 @@ import { dirname } from 'node:path'
 import { focus, pairs, profiles, splits } from '../src/insight.ts'
 import { GUIDE, GUIDES } from '../src/guide.ts'
 import { abroad, others } from '../src/lang.ts'
-import { pickSpot, spotBox, gapBox } from '../src/spot.ts'
+import { crowdBox, pickSpot, spotBox } from '../src/spot.ts'
 import { counts, find, rare, saidBy } from '../src/million.ts'
 import { question } from '../src/rules.ts'
 import { askedBox, sampleBox } from '../src/sample.ts'
@@ -381,7 +381,7 @@ for (const [lang, w] of Object.entries(WORLDS)) {
   ])))
   for (const week of game.weeks) out(`data/${lang}-${week}.json`, readFileSync(`src/data.${lang}.json`, 'utf8'))
 }
-out('index.html', home.replace('</head>', () => packOf('ko')).replace(slot, `<main id="app"><section class="home"><div class="sheet"><h1>AI 눈치게임</h1><p class="lead">오늘 뭐 볼지 못 정했다면<br><b>AI 6곳이 말한 작품</b>으로 정해요</p><p class="lead"><b>손가락 눈치게임</b><br>1명부터 4명까지, 작품이 지나갈 때 손을 떼요.</p><p class="lead"><b>오늘의 문제</b><br>${Object.values(pool.themes).map(esc).join(', ')} 가운데 하나를 골라 로봇 여섯과 겨뤄요.</p><p class="lead"><b>AI와 땅따먹기</b><br>60초 동안 땅을 제일 넓게 차지해요.</p><p class="lead"><b>진짜 1위 맞히기</b><br>1위가 아닌 이름을 하나씩 지워 1위만 남겨요.</p></div>${gapBox(films)}${doorsBox}${sampleBox(played, LATEST, SHORT)}${spot ? spotBox(spot, LATEST) : ''}${askedBox(played, LATEST)}${abroad}<div class="sheet"><div class="guide">${GUIDE}</div></div></section><footer>AI 답변 측정 주 ${LATEST} · 출처: ${ext(GENRANK, 'GenRank.com')}<nav aria-label="더 보기"><a href="/weekly/">이번 주 AI 분석</a><a href="/questions/">질문 모아 보기</a><a href="/about-data/">데이터와 계산식</a>${cats.map(c => `<a href="/c/${c.k}/">${esc(c.name)}</a>`).join('')}</nav></footer></main>`))
+out('index.html', home.replace('</head>', () => packOf('ko')).replace(slot, `<main id="app"><section class="home"><div class="sheet"><h1>AI 눈치게임</h1><p class="lead">오늘 뭐 볼지 못 정했다면<br><b>아무도 안 본 작품</b>으로 정해요</p><p class="lead"><b>손가락 눈치게임</b><br>1명부터 4명까지, AI 6곳이 말한 작품이 지나갈 때 손을 떼서 골라요. 마지막에 본 사람이 없는 작품이 오늘 볼 것이에요.</p><p class="lead"><b>오늘의 문제</b><br>${Object.values(pool.themes).map(esc).join(', ')} 가운데 하나를 골라 로봇 여섯과 겨뤄요.</p><p class="lead"><b>AI와 땅따먹기</b><br>60초 동안 땅을 제일 넓게 차지해요.</p><p class="lead"><b>진짜 1위 맞히기</b><br>1위가 아닌 이름을 하나씩 지워 1위만 남겨요.</p></div>${crowdBox(JSON.parse(readFileSync('data/crowd.json', 'utf8')))}${doorsBox}${sampleBox(played, LATEST, SHORT)}${spot ? spotBox(spot, LATEST) : ''}${askedBox(played, LATEST)}${abroad}<div class="sheet"><div class="guide">${GUIDE}</div></div></section><footer>AI 답변 측정 주 ${LATEST} · 출처: ${ext(GENRANK, 'GenRank.com')}<nav aria-label="더 보기"><a href="/weekly/">이번 주 AI 분석</a><a href="/questions/">질문 모아 보기</a><a href="/about-data/">데이터와 계산식</a>${cats.map(c => `<a href="/c/${c.k}/">${esc(c.name)}</a>`).join('')}</nav></footer></main>`))
 
 // ── 나머지 파일 ──
 for (const f of readdirSync('data/games').filter(f => /^\d.*json$/.test(f))) { mkdirSync('dist/data', { recursive: true }); copyFileSync(`data/games/${f}`, `dist/data/${f}`) }

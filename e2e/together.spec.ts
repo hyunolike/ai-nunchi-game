@@ -35,6 +35,8 @@ for (const [w, h] of [[320, 568], [360, 640], [390, 844]]) test(`${w}×${h}에�
     expect(await over(page)).toBeLessThanOrEqual(0)
     await page.locator('#on').tap()
   }
+  // 본 사람이 있는지는 seen.spec.ts에서 본다.
+  await page.locator('#skip').tap()
   await expect(page.locator('.gift h2')).toHaveText('오늘은 이거!')
   await expect(page.locator('.gift div a').first()).toHaveAttribute('href', /kinolights\.com\/search/)
   await expect(page.locator('.gift div a').last()).toHaveAttribute('href', /youtube\.com\/results/)
@@ -100,6 +102,7 @@ test('손가락으로 누를 수 없는 기기에서는 키보드로 돌려 가�
     await expect(page.locator('.flipped .who')).toHaveCount(2)
     await page.locator('#on').press('Enter')
   }
+  await page.locator('#skip').press('Enter')
   await expect(page.locator('.gift')).toBeVisible()
 })
 
@@ -115,6 +118,7 @@ test('별 부탁은 게임을 막지 않고, 저장소를 열어 본 뒤에는 �
       for (let p = 0; p < 2; p++) { await page.locator('#look').tap(); await page.locator('.choices button').nth(p).tap() }
       await page.locator('#on').tap()
     }
+    await page.locator('#skip').tap()
     await expect(page.locator('.gift')).toBeVisible()
   }
   await play()

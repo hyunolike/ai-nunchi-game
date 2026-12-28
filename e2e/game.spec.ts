@@ -30,11 +30,11 @@ for (const [w, h] of [[360, 640], [390, 844], [430, 932]]) test(`${w}×${h}에�
   const errors = problems(page)
   await page.setViewportSize({ width: w, height: h })
   await page.goto('/')
-  // 바로 시작하는 인원 단추와 게임 셋이 스크롤 없이 보인다.
+  // 바로 시작하는 인원 단추는 스크롤 없이 보이고, 다른 놀이는 한 묶음으로 그 아래에 있다.
   await expect(page.locator('.hero [data-people]')).toHaveCount(4)
   for (const b of await page.locator('.hero button').all()) await expect(b).toBeInViewport({ ratio: 1 })
   await expect(page.locator('.games button')).toHaveCount(3)
-  for (const b of await page.locator('.games button').all()) { await expect(b).toBeInViewport({ ratio: 1 }); await expect(b.locator('small')).not.toBeEmpty() }
+  for (const b of await page.locator('.games button').all()) await expect(b.locator('small')).not.toBeEmpty()
   expect(await wide(page)).toBeLessThanOrEqual(0)
   expect(await small(page)).toEqual([])
   await topics(page)
@@ -345,10 +345,11 @@ test('처음 온 사람도 첫 화면에서 이번 주 발견과 그 질문의 �
   await page.clock.setFixedTime(opened)
   await page.goto('/')
   const spot = page.locator('.spot:not(.gap)'), gap = page.locator('.gap')
-  // 발견은 두 목록의 편수로 말하고, 스크롤 전에 제목이 보인다.
-  await expect(gap.locator('li')).toHaveText([/AI 6곳.*15편 중 0편/, /영화인 240명.*100편 중 59편/])
-  await expect(gap.locator('a[href^="https://www.genrank.com/ko-kr/e/"]')).toHaveCount(2)
-  await expect(gap.locator('a[href^="https://www.genrank.com/ko-kr/q/"]')).toHaveCount(1)
+  // 발견은 센 횟수로 말하고, 무엇을 어떻게 셌는지 펼쳐 원문까지 볼 수 있다.
+  await expect(gap.locator('li')).toHaveText([/150만 명 넘게 본 작품.*30번 가운데 적어도 23번/])
+  await gap.locator('summary').tap()
+  await expect(gap.locator('a[href^="https://www.genrank.com/ko-kr/q/"]')).toHaveCount(5)
+  await expect(gap.locator('a[href^="https://www.kobis.or.kr/"]')).toBeVisible()
   await expect(spot).toContainText('AI 6곳')
   await expect(spot).toContainText('주')
   await expect(spot.locator('a[href^="https://www.genrank.com/ko-kr/q/"]')).toHaveCount(1)
@@ -452,6 +453,7 @@ test('첫 화면에서 고양이 성장과 다른 언어로 물은 문제를 알
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')
   await expect(page.locator('.growing-bar')).toContainText('눈치냥까지 스티커 3장')
+  await page.locator('.growing-bar').scrollIntoViewIfNeeded()
   await expect(page.locator('.growing-bar')).toBeInViewport({ ratio: 1 })
   await expect(page.locator('.abroad')).toContainText('70문제')
   await page.locator('.abroad a').first().tap()
@@ -517,7 +519,7 @@ for (const n of [3, 8, 13, 18]) test(`스티커 ${n}장의 고양이로도 작�
   await played(page)
   await holding(page, n)
   await page.goto('/')
-  for (const b of await page.locator('.games button').all()) await expect(b).toBeInViewport({ ratio: 1 })
+  for (const b of await page.locator('.hero [data-people]').all()) await expect(b).toBeInViewport({ ratio: 1 })
   await topics(page)
   for (const t of THEMES) await expect(page.locator(`.themes [data-t=${t}]`)).toBeInViewport({ ratio: 1 })
   expect(await wide(page)).toBeLessThanOrEqual(0)
