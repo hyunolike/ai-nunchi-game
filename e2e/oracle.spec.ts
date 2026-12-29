@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './unfolded.ts'
 
 const KEY = 'ai-nunchi.oracle.v1'
 const over = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)

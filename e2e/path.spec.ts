@@ -5,16 +5,32 @@ import data from '../src/data.json' with { type: 'json' }
 /** 이번 주를 지난주 원문과 견준 기록. 원문이 없던 주는 firsts가 비어 있다. */
 const news = JSON.parse(readFileSync(`data/changes/${data.week}.json`, 'utf8'))
 
-test('첫 화면은 손가락 눈치게임 하나를 앞세우고 다른 놀이와 알아보기를 그 아래에 모은다', async ({ page }) => {
+test('첫 화면은 본 영화 지우기와 손가락 게임만 앞세우고 나머지는 접어 둔다', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 })
   await page.goto('/')
   await expect(page.locator('.sheet').first().locator('.games')).toHaveCount(0)
   // 규칙을 읽지 않고도 첫 단추를 누를 수 있다.
   await expect(page.locator('.home .steps')).toHaveCount(0)
   const top = async (s: string) => (await page.locator(s).first().boundingBox())!.y
-  const order = ['.erase', '.hero', '.more-films', '.games', '.spot.gap', '.doors']
+  const order = ['.erase', '.hero', '.more-films', '.ten-box', '.doors', '.answers']
   for (let i = 1; i < order.length; i++) expect(await top(order[i - 1]), order[i]).toBeLessThan(await top(order[i]))
   await expect(page.locator('.ten-box h2')).toHaveText('다른 놀이')
+  await expect(page.locator('.games')).toBeHidden()
+  await expect(page.locator('.spot.gap')).toBeHidden()
+  await page.setViewportSize({ width: 390, height: 844 })
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThan(3431 * 0.6)
+  await page.setViewportSize({ width: 360, height: 640 })
+  // 편 곳은 놀이를 하고 돌아와도 펴져 있다.
+  await page.locator('[data-fold=plays]').tap()
+  await expect(page.locator('[data-fold=plays]')).toHaveAttribute('aria-expanded', 'true')
+  await page.locator('#quiz').tap()
+  await page.locator('#back').tap()
+  await expect(page.locator('.games')).toBeVisible()
+  await page.locator('[data-fold=answers]').tap()
+  await expect(page.locator('.spot.gap')).toBeVisible()
+  // 어두운 묶음 안의 종이에서도 글자가 종이 색에 묻히지 않는다.
+  const ink = await page.locator('.erase h2').evaluate(e => getComputedStyle(e).color)
+  for (const e of await page.locator('.answers :is(.lead, .flipped b, .gift p)').all()) expect(await e.evaluate(x => getComputedStyle(x).color)).toBe(ink)
   await expect(page.locator('.doors h2')).toHaveText('AI의 답 알아보기')
   await expect(page.locator('.doors a')).toHaveCount(3)
   for (const a of await page.locator('.doors a').all()) expect((await a.boundingBox())!.height).toBeGreaterThanOrEqual(44)

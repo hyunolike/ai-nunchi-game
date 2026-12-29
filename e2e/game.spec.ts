@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './unfolded.ts'
 import data from '../src/data.json' with { type: 'json' }
 
 const problems = (page: Page) => { const list: string[] = []; page.on('pageerror', e => list.push(e.message)); page.on('console', m => { if (m.type() === 'error') list.push(m.text()) }); return list }

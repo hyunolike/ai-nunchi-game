@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './unfolded.ts'
 
 /** 화면 밖으로 나간 폭. 0보다 크면 옆으로 넘친다. */
 const over = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)

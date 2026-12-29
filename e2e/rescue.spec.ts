@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './unfolded.ts'
 
 const GAME = /\/assets\/index-[^/]+\.js$/
 const visits = (page: Page, path: string) => { const n = { count: 0 }; page.on('request', r => { if (r.isNavigationRequest() && new URL(r.url()).pathname === path) n.count++ }); return n }

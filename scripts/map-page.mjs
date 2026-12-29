@@ -56,7 +56,9 @@ ${d.asked.map((a, i) => `<section data-asked="${i}"><h2><a href="/q/${a.slug}/">
     all('[data-asked]').forEach((x, i) => { x.hidden = i !== tab })
     all('button[data-film]').forEach(b => b.setAttribute('aria-pressed', seen.includes(b.dataset.film)))
     all('[data-asked="' + tab + '"] .at').forEach((b, k) => { b.textContent = at[k].at ? at[k].at + '번째부터' : at[k].of ? '모두 봤어요' : '' })
-    $('.route').innerHTML = !hit ? '<b>본 영화를 눌러 지워 보세요</b><p>AI마다 몇 번째부터 읽으면 되는지 바뀌어요.</p>'
+    // 지우기 전에는 이 질문에서 가장 많은 AI가 말한 두 편을 본 사람의 결과를 보기로 보여 준다.
+    const names = [...new Set(a.said.flatMap(l => l || []))], two = names.sort((x, y) => said(y) - said(x)).slice(0, 2), egs = reach(a.said, two).filter(x => x.at).sort((x, y) => x.at - y.at || said(y.name) - said(x.name)), eg = egs[0], far = egs.at(-1)
+    $('.route').innerHTML = !hit ? '<b>본 영화를 눌러 지워 보세요</b>' + (eg ? '<p><span class="eg">보기</span> ' + two.map(n => '「' + esc(n) + '」').join(', ') + ' 두 편을 봤다면 「' + esc(eg.name) + '」부터 보세요.' + (far.at > 1 ? ' ' + esc(d.models[far.k]) + '의 답은 ' + far.at + '번째부터 읽으면 돼요.' : '') + '</p>' : '')
       : !best ? '<b>이 질문의 영화는 모두 봤어요!</b><p>다른 질문이나 아래 지도 밖의 영화를 보세요.</p>'
       : '<b>「' + esc(pick.name) + '」부터 보세요</b><p>안 본 영화 중 맨 앞에 있어요. ' + esc(d.models[pick.k]) + '의 답에서 ' + pick.at + '번째고, 모두 ' + said(pick.name) + '곳이 말했어요. ' + link(pick.name) + '</p><p>이 질문의 답에서 본 영화를 ' + hit + '번 건너뛰었어요.</p>'
     const out = d.outside.filter(f => seen.includes(f.name)).length, left = d.outside.find(f => !seen.includes(f.name))

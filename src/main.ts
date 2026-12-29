@@ -212,10 +212,24 @@ function millionBox() {
   const [low, high] = [Math.min(...all), Math.max(...all)]
   return `<div class="rows">${card('million', 'crown', '90초 천만 영화', `${MILLION.films.length}편 가운데 AI는 ${low === high ? `${low}편` : `${low}편부터 ${high}편까지`} 말했어요. 나는?`)}</div><p class="from">${weekText(now.week)} 답변, 출처: ${link(pageOf(q), 'GenRank.com 원문')}, ${link(MILLION.url, MILLION.provider)}</p>`
 }
+/** 첫 화면에서 접어 두는 묶음. 편 곳은 이 탭에서만 기억해, 놀이를 하고 돌아와도 펴져 있다. */
+const FOLDS = 'ai-nunchi.folds'
+const unfolded = (): string[] => { try { const l = JSON.parse(sessionStorage.getItem(FOLDS) ?? '[]'); return Array.isArray(l) ? l : [] } catch { return [] } }
+const fold = (id: string, title: string, about: string, open: boolean, body: string) => `<h2><button class="fold" data-fold="${id}" aria-expanded="${open}" aria-controls="fold-${id}">${title}</button></h2><p class="about"${open ? ' hidden' : ''}>${about}</p><div id="fold-${id}"${open ? '' : ' hidden'}>${body}</div>`
+function wireFolds() {
+  app.querySelectorAll<HTMLButtonElement>('[data-fold]').forEach(b => { b.onclick = () => {
+    const open = b.getAttribute('aria-expanded') !== 'true', id = b.dataset.fold!, box = $(`#fold-${id}`)
+    b.setAttribute('aria-expanded', String(open))
+    box.hidden = !open
+    ;(box.previousElementSibling as HTMLElement).hidden = open
+    try { sessionStorage.setItem(FOLDS, JSON.stringify([...unfolded().filter(x => x !== id), ...(open ? [id] : [])])) } catch { /* 기억하지 못해도 펴고 접을 수 있다. */ }
+  } })
+}
 /** 손가락 눈치게임 말고 할 수 있는 것을 한데 모은다. 어느 것을 해도 같은 고양이가 자란다. */
-function plays(stuck: ReturnType<typeof book>, mine: boolean) {
+function plays(stuck: ReturnType<typeof book>, mine: boolean, back: boolean) {
   const land = landButton(), real = realButton()
-  return `<section class="ten-box"><h2>다른 놀이</h2><div class="games">${card('quiz', 'star', '오늘의 문제', '로봇 여섯보다 높은 점수를 내요')}${land}${real}</div><p id="state" role="status">${land && real ? '' : NOTICE.empty}</p>${millionBox()}${growing(stuck)}${mine ? album(stuck) : ''}</section>`
+  const about = ['오늘의 문제', land && 'AI와 땅따먹기', real && '진짜 1위 맞히기'].filter(Boolean).join(', ')
+  return `<section class="ten-box">${fold('plays', '다른 놀이', about, back || unfolded().includes('plays'), `<div class="games">${card('quiz', 'star', '오늘의 문제', '로봇 여섯보다 높은 점수를 내요')}${land}${real}</div><p id="state" role="status">${land && real ? '' : NOTICE.empty}</p>${millionBox()}${growing(stuck)}${mine ? album(stuck) : ''}`)}</section>`
 }
 function wireMillion() {
   const go = app.querySelector<HTMLButtonElement>('#million')
@@ -286,12 +300,9 @@ function home() {
     ${front ? oracleNews(now, store, today) : ''}
     ${front ? moreBox(FIRSTS, seenBefore(store)) : told ? crowdBox(CROWD) : ''}
     ${!told && spot ? spotBox(spot, now.week, LANG) : ''}
-    ${front ? plays(stuck, mine) + crowdBox(CROWD) + doorsBox : ''}
+    ${front ? plays(stuck, mine, mine || any) + doorsBox : ''}
     ${any || front ? '' : growing(stuck)}
-    ${front ? sampleBox(now.questions, now.week, AI_NAMES, soon) : ''}
-    ${told && spot ? spotBox(spot, now.week, LANG) : ''}
-    ${front ? askedBox(now.questions, now.week, soon) : ''}
-    ${ABROAD}
+    ${front ? `<section class="answers">${fold('answers', '이번 주 AI의 답 더 보기', '많이 본 작품만 권할까, 한 판은 어떻게 끝날까', unfolded().includes('answers'), crowdBox(CROWD) + (spot ? spotBox(spot, now.week, LANG) : '') + sampleBox(now.questions, now.week, AI_NAMES, soon) + askedBox(now.questions, now.week, soon) + ABROAD)}</section>` : (told && spot ? spotBox(spot, now.week, LANG) : '') + ABROAD}
     ${any ? '<p id="left"></p>' : ''}
     ${L('', `<p class="nunchi"><b>Nunchi</b> (noon-chee) is Korean for reading the room.<br>${now.questions.length} questions asked in English, not a translation.</p>`, `<p class="nunchi"><b>ヌンチ</b>は韓国語で「空気を読む力」のこと。<br>翻訳ではなく、日本語で聞いた${now.questions.length}問です。</p>`)}
   </section>${foot()}`
@@ -303,6 +314,7 @@ function home() {
     $('#party').onclick = () => { wake(); party() }
     $('#quiz').onclick = quiz
     wireErase(app, FIRSTS, store, () => buzz(12))
+    wireFolds()
   }
   else wire()
   wireReal()

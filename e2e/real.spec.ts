@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './unfolded.ts'
 import data from '../src/data.json' with { type: 'json' }
 import records from '../src/records.json' with { type: 'json' }
 
@@ -111,6 +111,7 @@ for (const [w, h] of [[320, 568], [360, 640], [390, 844]]) test(`${w}×${h}에�
 test('키보드만으로 고르고 다음 판으로 간다', async ({ browser }) => {
   const page = await (await browser.newContext({ viewport: { width: 1200, height: 800 }, hasTouch: false, isMobile: false, baseURL: process.env.E2E_BASE, reducedMotion: 'reduce' })).newPage()
   await page.goto('/')
+  await page.locator('[data-fold=plays]').press('Enter')
   await page.locator('#real').press('Enter')
   for (let n = 0; n < 3; n++) {
     await expect(page.locator('h1')).toBeFocused()

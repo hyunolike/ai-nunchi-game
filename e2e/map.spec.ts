@@ -18,6 +18,9 @@ for (const [w, h] of [[320, 568], [360, 640], [390, 844], [430, 932], [768, 1024
 test('본 영화를 지우면 AI마다 읽기 시작할 자리가 바뀌고, 다시 와도 남는다', async ({ page }) => {
   await page.goto('/map/')
   const said = data.asked[0].said as string[][], first = said[0][0]
+  // 지우기 전에는 보기를 하나 보여 주고, 보기라고 밝힌다.
+  await expect(page.locator('.route')).toContainText('보기')
+  await expect(page.locator('.route')).toContainText('부터 보세요')
   await expect(page.locator('.route')).toContainText('본 영화를 눌러')
   await film(page, first).tap()
   await expect(page.locator('section:not([hidden]) .at').first()).toHaveText('2번째부터')

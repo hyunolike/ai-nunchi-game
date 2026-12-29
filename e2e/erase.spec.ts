@@ -3,6 +3,7 @@ import data from '../data/firsts.json' with { type: 'json' }
 
 const KEY = 'ai-nunchi.seen.v1', film = (page: Page, name: string) => page.locator(`.erase [data-film="${name}"]`)
 const three = data.films.slice(0, 3), sum = three.reduce((n, f) => n + f.n, 0)
+const gone = data.missing.films
 const over = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
 
 for (const [w, h] of [[320, 568], [360, 640], [390, 844], [430, 932], [768, 1024], [1440, 900]]) test(`${w}×${h}에서 영화와 인원 단추가 스크롤 없이 보이고 지워도 단추가 움직이지 않는다`, async ({ page }) => {
@@ -16,7 +17,10 @@ for (const [w, h] of [[320, 568], [360, 640], [390, 844], [430, 932], [768, 1024
   const top = (await people.first().boundingBox())!.y
   for (const f of three) await film(page, f.name).tap()
   await expect(page.locator('.mine')).toContainText(`첫 추천 ${data.of}번 중 ${sum}번은 본 영화예요`)
-  await expect(page.locator('.mine')).toContainText(`「${data.films[3].name}」`)
+  await expect(page.locator('.mine')).toContainText(`「${gone[0].name}」`)
+  for (const b of await page.locator('.mine :is(a, button)').all()) { await expect(b).toBeInViewport({ ratio: 1 }); expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44) }
+  // 이름이 가장 긴 영화도 자리를 넘지 않는다.
+  for (let i = 0; i < 12; i++) { expect(Math.abs((await people.first().boundingBox())!.y - top), gone[i].name).toBeLessThanOrEqual(1); await page.locator('#saw').tap(); await expect(page.locator('.mine')).toContainText(`「${gone[i + 1].name}」`) }
   expect(Math.abs((await people.first().boundingBox())!.y - top)).toBeLessThanOrEqual(1)
   for (const b of await people.all()) await expect(b).toBeInViewport({ ratio: 1 })
   expect(await chips.evaluateAll(all => all.filter(b => b.scrollWidth > b.clientWidth + 1 || b.scrollHeight > b.clientHeight + 1).map(b => b.textContent))).toEqual([])
@@ -31,8 +35,20 @@ test('지운 영화는 다시 와도 남고, 다시 누르면 되돌아온다', 
   await expect(page.locator('.mine')).toContainText('본 영화를 눌러')
   expect(await page.evaluate(k => JSON.parse(localStorage.getItem(k)!), KEY)).toEqual([])
 })
-test('첫 추천을 모두 봤으면 그렇다고 말하고, 새로 나온 영화는 안 본 편수를 센다', async ({ page }) => {
-  await page.addInitScript(([k, all]) => localStorage.setItem(k as string, JSON.stringify(all)), [KEY, data.films.map(f => f.name)] as const)
+test('AI가 말하지 않은 영화를 봤다고 하면 다음 영화를 내밀고, 지도에도 남는다', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('#saw')).toHaveCount(0)
+  await film(page, three[0].name).tap()
+  await expect(page.locator('.mine a')).toHaveAttribute('href', `https://kinolights.com/search?keyword=${encodeURIComponent(gone[0].name)}`)
+  await page.locator('#saw').press('Enter')
+  await expect(page.locator('.mine')).toContainText(`「${gone[1].name}」`)
+  await expect(page.locator('#saw')).toBeFocused()
+  await expect(page.locator('.more-films')).toContainText(`${data.missing.of}편 중 ${gone.length}편`)
+  await page.locator('.to-map').tap()
+  await expect(page.locator('#missed')).toContainText('1편을 봤어요')
+})
+test('모두 봤으면 그렇다고 말하고, 새로 나온 영화는 안 본 편수를 센다', async ({ page }) => {
+  await page.addInitScript(([k, all]) => localStorage.setItem(k as string, JSON.stringify(all)), [KEY, [...data.films, ...gone].map(f => f.name)] as const)
   await page.goto('/')
   await expect(page.locator('.mine')).toContainText('모두 봤어요')
   const left = data.fresh.filter(f => !data.films.some(x => x.name === f.name)).length
@@ -58,6 +74,7 @@ test('작품 페이지에서 봤다고 하면 첫 화면에서도 지워져 있�
 test('스크립트가 없어도 영화, 센 횟수, 측정 주와 원문을 읽는다', async ({ browser }) => {
   const page = await (await browser.newContext({ javaScriptEnabled: false, baseURL: process.env.E2E_BASE })).newPage()
   await page.goto('/')
+  await expect(page.locator('.erase')).toContainText(`${data.missing.of}편 중 ${gone.length}편`)
   await expect(page.locator('.erase')).toContainText(`${data.of}번 가운데 ${sum}번`)
   await expect(page.locator('.erase a[href^="/t/"]').first()).toHaveText(three[0].name)
   await expect(page.locator('.erase a[href*="genrank.com/ko-kr/q/"]')).toHaveCount(data.asked.length)
