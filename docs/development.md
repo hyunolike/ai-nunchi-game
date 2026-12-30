@@ -46,6 +46,7 @@ node film/finger.mjs                          # 소개 영상에 쓰는 손가�
 node film/render.mjs still 5 20               # 5초와 20초의 화면만 보기
 node film/render.mjs all                      # 음악을 만들고 합쳐 film/work/v4/film.mp4 저장
 ffmpeg -i film/work/v4/film.mp4 -vf scale=1280:-2 -crf 23 -c:a aac -b:a 128k -movflags +faststart docs/images/intro.mp4   # README용 영상
+node film/shorts/render.mjs all               # 같은 장면과 소리로 세로 영상(1080×1920) film/shorts/out/shorts.mp4 저장. film/work/v4가 있어야 한다
 node film/render.mjs thumb                    # 썸네일 film/poster.jpg와 링크 미리보기 public/og.jpg
 
 # README 그림

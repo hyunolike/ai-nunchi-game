@@ -74,6 +74,8 @@ pnpm build    # 게임과 질문, 분야, 주간 분석 페이지 만들기
 
 _그림을 누르면 42초 소개 영상이 소리 없이 바로 재생됩니다. 자막이 있습니다._
 
+[YouTube에서 세로 영상으로 보기](https://www.youtube.com/shorts/mbb7lzvkuSM)
+
 </div>
 
 ## 누가, 언제 하나요?

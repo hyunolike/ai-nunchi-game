@@ -320,7 +320,7 @@ guidePage({ page, ext, day, esc, guides, catName, week: LATEST, weeks, GENRANK }
 insightPages({ page, ext, brand, day, short, esc, q, bot, ai, ask, NAMES, GENRANK, SITE })
 
 // ── 소개 영상. README와 같은 파일을 복사해 쓴다. 영상을 새로 찍으면 측정 주와 장면 시각도 맞춘다. ──
-const FILM_WEEK = '2026-12-27'
+const FILM_WEEK = '2026-12-27', YOUTUBE = 'https://www.youtube.com/shorts/mbb7lzvkuSM'
 mkdirSync('dist/video', { recursive: true })
 for (const f of ['intro.mp4', 'intro.jpg']) copyFileSync(`docs/images/${f}`, `dist/video/${f}`)
 page({
@@ -333,7 +333,7 @@ page({
 `,
   body: `<video class="film" src="/video/intro.mp4" poster="/video/intro.jpg" width="1280" height="720" controls playsinline preload="metadata" aria-label="AI 눈치게임 소개 영상">이 브라우저에서는 영상을 재생할 수 없습니다.</video>
 <button class="play sound" type="button" hidden>소리 켜고 처음부터 보기</button>
-<p class="hint">소리를 꺼도 자막으로 볼 수 있어요.</p>
+<p class="hint">소리를 꺼도 자막으로 볼 수 있어요. 휴대폰에 꽉 차는 세로 영상은 ${ext(YOUTUBE, 'YouTube에서 보기')}</p>
 <script>
 // 브라우저는 소리 없는 영상만 저절로 재생하게 둔다. 움직임 줄이기를 켰거나 재생이 막히면 멈춘 채 둔다.
 (() => {

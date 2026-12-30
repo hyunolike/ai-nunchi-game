@@ -60,6 +60,7 @@ for (const [w, h] of [[360, 640], [390, 844], [1280, 900]]) test(`분석 페이�
 test('움직임 줄이기를 켜면 소개 영상은 누르기 전에는 멈춰 있고, 그 자리에서 재생된다', async ({ page }) => {
   expect(readFileSync('dist/video/intro.mp4').equals(readFileSync('docs/images/intro.mp4'))).toBe(true)
   expect(html('/video/')).toContain('측정 주:')
+  expect(html('/video/')).toContain('href="https://www.youtube.com/shorts/mbb7lzvkuSM"')
   let downloads = 0
   page.on('download', () => downloads++)
   await page.goto('/video/')
