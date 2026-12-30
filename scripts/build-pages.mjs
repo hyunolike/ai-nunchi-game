@@ -324,8 +324,8 @@ const FILM_WEEK = '2026-12-27', YOUTUBE = 'https://www.youtube.com/shorts/mbb7lz
 mkdirSync('dist/video', { recursive: true })
 for (const f of ['intro.mp4', 'intro.jpg']) copyFileSync(`docs/images/${f}`, `dist/video/${f}`)
 page({
-  path: '/video/', title: '소개 영상: AI 눈치게임', h1: 'AI 눈치게임 소개 영상', desc: '셋이 폰 하나에 손가락을 올리고, AI 6곳이 말한 작품 가운데 아무도 안 본 것을 정하는 과정을 42초 영상으로 소개합니다.',
-  lead: '오늘 볼 것을 손가락으로 정해요. 42초면 다 볼 수 있어요.', card: { id: 'video', small: '42초 소개 영상', text: '오늘 볼 것, 손가락으로 정해요', note: '실제 게임 화면' },
+  path: '/video/', title: '소개 영상: AI 눈치게임', h1: 'AI 눈치게임 소개 영상', desc: '본 영화를 지워 AI가 말하지 않은 영화를 찾고, 손가락 눈치게임과 문방구 미니카에서 AI 6곳이 몰리는 답을 피하는 모습을 46초 영상으로 소개합니다.',
+  lead: 'AI 6곳이 몰리는 답을 피해요. 46초면 다 볼 수 있어요.', card: { id: 'video', small: '46초 소개 영상', text: 'AI 6곳이 몰리는 답을 피해라', note: '실제 게임 화면' },
   head: `<meta property="og:video" content="${SITE}/video/intro.mp4">
 <meta property="og:video:type" content="video/mp4">
 <meta property="og:video:width" content="1280">
@@ -345,7 +345,7 @@ page({
   film.play().catch(() => { if (film.paused) film.muted = false })
 })()
 </script>
-<section><h2>영상에 나오는 장면</h2><ul><li>볼 것을 못 정한 셋이 폰 하나에 손가락을 올려요</li><li>둘이 「오징어 게임」에서 손을 뗐는데 로봇 다섯도 몰려 1점</li><li>버티다가 「사랑의 불시착」을 혼자 고르면 두 배, 6점</li><li>로봇이 따라 고른 AI의 진짜 답</li><li>AI가 맨 먼저 권한 한국 영화 30번 가운데 적어도 23번은 150만 명 넘게 본 작품</li><li>본 사람은 손을 떼고, 누가 떼면 다음 후보로</li><li>아무도 떼지 않은 「모래시계」로 정하고 친구에게 보내기</li></ul></section>`,
+<section><h2>영상에 나오는 장면</h2><ul><li>AI 6곳이 맨 먼저 권한 한국 영화 30번 중 14번이 세 편에 몰려요</li><li>본 영화를 지우면 AI가 말하지 않은 「검사외전」이 나오고, 그것도 봤으면 「엑시트」로 바뀌어요</li><li>손가락 눈치게임: 로봇 다섯이 몰린 「오징어 게임」은 1점, 혼자 고르면 두 배로 6점</li><li>본 사람은 손을 떼고, 아무도 떼지 않은 「모래시계」로 정해요</li><li>문방구 미니카: 로봇 다섯이 한 길로 몰릴 때 빈 길로 달려 7등에서 1등. 보여 주려고 게임 규칙대로 달리는 코드가 운전했고 가운데는 줄였어요</li></ul></section>`,
   source: `<section class="source"><h2>출처</h2><ul><li>실제 게임 화면을 찍었고, 음악과 효과음은 직접 만들었습니다.</li><li>영상 속 AI 답변의 측정 주: ${day(FILM_WEEK)}. 출처: ${ext(GENRANK, 'GenRank.com')}, 영화진흥위원회 역대 박스오피스</li></ul></section>`,
 })
 

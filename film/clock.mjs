@@ -37,5 +37,5 @@ export function clock(start) {
   window.fetch = async (...a) => { const r = await got(...a), m = /sfx\/(\w+)\.mp3/.exec(String(a[0])); if (m) { const read = r.arrayBuffer.bind(r); r.arrayBuffer = async () => { const x = await read(); names.set(x, m[1]); return x } } return r }
   P.decodeAudioData = async function (x, ...a) { const n = names.get(x), clip = await decode.call(this, x, ...a); if (n) clip.__name = n; return clip }
   P.createOscillator = function () { const o = osc.call(this), e = last = { kind: 'tone' }, stop = o.stop.bind(o); o.start = t => { e.at = t; e.hz = o.frequency.value; e.type = o.type; log.push(e) }; o.stop = t => { e.length = t - e.at }; void stop; return o }
-  P.createBufferSource = function () { const b = buf.call(this); b.start = () => { const d = b.buffer?.duration ?? 0, name = b.buffer?.__name; if (name) log.push({ kind: 'sfx', name, rate: b.playbackRate.value, at: now / 1000 }); else if (d > 0.05) log.push({ kind: 'rip', at: now / 1000, length: d }) }; return b }
+  P.createBufferSource = function () { const b = buf.call(this); b.stop = () => {}; b.start = () => { const d = b.buffer?.duration ?? 0, name = b.buffer?.__name; if (name) log.push({ kind: 'sfx', name, rate: b.playbackRate.value, at: now / 1000 }); else if (d > 0.05) log.push({ kind: 'rip', at: now / 1000, length: d }) }; return b }
 }

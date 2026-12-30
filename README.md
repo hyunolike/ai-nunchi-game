@@ -70,9 +70,9 @@ pnpm build    # 게임과 질문, 분야, 주간 분석 페이지 만들기
 
 <div align="center">
 
-[![소개 영상 보기: 모래시계가 나왔을 때 셋 다 손을 떼지 않아 「아무도 안 봤다!」가 나온 장면](docs/images/intro.jpg)](https://ai-nunchi-game.hyunolike.dev/video/)
+[![소개 영상 보기: 문방구 미니카에서 로봇 다섯이 한 길로 몰리고 고양이 앞의 가운데 길은 비어 있는 장면](docs/images/intro.jpg)](https://ai-nunchi-game.hyunolike.dev/video/)
 
-_그림을 누르면 42초 소개 영상이 소리 없이 바로 재생됩니다. 자막이 있습니다._
+_그림을 누르면 46초 소개 영상이 소리 없이 바로 재생됩니다. 자막이 있습니다._
 
 [YouTube에서 세로 영상으로 보기](https://www.youtube.com/shorts/mbb7lzvkuSM)
 

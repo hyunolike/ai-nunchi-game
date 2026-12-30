@@ -67,7 +67,7 @@ test('움직임 줄이기를 켜면 소개 영상은 누르기 전에는 멈춰 
   const film = page.locator('video.film')
   await expect(film).toBeInViewport()
   await expect.poll(() => film.evaluate((v: HTMLVideoElement) => v.readyState)).toBeGreaterThan(0)
-  expect(await film.evaluate((v: HTMLVideoElement) => [v.paused, v.muted, v.controls, v.playsInline, Math.round(v.duration)])).toEqual([true, false, true, true, 42])
+  expect(await film.evaluate((v: HTMLVideoElement) => [v.paused, v.muted, v.controls, v.playsInline, Math.round(v.duration)])).toEqual([true, false, true, true, 46])
   await film.focus()
   await film.press('Space')
   await expect.poll(() => film.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(0.1)

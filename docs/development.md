@@ -43,10 +43,12 @@ uv run --with numpy python scripts/sounds.py                             # publi
 ```bash
 pnpm build && pnpm vite preview --port 5183   # 다른 터미널에서 켜 두기
 node film/finger.mjs                          # 소개 영상에 쓰는 손가락 눈치게임 한 판 찍기. 0 3, 1 3, 2 3으로 나눠 함께 돌리면 빠르다
+node --experimental-strip-types film/first.mjs erase     # 「본 영화 지우기」 찍기
+node --experimental-strip-types film/first.mjs race      # 「문방구 미니카」 한 판 찍기. race 0 3처럼 나눌 수 있다
 node film/render.mjs still 5 20               # 5초와 20초의 화면만 보기
-node film/render.mjs all                      # 음악을 만들고 합쳐 film/work/v4/film.mp4 저장
-ffmpeg -i film/work/v4/film.mp4 -vf scale=1280:-2 -crf 23 -c:a aac -b:a 128k -movflags +faststart docs/images/intro.mp4   # README용 영상
-node film/shorts/render.mjs all               # 같은 장면과 소리로 세로 영상(1080×1920) film/shorts/out/shorts.mp4 저장. film/work/v4가 있어야 한다
+node film/render.mjs all                      # 음악을 만들고 합쳐 film/work/v5/film.mp4 저장
+ffmpeg -i film/work/v5/film.mp4 -vf scale=1280:-2 -crf 23 -c:a aac -b:a 128k -movflags +faststart docs/images/intro.mp4   # README용 영상
+node film/shorts/render.mjs all               # 유튜브에 올린 42초 세로 영상(1080×1920). 예전 녹화 film/work/v4와 film/shorts/edit.js를 쓴다
 node film/render.mjs thumb                    # 썸네일 film/poster.jpg와 링크 미리보기 public/og.jpg
 
 # README 그림
@@ -60,7 +62,7 @@ node film/real.mjs                            # 「진짜 1위 맞히기」와 �
 uv run --with pillow python film/screens.py   # docs/images/screens*.jpg, together.jpg, real.jpg 만들기. 이름을 붙이면 그것만 만든다. phone을 붙이면 phone.jpg의 첫 화면만 바꾼다
 ```
 
-자막과 장면 시각은 `film/edit.js` 한 곳에 있습니다. 음악과 효과음은 외부 음원 없이 `film/music.py`가 만듭니다.
+자막과 장면 시각은 `film/edit.js` 한 곳에 있습니다. 음악과 효과음은 외부 음원 없이 `film/music.py`가 만들고, 미니카 소리는 게임과 같은 `src/race-sound.ts`로 냅니다. 미니카 판을 바꾸려면 `node --experimental-strip-types film/race-drive.mjs`로 씨앗을 찾습니다.
 
 ## 지난주와 견주기
 

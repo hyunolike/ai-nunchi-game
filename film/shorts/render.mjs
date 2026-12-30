@@ -11,7 +11,7 @@ import { dirname, extname, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
-import { CLIPS, LENGTH } from '../edit.js'
+import { CLIPS, LENGTH } from './edit.js'
 
 const HERE = dirname(fileURLToPath(import.meta.url)), ROOT = resolve(HERE, '../..')
 const OUT = resolve(HERE, 'out'), WORK = resolve(ROOT, 'film/work/v4'), AUDIO = resolve(WORK, 'film.wav')

@@ -94,9 +94,11 @@ def clip(e):
     """scripts/sounds.py가 만든 게임 효과음. 게임처럼 음 높이만 바꾼다."""
     raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', f"public/sfx/{e['name']}.mp3", '-f', 'f32le', '-ac', '1', '-ar', str(SR), '-'], capture_output=True, check=True).stdout
     x = np.frombuffer(raw, 'f4').astype(float); return np.interp(np.arange(0, len(x) - 1, e['rate']), np.arange(len(x)), x) * 0.55
+def wav(e):
+    x = wavfile.read(e['file'])[1].astype(float); f = int(0.25 * SR); x[-f:] *= np.linspace(1, 0, f); return x
 for x in plan['fx']:
     k = x['kind']; pan = x.get('pan', 0.25)
-    y = tone(x) if k == 'tone' else clip(x) if k == 'sfx' else rip(x['length']) if k == 'rip' else swish(x.get('length', 0.28)) if k == 'swish' else tap_() if k == 'tap' else pop(x.get('m', 81))
+    y = wav(x) if k == 'wav' else tone(x) if k == 'tone' else clip(x) if k == 'sfx' else rip(x['length']) if k == 'rip' else swish(x.get('length', 0.28)) if k == 'swish' else tap_() if k == 'tap' else pop(x.get('m', 81))
     put('fx', x['at'], y, x.get('gain', 1) * (0.8 if k in ('tone', 'rip') else 1), pan)
 
 # 작은 방의 울림

@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=1080">
 <title>AI 눈치게임 — Shorts</title>
 <!--
-세로판 명세/설계: 원본 edit.js의 42초 편집표와 문구, 녹화, 탭을 재사용한다.
+세로판 명세/설계: 42초 가로 영상의 편집표(edit.js)와 문구, 녹화, 탭을 재사용한다.
 좌표는 1080×1920 기준. 글자 안전 영역 x=56..920, y=150..1540.
 play/seen/gift: 이름 (56,156), 자막 (56,224), 출처 (56,472).
 fact: 숫자 (56,224), 설명 (56,480), 출처 (56,620).
@@ -58,7 +58,7 @@ html,body{width:1080px;height:1920px;overflow:hidden;background:#4a2c22;font-fam
 <div class="scene" id="play" style="display:none"><div class="cam"><img class="clip"></div><p class="src">실제 게임 화면<br>AI 답변 측정 주 2026-12-27, 출처 GenRank.com</p></div>
 <div class="scene" id="hook"><h2>오늘 뭐 보지?</h2><ul></ul></div>
 <script type="module">
-import { LENGTH, LINES, TAPS, SCENES, CLIPS, clipAt, filmAt } from '/film/edit.js'
+import { LENGTH, LINES, TAPS, SCENES, CLIPS, clipAt, filmAt } from '/film/shorts/edit.js'
 // [시작, 보간 시간, 원본 중심 x, 원본 중심 y, 배율]. 타이밍 편집표는 수정하지 않는다.
 const CAMS = {
   play: [[3, .01, 195, 310, 1.8], [3.7, .5, 195, 330, 1.7], [12.2, .5, 195, 300, 1.84], [18.8, .6, 195, 320, 1.74]],
