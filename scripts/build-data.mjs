@@ -1,10 +1,11 @@
-// 가장 최근에 완성된 테마 문제(data/themes)를 게임이 쓰는 src/data.json과 src/records.json으로 옮긴다. API를 부르지 않는다.
+// 가장 최근에 완성된 테마 문제(data/themes)를 게임이 쓰는 src/data.json, src/records.json과 src/foresee.json으로 옮긴다. API를 부르지 않는다.
 // --check 는 파일을 바꾸지 않고 둘이 같은지만 본다.
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { poolOf, realQuestion } from '../src/real.ts'
 import { question } from '../src/rules.ts'
 import { rowsOf, spots } from './facts.mjs'
 import { firstsNow } from './firsts.mjs'
+import { foreseeNow } from './foresee.mjs'
 import { mapNow } from './map.mjs'
 import { buildMillion, buildRecords, unknownNames } from './records.mjs'
 
@@ -23,7 +24,7 @@ records.more = Object.fromEntries(weeks.slice(-2).map(week => {
     .map(({ slug, text, said }) => ({ slug, text, said: said.map(l => l?.filter(n => n in records.questions[slug].names) ?? null) }))]
 }))
 const real = poolOf(game.week, game.questions.map(q => ({ ...question(q.text, q.answers, q.duds, q.slug), said: q.said })), records).filter(q => realQuestion(q, records)).map(q => q.url)
-const outs = { 'data/firsts.json': JSON.stringify(firstsNow()) + '\n', 'data/map.json': JSON.stringify(mapNow()) + '\n', 'src/million.json': JSON.stringify(buildMillion(kobis, record('also'), 'film-korean-best-general')) + '\n', 'src/records.json': JSON.stringify(records) + '\n', 'src/data.json': JSON.stringify({ weeks, old, real, themes: JSON.parse(readFileSync('data/pool.json', 'utf8')).themes, spots: spots(weeks.at(-1)), ...game }) + '\n' }
+const outs = { 'src/foresee.json': JSON.stringify(foreseeNow()) + '\n', 'data/firsts.json': JSON.stringify(firstsNow()) + '\n', 'data/map.json': JSON.stringify(mapNow()) + '\n', 'src/million.json': JSON.stringify(buildMillion(kobis, record('also'), 'film-korean-best-general')) + '\n', 'src/records.json': JSON.stringify(records) + '\n', 'src/data.json': JSON.stringify({ weeks, old, real, themes: JSON.parse(readFileSync('data/pool.json', 'utf8')).themes, spots: spots(weeks.at(-1)), ...game }) + '\n' }
 if (process.argv.includes('--check')) {
   for (const [file, text] of Object.entries(outs)) if (!existsSync(file) || readFileSync(file, 'utf8') !== text) { console.error(`${file}이 최신 문제와 다릅니다. pnpm data를 실행하세요.`); process.exit(1) }
 } else {

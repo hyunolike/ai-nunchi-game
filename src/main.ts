@@ -12,7 +12,7 @@ import { doorsBox } from './doors'
 import { prize, steps } from './prize'
 import { askedBox, sampleBox } from './sample'
 import { NOTICE, patiently, weekNotice } from './notice'
-import { oracleBox, oracleNews, wireOracle } from './oracle-view'
+import { oracleBox, oracleNews, tellBets, wireOracle } from './oracle-view'
 import { backway } from './back'
 import { isMuted, setMuted } from './mute'
 import { together } from './together'
@@ -223,6 +223,22 @@ function wireRace() {
     } catch { go.disabled = false; go.focus() }
   }
 }
+/** 다음 주에 AI가 더 많이 말할 쪽을 고르는 놀이. 지난 주들의 실제 답으로 바로 채점한다. */
+const foreseeBox = () => `<button id="foresee" class="race-go foresee-go"><img src="${art}robot-2-up.webp" alt="" width="64" height="64"><span><b>AI 예언</b><small>다음 주에 더 많이 말할 쪽은?</small></span><i>맞히기</i></button>`
+function wireForesee() {
+  const go = app.querySelector<HTMLButtonElement>('#foresee'), line = go?.querySelector('small')
+  if (go && line) go.onclick = async () => {
+    wake()
+    go.disabled = true
+    try {
+      const { foreseeGame } = await patiently(import('./foresee-view'), text => { line.textContent = text })
+      if (!go.isConnected) return
+      set = now
+      way.enter()
+      close = foreseeGame(app, { week: now.week, today, store, skip: todays(), muted: () => muted, sound, home, reward: prizes })
+    } catch { go.disabled = false; go.focus() }
+  }
+}
 /** 천만 영화를 떠올리는 놀이. AI가 말한 편수를 보여 주므로 그 질문이 오늘 문제인 날과 이번 주에 없는 날에는 숨긴다. */
 function millionBox() {
   const q = now.questions.find(x => x.url === MILLION.slug), all = q && !todays().has(MILLION.slug) ? counts(MILLION.films, q.said ?? q.answers).filter(n => n !== null) : []
@@ -310,7 +326,7 @@ function home() {
       ${trouble ? `<p class="trouble" role="status">${trouble}</p>${retry ? `<button id="retry" class="line">${L('다시 받기', 'Try again', 'もう一度読み込む')}</button>` : ''}` : ''}
       ${dare ? `<p class="rival">${L(`친구가 ${invited.theme ? `「${THEMES[invited.theme]}」에서 ` : ''}${dareScore()}점을 냈어요!`, `Your friend scored ${dareScore()}${invited.theme ? ` in ${THEMES[invited.theme]}` : ''}!`, `友だちが${invited.theme ? `「${THEMES[invited.theme]}」で` : ''}${dareScore()}点を出しました！`)}</p><button id="start" class="main">${L('도전 받기', 'Accept the challenge', '挑戦を受ける')}</button>`
         : from ? `<p class="lead">${L(`「${esc(from.text)}」<br>AI들은 뭐라고 답했을까요?`, `“${esc(from.text)}”<br>What did the AIs say?`, `「${esc(from.text)}」<br>AIは何と答えた？`)}</p><button id="start" class="main">${L('이 질문으로 시작', 'Start with this question', 'この質問で始める')}</button>`
-        : front ? `${eraseBox(FIRSTS, seenBefore(store))}${hero()}${raceBox()}`
+        : front ? `${eraseBox(FIRSTS, seenBefore(store))}${hero()}${foreseeBox()}${raceBox()}`
         : L('', '<p class="lead">Guess <b>what AIs said</b><br>about K-pop, anime and more.<br>Dodge robots, <b>score double!</b></p>', '<p class="lead">AIが<b>何と答えたか</b>を当てるゲーム。<br>ロボットとかぶらなければ<b>2倍！</b></p>')}
       ${front ? '' : `<h2 class="ask">${dare || from ? L('다른 이야기로 하기', 'Or pick a country', '別のテーマで遊ぶ') : L('혼자 푸는 오늘의 문제', 'Today’s quiz: where to?', '今日の問題、どれで遊ぶ？')}</h2>${picker()}${any ? growing(stuck) + attendance() : ''}`}
       ${mine && !front ? album(stuck) : ''}
@@ -333,11 +349,13 @@ function home() {
     $('#quiz').onclick = quiz
     wireErase(app, FIRSTS, store, () => buzz(12))
     wireFolds()
+    void tellBets(app, store, now.week)
   }
   else wire()
   wireReal()
   wireLand()
   wireRace()
+  wireForesee()
   wireMillion()
   if ($('#retry')) $('#retry').onclick = () => { trouble = ''; retry = false; void ready() }
   if ($('#start')) $('#start').onclick = () => (dare ? duel() : practice(from!.theme!, from!.url))

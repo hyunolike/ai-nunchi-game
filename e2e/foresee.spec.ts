@@ -1,0 +1,77 @@
+import { expect, test, type Page } from './unfolded.ts'
+import file from '../src/foresee.json' with { type: 'json' }
+
+const KEY = 'ai-nunchi.foresee.v1'
+const over = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+const small = (page: Page) => page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.foresee button')].filter(e => e.offsetParent).map(e => ({ t: e.textContent!.trim(), h: e.getBoundingClientRect().height })).filter(x => x.h < 44))
+
+for (const [w, h] of [[320, 568], [390, 844], [1280, 800]]) test(`${w}×${h}에서 다섯 문제를 맞히고 다음 주에 건 뒤, 첫 화면이 기억한다`, async ({ page }) => {
+  const errors: string[] = []; page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error') errors.push(m.text()) })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.setViewportSize({ width: w, height: h })
+  await page.goto('/')
+  await page.locator('#foresee').tap()
+  const asked = new Set<string>()
+  for (let i = 0; i < 5; i++) {
+    await expect(page.locator('.bar span')).toHaveText(`AI 예언 ${i + 1} / 5`)
+    await expect(page.locator('.pick')).toBeInViewport({ ratio: 1 })
+    expect(await over(page)).toBeLessThanOrEqual(0)
+    // 네모가 종이의 테두리를 넘지 않는다.
+    expect(await page.evaluate(() => { const s = document.querySelector('.foresee .sheet')!.getBoundingClientRect(); return [...document.querySelectorAll('.log i, .pick button')].filter(e => { const r = e.getBoundingClientRect(); return r.left < s.left + 8 || r.right > s.right - 8 || r.width < 10 }).length })).toBe(0)
+    const q = (await page.locator('.q').textContent())!.slice(1, -1), names = await page.locator('.pick b').allTextContents()
+    asked.add(q)
+    await page.locator('.pick button').first().tap()
+    await expect(page.locator('#next')).toBeVisible()
+    // 공개한 수와 로봇은 저장된 실제 답과 같아야 한다.
+    const p = file.pairs.filter(x => x.text === q && names.every(n => x.names.includes(n))), n = (await page.locator('.pick small').allTextContents()).map(t => parseInt(t))
+    expect(p.some(x => names.every((name, k) => x.next[x.names.indexOf(name)] === n[k])), `${q} ${names} ${n}`).toBe(true)
+    await expect(page.locator('.say')).toContainText(n[0] > n[1] ? '맞혔어요!' : '빗나갔어요!')
+    for (const s of [0, 1]) await expect(page.locator('.dots.now').nth(s).locator('.on')).toHaveCount(n[s])
+    await expect(page.locator('.note a')).toHaveAttribute('href', /genrank\.com\/ko-kr\/q\//)
+    expect(await small(page)).toEqual([])
+    await page.locator('#next').tap()
+  }
+  expect(asked.size).toBe(5)
+  await expect(page.locator('h1')).toBeFocused()
+  await expect(page.locator('.tip')).toContainText(`${file.rule.of}쌍 가운데 ${file.rule.kept}쌍`)
+  await expect(page.locator('.told li')).toHaveCount(5)
+  expect(await over(page)).toBeLessThanOrEqual(0)
+  await page.locator('#real').tap()
+  const mine = await page.locator('.pick b').nth(1).textContent()
+  await page.locator('.pick button').nth(1).tap()
+  await expect(page.locator('.say')).toContainText('걸었어요')
+  await expect(page.locator('.cal')).toHaveAttribute('href', '/weekly.ics')
+  expect(await over(page)).toBeLessThanOrEqual(0)
+  expect(await small(page)).toEqual([])
+  await page.locator('#quit').tap()
+  await expect(page.locator('.news li')).toHaveCount(1)
+  await expect(page.locator('.news li b')).toContainText(`「${mine}」`)
+  await expect(page.locator('.news li')).toContainText('알려 드려요')
+  expect(await over(page)).toBeLessThanOrEqual(0)
+  expect(errors).toEqual([])
+})
+test('새 주가 열렸는데 견줄 기록이 없으면 확인하지 못했다고 한다', async ({ page }) => {
+  await page.addInitScript(([key]) => localStorage.setItem(key, JSON.stringify([{ slug: 'none', week: '2026-12-13', names: ['가', '나'], pick: 0, n: 3 }])), [KEY])
+  await page.goto('/')
+  await expect(page.locator('.news li')).toContainText('확인하지 못했어요')
+})
+test('첫 화면에서 보이고, 받지 못하면 그렇게 말하고 다시 누를 수 있다', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('#foresee')).toBeInViewport({ ratio: 1 })
+  await page.route(/\/assets\/foresee-view-[^/]+\.js$/, r => r.abort())
+  await page.locator('#foresee').tap()
+  await expect(page.locator('#foresee small')).toContainText('받지 못했어요')
+  await expect(page.locator('#foresee')).toBeEnabled()
+})
+test('답을 여는 중에 나가도 오류가 없고, 다른 언어판에는 나오지 않는다', async ({ page }) => {
+  const errors: string[] = []; page.on('pageerror', e => errors.push(e.message))
+  await page.goto('/')
+  await page.locator('#foresee').tap()
+  await page.locator('.pick button').first().tap()
+  await page.waitForTimeout(900)
+  await page.goBack()
+  await expect(page.locator('.hero')).toBeVisible()
+  await page.waitForTimeout(1500)
+  expect(errors).toEqual([])
+  for (const p of ['/en/', '/ja/']) { await page.goto(p); await expect(page.locator('.home')).toBeVisible(); await expect(page.locator('#foresee')).toHaveCount(0) }
+})

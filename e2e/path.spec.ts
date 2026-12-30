@@ -5,14 +5,14 @@ import data from '../src/data.json' with { type: 'json' }
 /** 이번 주를 지난주 원문과 견준 기록. 원문이 없던 주는 firsts가 비어 있다. */
 const news = JSON.parse(readFileSync(`data/changes/${data.week}.json`, 'utf8'))
 
-test('첫 화면은 본 영화 지우기, 손가락 게임, 미니카만 앞세우고 나머지는 접어 둔다', async ({ page }) => {
+test('첫 화면은 본 영화 지우기, 손가락 게임, 예언, 미니카만 앞세우고 나머지는 접어 둔다', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 })
   await page.goto('/')
   await expect(page.locator('.sheet').first().locator('.games')).toHaveCount(0)
   // 규칙을 읽지 않고도 첫 단추를 누를 수 있다.
   await expect(page.locator('.home .steps')).toHaveCount(0)
   const top = async (s: string) => (await page.locator(s).first().boundingBox())!.y
-  const order = ['.erase', '.hero', '.race-go', '.more-films', '.ten-box', '.doors', '.answers']
+  const order = ['.erase', '.hero', '#foresee', '#race', '.more-films', '.ten-box', '.doors', '.answers']
   for (let i = 1; i < order.length; i++) expect(await top(order[i - 1]), order[i]).toBeLessThan(await top(order[i]))
   await expect(page.locator('.ten-box h2')).toHaveText('다른 놀이')
   await expect(page.locator('.games')).toBeHidden()

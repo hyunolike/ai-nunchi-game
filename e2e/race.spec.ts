@@ -75,9 +75,9 @@ test('가장 긴 질문과 이름도 좁은 화면에서 잘리거나 표지판�
 })
 test('첫 화면에서 접지 않고 보이고, 앞의 단추들을 밀어내지 않는다', async ({ page }) => {
   await page.goto('/')
-  await expect(page.locator('.race-go')).toBeInViewport({ ratio: 1 })
+  await expect(page.locator('#race')).toBeInViewport({ ratio: 1 })
   await page.setViewportSize({ width: 1280, height: 800 })
-  await expect(page.locator('.race-go')).toBeInViewport({ ratio: 1 })
+  await expect(page.locator('#race')).toBeInViewport({ ratio: 1 })
 })
 test('게임을 받지 못하면 그렇게 말하고 다시 누를 수 있다', async ({ page }) => {
   await page.goto('/')

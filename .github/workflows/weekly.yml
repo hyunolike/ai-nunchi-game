@@ -49,7 +49,7 @@ jobs:
       - run: pnpm build
       - name: 데이터 커밋
         run: |
-          git add data src/data.json src/records.json src/million.json
+          git add data src/data.json src/records.json src/million.json src/foresee.json
           if ! git diff --cached --quiet; then
             git config user.name 'github-actions[bot]'
             git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
