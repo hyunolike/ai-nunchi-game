@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1200, initial-scale=1">
+  <title>AI 눈치게임 재제출 대표 그림</title>
+  <style>
+    @font-face { font-family: Galmuri; src: url('../../assets/fonts/Galmuri11.ttf'); }
+    @font-face { font-family: Galmuri; src: url('../../assets/fonts/Galmuri11-Bold.ttf'); font-weight: 700; }
+    * { box-sizing: border-box; margin: 0; image-rendering: pixelated; }
+    html, body { width: 1200px; height: 630px; overflow: hidden; }
+    body { color: #fff1d2; background: #3b211c; font-family: Galmuri, monospace; }
+    .scene { position: absolute; inset: 0; display: none; background: url('../../public/art/shop.webp') center -96px / 1200px auto no-repeat; }
+    body[data-variant="a"] #a, body[data-variant="b"] #b { display: block; }
+    /* 목록 카드의 잘림을 고려해 글자와 얼굴을 좌우 70px, 위아래 30px 안쪽에 둔다. */
+    .ink { text-shadow: 4px 4px #2a1713, -4px -4px #2a1713, 4px -4px #2a1713, -4px 4px #2a1713, 0 8px #2a1713; }
+    .brand { font-size: 28px; line-height: 36px; color: #e6bc83; }
+    .gold { color: #ffd05a; }
+    .source { position: absolute; left: 76px; top: 536px; width: 1048px; padding: 4px 0; background: #2a1915; color: #f2ddba; font-size: 24px; line-height: 28px; white-space: nowrap; }
+    .source p { padding-left: 12px; }
+    /* 책장이 글자 뒤로 오지 않게 배경을 키워 왼쪽을 밖으로 뺀다. */
+    #a { background-size: 1380px auto; background-position: -133px -146px; }
+    #a .brand { font-size: 48px; line-height: 52px; font-weight: 700; color: #fff1d2; }
+    .fact-head { position: absolute; left: 76px; top: 36px; }
+    .fact-head .lead { margin-top: 8px; font-size: 72px; line-height: 80px; font-weight: 700; }
+    .fact-head h1 { font-size: 156px; line-height: 164px; font-weight: 700; letter-spacing: 0; }
+    .verdict { position: absolute; left: 76px; top: 360px; font-size: 72px; line-height: 76px; font-weight: 700; }
+    /* 캐릭터는 원본 비율 그대로 둔다(로봇 224x200의 3/4, 고양이 216x176의 5/4). */
+    .crew img { position: absolute; width: 168px; height: 150px; }
+    .crew img:nth-child(1) { left: 640px; top: 34px; }
+    .crew img:nth-child(2) { left: 792px; top: 34px; }
+    .crew img:nth-child(3) { left: 944px; top: 34px; }
+    .crew img:nth-child(4) { left: 640px; top: 178px; }
+    .crew img:nth-child(5) { left: 792px; top: 178px; }
+    .crew img:nth-child(6) { left: 944px; top: 178px; }
+    .cat-a { position: absolute; left: 752px; top: 316px; width: 270px; height: 220px; }
+    .action-head { position: absolute; left: 76px; top: 36px; }
+    .action-head h1 { margin-top: 16px; font-size: 88px; line-height: 92px; font-weight: 700; }
+    .action-head h1 span { display: block; }
+    .erase { position: absolute; left: 76px; top: 388px; width: 232px; height: 112px; border: 16px solid transparent; border-image: url('../../public/art/ticket-blue.webp') 16 fill / 16px stretch; display: grid; place-items: center; color: #594c43; font-size: 36px; line-height: 48px; }
+    .erase span { text-decoration: line-through; text-decoration-thickness: 6px; }
+    .arrow { position: absolute; left: 336px; top: 436px; width: 40px; height: 12px; background: #ffd05a; box-shadow: 0 4px #2a1713; }
+    .arrow::after { content: ''; position: absolute; right: -12px; top: -12px; width: 12px; height: 36px; background: #ffd05a; }
+    .arrow::before { content: ''; position: absolute; right: -24px; top: 0; width: 12px; height: 12px; background: #ffd05a; }
+    .found { position: absolute; left: 420px; top: 372px; width: 468px; height: 144px; border: 16px solid transparent; border-image: url('../../public/art/ticket-mustard.webp') 16 fill / 16px stretch; color: #3b211c; text-align: center; padding-top: 12px; }
+    .found .film { font-size: 36px; line-height: 48px; font-weight: 700; white-space: nowrap; }
+    .found .note { font-size: 28px; line-height: 40px; white-space: nowrap; }
+    .cat-b { position: absolute; left: 900px; top: 360px; width: 216px; height: 176px; }
+  </style>
+</head>
+<body data-variant="a">
+  <main class="scene" id="a" aria-label="A안: 데이터에서 찾은 사실">
+    <header class="fact-head ink">
+      <p class="brand" data-safe>AI 눈치게임</p>
+      <p class="lead" data-safe>943만 명이 본</p>
+      <h1 class="gold" data-safe>엑시트</h1>
+    </header>
+    <div class="crew" aria-hidden="true">
+      <img data-safe src="../../public/art/robot-0.webp" alt="">
+      <img data-safe src="../../public/art/robot-1.webp" alt="">
+      <img data-safe src="../../public/art/robot-2.webp" alt="">
+      <img data-safe src="../../public/art/robot-3.webp" alt="">
+      <img data-safe src="../../public/art/robot-4.webp" alt="">
+      <img data-safe src="../../public/art/robot-5.webp" alt="">
+    </div>
+    <p class="verdict ink" data-safe><span class="gold">AI 6곳이</span><br>말하지 않았다</p>
+    <img class="cat-a" data-safe src="../../public/art/cat-shock.webp" alt="놀란 고양이">
+    <footer class="source" data-safe>
+      <p>출처: GenRank.com · 2026년 12월 27일 주, 한국 영화 질문 6개</p>
+      <p>관객 수: 영화진흥위원회</p>
+    </footer>
+  </main>
+  <main class="scene" id="b" aria-label="B안: 본 영화 지우기">
+    <header class="action-head ink">
+      <p class="brand" data-safe>AI 눈치게임</p>
+      <h1 data-safe><span class="gold">본 영화를 지우면</span><span>AI가 말하지 않은</span><span class="gold">영화가 나온다</span></h1>
+    </header>
+    <div class="erase" data-safe><span>기생충</span></div>
+    <div class="arrow" aria-hidden="true"></div>
+    <div class="found" data-safe>
+      <p class="film">943만 명이 본 엑시트</p>
+      <p class="note">AI 6곳이 말하지 않았다</p>
+    </div>
+    <img class="cat-b" data-safe src="../../public/art/cat-happy.webp" alt="웃는 고양이">
+    <footer class="source" data-safe>
+      <p>출처: GenRank.com · 2026년 12월 27일 주, 한국 영화 질문 6개</p>
+      <p>관객 수: 영화진흥위원회</p>
+    </footer>
+  </main>
+  <script>
+    document.body.dataset.variant = new URLSearchParams(location.search).get('variant') === 'b' ? 'b' : 'a';
+    window.ready = false;
+    Promise.all([
+      document.fonts.load('700 88px Galmuri', '본 영화를 지우면 엑시트'),
+      document.fonts.load('24px Galmuri', '출처 관객 수'),
+      ...Array.from(document.images, image => image.decode()),
+    ]).then(() => { window.ready = true; }).catch(error => { window.renderError = error.message; });
+  </script>
+</body>
+</html>
