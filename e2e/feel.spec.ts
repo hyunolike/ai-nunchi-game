@@ -80,11 +80,39 @@ for (const [w, h] of [[320, 568], [390, 844]]) test(`${w}×${h}: 손을 뗀 작�
   await expect(page.locator('.open .title')).toHaveText(name, { timeout: 8000 })
   await expect(page.locator('.open .verdict')).toHaveText(/겹쳤다|꽝/)
   await expect(page.locator('.open .came .who')).toHaveCount(4)
-  // 고양이 넷에 로봇 여섯이 모두 와도 제목이나 판정을 덮지 않는다.
-  const over = await page.evaluate(() => { const came = document.querySelector('.came')!, one = '<span class="bot"><img src="/art/robot-0-up.webp" alt=""></span>'; came.querySelectorAll('.bot').forEach(b => b.remove()); came.insertAdjacentHTML('beforeend', one.repeat(6)); const all = [...came.children].map(e => e.getBoundingClientRect()); return [Math.min(...all.map(r => r.top)) - document.querySelector('.open .title')!.getBoundingClientRect().bottom, document.querySelector('.verdict')!.getBoundingClientRect().top - Math.max(...all.map(r => r.bottom))] })
-  for (const gap of over) expect(gap).toBeGreaterThanOrEqual(-1)
   await expect(page.locator('.flipped')).toBeVisible()
   expect(errors).toEqual([])
+})
+for (const [w, h] of [[320, 568], [360, 640], [390, 844], [844, 390], [1440, 900]]) test(`${w}×${h}: 고양이 넷에 로봇 여섯이 모두 와도 긴 제목이나 판정을 덮지 않는다`, async ({ page }) => {
+  await page.setViewportSize({ width: w, height: h })
+  await page.goto('/?together')
+  await page.locator('[data-n="4"]').tap()
+  await page.locator('.other summary').tap()
+  await page.locator('[data-way=tap]').tap()
+  await page.locator('#go').tap()
+  await page.locator('#count').tap()
+  await expect(page.locator('b.title:not(.flip)')).not.toHaveText('?', { timeout: 6000 })
+  for (const p of [0, 1, 2, 3]) await page.locator(`[data-p="${p}"]`).tap()
+  await expect(page.locator('.open .verdict b')).toBeVisible({ timeout: 8000 })
+  const got = await page.evaluate(async () => {
+    // 재는 동안 표로 넘어가지 않게 복사본에서 잰다. 그림이 뜨기 전에는 폭이 0이라 꼭 기다린다.
+    const open = document.querySelector('.party.open')!.cloneNode(true) as HTMLElement; document.body.replaceChildren(open)
+    const $ = (s: string) => open.querySelector<HTMLElement>(s)!, came = $('.came')
+    $('.q').textContent = '어른이 봐도 감동적인 애니메이션 영화 추천해 줘'; $('.title').textContent = '팔도 틈새라면 빨계떡'
+    came.querySelectorAll('.bot').forEach(b => b.remove())
+    came.insertAdjacentHTML('beforeend', [0, 1, 2, 3, 4, 5].map(k => `<span class="bot"><img src="/art/robot-${k}-up.webp" alt=""></span>`).join(''))
+    await Promise.all([...came.querySelectorAll('img')].map(i => i.decode()))
+    await Promise.all(open.getAnimations({ subtree: true }).map(a => a.finished.catch(() => 0)))
+    const all = [...came.children].map(e => e.getBoundingClientRect()), film = $('.film').getBoundingClientRect()
+    const cross = (a: DOMRect, b: DOMRect) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1
+    return {
+      hit: ['.q', '.title', '.verdict'].filter(s => all.some(a => cross(a, $(s).getBoundingClientRect()))),
+      out: all.filter(a => a.left < film.left || a.right > film.right).length,
+      rows: new Set([...came.querySelectorAll('.me')].map(e => Math.round(e.getBoundingClientRect().bottom))).size,
+      small: [...came.querySelectorAll('img')].filter(i => i.getBoundingClientRect().height < 32).length,
+    }
+  })
+  expect(got).toEqual({ hit: [], out: 0, rows: 1, small: 0 })
 })
 test('첫 화면은 어느 너비에서도 옆으로 넘치지 않는다. 게임을 받기 전도 같다', async ({ page }) => {
   await page.route(/\/assets\/index-[^/]+\.js$/, r => r.abort())
