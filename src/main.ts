@@ -17,6 +17,7 @@ import { backway } from './back'
 import { isMuted, setMuted } from './mute'
 import { together } from './together'
 import { usable } from './land'
+import { FORKS, race } from './race'
 import CROWD from '../data/crowd.json'
 import FIRSTS from '../data/firsts.json'
 import MILLION from './million.json'
@@ -205,6 +206,23 @@ function wireLand() {
     } catch { go.disabled = false; go.focus() }
   }
 }
+/** 로봇이 몰리는 길을 피하는 미니카. 길 이름이 답을 알려 주므로 오늘 문제는 뺀다. 접지 않고 손가락 눈치게임 아래에 둔다. */
+const RACE = '로봇이 몰리는 길을 피해요'
+const raceBox = () => { const soon = todays(); return race(now.questions.filter(q => !soon.has(q.url ?? '')), today).forks.length < FORKS ? '' : `<button id="race" class="race-go"><img src="${art}race-car.webp" alt="" width="76" height="60"><span><b>문방구 미니카</b><small>${RACE}</small></span><i>출발</i></button>` }
+function wireRace() {
+  const go = app.querySelector<HTMLButtonElement>('#race'), line = go?.querySelector('small')
+  if (go && line) go.onclick = async () => {
+    wake()
+    go.disabled = true
+    try {
+      const { raceGame } = await patiently(import('./race-view'), text => { line.textContent = text })
+      if (!go.isConnected) return
+      set = now
+      way.enter()
+      close = raceGame(app, { set: now, skip: todays(), muted: () => muted, sound, home, reward: prizes })
+    } catch { go.disabled = false; go.focus() }
+  }
+}
 /** 천만 영화를 떠올리는 놀이. AI가 말한 편수를 보여 주므로 그 질문이 오늘 문제인 날과 이번 주에 없는 날에는 숨긴다. */
 function millionBox() {
   const q = now.questions.find(x => x.url === MILLION.slug), all = q && !todays().has(MILLION.slug) ? counts(MILLION.films, q.said ?? q.answers).filter(n => n !== null) : []
@@ -292,7 +310,7 @@ function home() {
       ${trouble ? `<p class="trouble" role="status">${trouble}</p>${retry ? `<button id="retry" class="line">${L('다시 받기', 'Try again', 'もう一度読み込む')}</button>` : ''}` : ''}
       ${dare ? `<p class="rival">${L(`친구가 ${invited.theme ? `「${THEMES[invited.theme]}」에서 ` : ''}${dareScore()}점을 냈어요!`, `Your friend scored ${dareScore()}${invited.theme ? ` in ${THEMES[invited.theme]}` : ''}!`, `友だちが${invited.theme ? `「${THEMES[invited.theme]}」で` : ''}${dareScore()}点を出しました！`)}</p><button id="start" class="main">${L('도전 받기', 'Accept the challenge', '挑戦を受ける')}</button>`
         : from ? `<p class="lead">${L(`「${esc(from.text)}」<br>AI들은 뭐라고 답했을까요?`, `“${esc(from.text)}”<br>What did the AIs say?`, `「${esc(from.text)}」<br>AIは何と答えた？`)}</p><button id="start" class="main">${L('이 질문으로 시작', 'Start with this question', 'この質問で始める')}</button>`
-        : front ? `${eraseBox(FIRSTS, seenBefore(store))}${hero()}`
+        : front ? `${eraseBox(FIRSTS, seenBefore(store))}${hero()}${raceBox()}`
         : L('', '<p class="lead">Guess <b>what AIs said</b><br>about K-pop, anime and more.<br>Dodge robots, <b>score double!</b></p>', '<p class="lead">AIが<b>何と答えたか</b>を当てるゲーム。<br>ロボットとかぶらなければ<b>2倍！</b></p>')}
       ${front ? '' : `<h2 class="ask">${dare || from ? L('다른 이야기로 하기', 'Or pick a country', '別のテーマで遊ぶ') : L('혼자 푸는 오늘의 문제', 'Today’s quiz: where to?', '今日の問題、どれで遊ぶ？')}</h2>${picker()}${any ? growing(stuck) + attendance() : ''}`}
       ${mine && !front ? album(stuck) : ''}
@@ -319,6 +337,7 @@ function home() {
   else wire()
   wireReal()
   wireLand()
+  wireRace()
   wireMillion()
   if ($('#retry')) $('#retry').onclick = () => { trouble = ''; retry = false; void ready() }
   if ($('#start')) $('#start').onclick = () => (dare ? duel() : practice(from!.theme!, from!.url))

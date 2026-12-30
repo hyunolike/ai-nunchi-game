@@ -196,3 +196,12 @@ for y in range(me.height):
         if a[y, x, 3]: rects.append('<path fill="#%02x%02x%02x" d="M%d %dh%dv1h-%dz"/>' % (*a[y, x, :3], x + ox, y + oy, e - x, e - x))
         x = e
 (ROOT / 'public/icon.svg').write_text(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {side} {side}" shape-rendering="crispEdges"><path fill="#28665c" d="M2 0h{side - 4}v1h1v1h1v{side - 4}h-1v1h-1v1H2v-1H1v-1H0V2h1V1h1z"/>{"".join(rects)}</svg>\n')
+
+def racer():
+    """첫 화면의 「문방구 미니카」. 고양이가 탄 장난감 차를 옆에서 본 모습"""
+    o = Image.new('RGBA', (38, 30)); d = ImageDraw.Draw(o); h = me.resize((round(me.width * .62), round(me.height * .62)), Image.NEAREST)
+    o.alpha_composite(h, (8, 0)); d.rounded_rectangle((1, 13, 36, 24), 3, fill=INK); d.rounded_rectangle((2, 14, 35, 23), 2, fill='#e2604f'); d.line((4, 15, 32, 15), fill='#ff9a84'); d.line((3, 20, 34, 20), fill='#fff4dc')
+    d.rectangle((0, 9, 7, 12), fill=INK); d.rectangle((1, 10, 6, 11), fill='#ffd05a'); d.rectangle((33, 16, 35, 18), fill='#ffd05a')
+    for x in (9, 28): d.ellipse((x - 5, 19, x + 5, 29), fill=INK); d.ellipse((x - 2, 22, x + 2, 26), fill='#ffd05a')
+    return o
+save(racer(), 'race-car')

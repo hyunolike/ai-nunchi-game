@@ -2,7 +2,7 @@ import { expect, test, type Page } from './unfolded.ts'
 
 const problems = (page: Page) => { const all: string[] = []; page.on('pageerror', e => all.push(e.message)); page.on('console', m => { if (m.type() === 'error') all.push(m.text()) }); return all }
 /** 첫 화면에서 게임 하나로 들어간다. */
-const GAMES: [string, string, string][] = [['손가락 눈치게임', '[data-people="1"]', '.lift'], ['AI와 땅따먹기', '#land', '.land'], ['진짜 1위 맞히기', '#real', '.choices']]
+const GAMES: [string, string, string][] = [['손가락 눈치게임', '[data-people="1"]', '.lift'], ['AI와 땅따먹기', '#land', '.land'], ['문방구 미니카', '#race', '.race'], ['진짜 1위 맞히기', '#real', '.choices']]
 
 for (const [name, go, inside] of GAMES) test(`${name}: 뒤로 가면 첫 화면으로 오고, 한 번 더 가면 앞 사이트로 나간다`, async ({ page }) => {
   const errors = problems(page)
@@ -42,14 +42,14 @@ test('그만하기로 나온 뒤에는 뒤로 가기 한 번으로 앞 사이트
   await page.goBack()
   await expect(page).toHaveURL(/about-data/)
 })
-test('소리는 네 게임 어디서나 끄고, 새로 고쳐도 꺼져 있다', async ({ page }) => {
+test('소리는 다섯 게임 어디서나 끄고, 새로 고쳐도 꺼져 있다', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 })
   await page.goto('/')
   await page.locator('[data-people="1"]').tap()
   await page.locator('#mute').tap()
   await expect(page.locator('#mute')).toHaveText('소리 켜기')
   await page.reload()
-  for (const go of ['[data-people="1"]', '#land', '#real', '#quiz']) {
+  for (const go of ['[data-people="1"]', '#race', '#land', '#real', '#quiz']) {
     await page.locator(go).tap()
     if (go === '#quiz') await page.locator('.themes [data-t=drama]').tap()
     const b = page.locator('#mute')
