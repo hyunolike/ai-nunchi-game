@@ -1,5 +1,5 @@
 import { josa } from './words'
-import { again, asked, cutAsk, letGo, moveOn, putOn, settled, type Candidate, type Settled } from './seen'
+import { again, asked, cutAsk, letGo, moveOn, putOn, settled, type Candidate, type Named, type Settled } from './seen'
 import { esc, weekText } from './recap'
 import { sfx } from './sfx'
 
@@ -11,16 +11,20 @@ export type Table = {
   cat: (p: number) => string; bot: (k: number, up?: boolean) => string
 }
 
-/** 세 판이 끝난 뒤 한 작품씩 보여 주고, 본 사람은 손을 떼게 한다. 건너뛰면 null을 넘긴다. */
-export function seenCheck(t: Table, list: Candidate[], end: (s: Settled | null) => void) {
+/** 작품마다 손을 드는 로봇과 한 줄 설명, 머리글, 가운데 작은 단추. skip이 null이면 단추가 없다. */
+export type Look<T> = { head: string; of: (c: T) => { ais: number[]; said: string }; skip: string | null }
+/** 세 판이 끝난 뒤에 쓰는 모양. 그 작품을 말한 로봇이 모두 손을 든다. */
+export const LAST: Look<Candidate> = { head: '마지막 확인', skip: '안 묻고 정하기', of: c => { const ais = c.question.cards.find(x => x.name === c.name)!.ais; return { ais, said: `AI ${ais.length}곳이 말한 작품` } } }
+/** 한 작품씩 보여 주고, 본 사람은 손을 떼게 한다. 가운데 단추를 누르면 null을 넘긴다. */
+export function seenCheck<T extends Named>(t: Table, look: Look<T>, list: T[], end: (s: Settled<T> | null) => void) {
   const { app, people, tap } = t, facing = people > 2, name = (p: number) => t.cats[p][0]
   const rule = people === 1 ? '이미 본 작품이면 떼요' : '본 사람은 손을 떼요'
   const told = tap ? (people === 1 ? '이미 본 작품이면 고양이를 눌러요' : '본 사람은 자기 고양이를 눌러요') : rule
   const side = (cls: string, html: string) => (facing ? `<${cls === 'q' ? 'p' : 'b'} class="${cls} flip" aria-hidden="true">${html}</${cls === 'q' ? 'p' : 'b'}>` : '')
   document.documentElement.classList.add('table-on')
-  const me = t.draw(`<section class="party table lift seen${tap ? '' : ' ready'}${people === 1 ? ' alone' : ''}"><header><span>마지막 확인</span><div>${t.sound()}<button id="quit">그만하기</button></div></header>
+  const me = t.draw(`<section class="party table lift seen${tap ? '' : ' ready'}${people === 1 ? ' alone' : ''}"><header><span>${look.head}</span><div>${t.sound()}<button id="quit">그만하기</button></div></header>
     <div class="stage"><div class="film">${facing ? side('q', told) : `<p class="q">${told}</p>`}${side('title', '')}<i><u></u></i><b class="title" role="status"></b>${facing ? `<p class="q">${told}</p>` : ''}</div>
-      <p class="bots"></p><p class="said"></p><button id="skip">안 묻고 정하기</button></div>
+      <p class="bots"></p><p class="said"></p>${look.skip ? `<button id="skip">${look.skip}</button>` : ''}</div>
     <div class="call"><p id="call" role="status"></p>${tap ? '<button id="count">시작</button>' : ''}</div>
     ${Array.from({ length: people }, (_, p) => `<${tap ? 'button' : 'div'} class="paw p${p} at${p}" data-p="${p}">${t.cat(p)}<span>${t.cats[p][1]} ${name(p)}</span></${tap ? 'button' : 'div'}>`).join('')}</section>`)
   const $ = <T extends HTMLElement>(s: string) => app.querySelector<T>(s)!, paws = [...app.querySelectorAll<HTMLElement>('.paw')], ids: (number | null)[] = paws.map(() => null)
@@ -37,9 +41,9 @@ export function seenCheck(t: Table, list: Candidate[], end: (s: Settled | null) 
   /** 손이 모두 모이기 전에는 제목을 가려 둔다. 먼저 읽고 안 올리는 사람이 없게 한다. */
   const cover = () => { open = false; spent = 0; until = EACH; title('?'); $('.bots').innerHTML = ''; $('.said').textContent = ''; bar.style.scale = '1 1'; invite(); paint() }
   const show = () => {
-    const c = s.list[s.at], ais = c.question.cards.find(x => x.name === c.name)!.ais
+    const c = s.list[s.at], { ais, said } = look.of(c)
     open = true; title(c.name); film.classList.remove('in'); void film.offsetWidth; film.classList.add('in')
-    $('.bots').innerHTML = ais.map(k => t.bot(k, true)).join(''); $('.said').textContent = `AI ${ais.length}곳이 말한 작품`
+    $('.bots').innerHTML = ais.map(k => t.bot(k, true)).join(''); $('.said').textContent = said
     say(people === 1 ? '봤나요?' : '누가 봤나요?'); sfx('stick', t.muted())
   }
   /** 손을 뗀 사람이 생기거나 없어졌을 때 남은 시간과 말을 맞춘다. */
@@ -72,8 +76,8 @@ export function seenCheck(t: Table, list: Candidate[], end: (s: Settled | null) 
     if (s.phase !== 'run') return
     s = s.saw[s.at].includes(p) ? putOn(s, p) : letGo(s, p); sfx('stick', t.muted(), p * 3); changed()
   }
-  const stop = (r: Settled | null) => { off.abort(); end(r) }
-  $('#skip').onclick = () => stop(null)
+  const stop = (r: Settled<T> | null) => { off.abort(); end(r) }
+  if (look.skip) $('#skip').onclick = () => stop(null)
   if (tap) {
     $('#count').onclick = () => { $('#count').hidden = true; s = again(s); run() }
     paws.forEach((paw, p) => { paw.onclick = () => poke(p) })
@@ -122,15 +126,15 @@ export function seenCheck(t: Table, list: Candidate[], end: (s: Settled | null) 
 }
 
 /** 그 방에서만 나오는 결과. 아무도 떼지 않고 첫 작품으로 정해졌으면 보일 것이 없다. */
-export function roomBox(r: Settled | null, people: number, tag: (p: number) => string): string {
+export function roomBox<T extends Named>(r: Settled<T> | null, people: number, tag: (p: number) => string, line = r ? roomLine(r) : '', next = '다음에는 나중에 물어요'): string {
   if (!r?.passed.length) return ''
-  return `<section class="room"><h2>${roomLine(r)}</h2><ul>${r.passed.map(x => `<li><s>${esc(x.name)}</s><span>${people === 1 ? '봤어요' : x.who.map(tag).join('')}</span></li>`).join('')}</ul><button id="room">이 결과를 그림으로 보내기</button><p id="roomed" role="status"></p><p class="kept">본 작품은 이 기기에만 기억해 두고 다음에는 나중에 물어요. <button id="forget">기억 지우기</button></p></section>`
+  return `<section class="room"><h2>${line}</h2><ul>${r.passed.map(x => `<li><s>${esc(x.name)}</s><span>${people === 1 ? '봤어요' : x.who.map(tag).join('')}</span></li>`).join('')}</ul><button id="room">이 결과를 그림으로 보내기</button><p id="roomed" role="status"></p><p class="kept">본 작품은 이 기기에만 기억해 두고 ${next}. <button id="forget">기억 지우기</button></p></section>`
 }
 /** 아무도 안 본 것이 나올 때까지만 물었으므로 비율로 말하지 않고 몇 편째인지 말한다. */
-export const roomLine = (r: Settled) => (r.clean ? `AI가 말한 작품 ${r.passed.length}편은 벌써 봤고, ${r.passed.length + 1}편째에 찾았어요` : `물어본 ${r.passed.length}편을 모두 누가 봤어요`)
+export const roomLine = (r: Settled<Named>) => (r.clean ? `AI가 말한 작품 ${r.passed.length}편은 벌써 봤고, ${r.passed.length + 1}편째에 찾았어요` : `물어본 ${r.passed.length}편을 모두 누가 봤어요`)
 
 /** 결과를 정사각형 그림으로 그린다. 기기 안에서만 그리고 올리지 않는다. */
-export async function roomCard(r: Settled, week: string): Promise<File | null> {
+export async function roomCard(r: Settled<Named>, week: string): Promise<File | null> {
   const c = document.createElement('canvas'), g = c.getContext('2d')
   if (!g) return null
   c.width = c.height = 1080
@@ -141,7 +145,7 @@ export async function roomCard(r: Settled, week: string): Promise<File | null> {
     g.fillStyle = color; g.textAlign = 'center'; g.fillText(text, 540, y); return g.measureText(text).width
   }
   box(0, 0, 1080, 1080, '#5b3126'); box(48, 48, 984, 984, '#3b211c'); box(60, 60, 960, 960, '#fbe9c3'); box(60, 60, 960, 12, '#fff8e2')
-  write('AI가 말했지만 벌써 본 작품', 160, 48, '#3b211c', true)
+  write('벌써 본 작품', 160, 48, '#3b211c', true)
   const step = Math.min(76, 380 / r.passed.length)
   r.passed.forEach((x, i) => { const y = 415 - (r.passed.length - 1) * step / 2 + i * step, w = write(x.name, y, 44, '#8a5a3c'); box(540 - w / 2 - 12, y - 18, w + 24, 6, '#b8322c') })
   box(100, 640, 880, 220, '#ffd05a')
@@ -151,7 +155,7 @@ export async function roomCard(r: Settled, week: string): Promise<File | null> {
   return blob && new File([blob], 'ai-nunchi-room.png', { type: 'image/png' })
 }
 /** 그림을 함께 보낼 수 있으면 보내고, 아니면 이 기기에 저장한다. */
-export function wireRoom(app: HTMLElement, r: Settled | null, week: string, erase: () => void) {
+export function wireRoom(app: HTMLElement, r: Settled<Named> | null, week: string, erase: () => void, line = r ? roomLine(r) : '', path = '/?together') {
   const go = app.querySelector<HTMLButtonElement>('#room'), told = app.querySelector<HTMLElement>('#roomed')
   if (!r || !go || !told) return
   // 누른 뒤에 그리면 브라우저가 공유창을 막을 수 있어 미리 그린다.
@@ -161,7 +165,7 @@ export function wireRoom(app: HTMLElement, r: Settled | null, week: string, eras
     if (!file) await drawn
     if (!file) { told.textContent = '그림을 만들지 못했어요.'; return }
     try {
-      if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) return await navigator.share({ files: [file], text: `${roomLine(r)}: 「${r.pick.name}」 ${location.origin}/?together` })
+      if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) return await navigator.share({ files: [file], text: `${line}: 「${r.pick.name}」 ${location.origin}${path}` })
       const a = document.createElement('a'), url = URL.createObjectURL(file)
       a.href = url; a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 10_000)
       told.textContent = '그림을 저장했어요.'

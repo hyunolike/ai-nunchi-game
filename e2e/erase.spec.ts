@@ -9,6 +9,7 @@ const over = (page: Page) => page.evaluate(() => document.documentElement.scroll
 for (const [w, h] of [[320, 568], [360, 640], [390, 844], [430, 932], [768, 1024], [1440, 900]]) test(`${w}×${h}에서 영화와 인원 단추가 스크롤 없이 보이고 지워도 단추가 움직이지 않는다`, async ({ page }) => {
   await page.setViewportSize({ width: w, height: h })
   await page.goto('/')
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/home-${w}.png` })
   const chips = page.locator('.erase [data-film]'), people = page.locator('.hero [data-people]')
   await expect(chips).toHaveCount(8)
   for (const b of [...await chips.all(), ...await people.all()]) { await expect(b).toBeInViewport({ ratio: 1 }); expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44) }
@@ -19,6 +20,7 @@ for (const [w, h] of [[320, 568], [360, 640], [390, 844], [430, 932], [768, 1024
   await expect(page.locator('.mine')).toContainText(`첫 추천 ${data.of}번 중 ${sum}번은 본 영화예요`)
   await expect(page.locator('.mine')).toContainText(`「${gone[0].name}」`)
   for (const b of await page.locator('.mine :is(a, button)').all()) { await expect(b).toBeInViewport({ ratio: 1 }); expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44) }
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/erased-${w}.png` })
   // 이름이 가장 긴 영화도 자리를 넘지 않는다.
   for (let i = 0; i < 12; i++) { expect(Math.abs((await people.first().boundingBox())!.y - top), gone[i].name).toBeLessThanOrEqual(1); await page.locator('#saw').tap(); await expect(page.locator('.mine')).toContainText(`「${gone[i + 1].name}」`) }
   expect(Math.abs((await people.first().boundingBox())!.y - top)).toBeLessThanOrEqual(1)
@@ -39,7 +41,17 @@ test('AI가 말하지 않은 영화를 봤다고 하면 다음 영화를 내밀�
   await page.goto('/')
   await expect(page.locator('#saw')).toHaveCount(0)
   await film(page, three[0].name).tap()
-  await expect(page.locator('.mine a')).toHaveAttribute('href', `https://kinolights.com/search?keyword=${encodeURIComponent(gone[0].name)}`)
+  await expect(page.locator('.erase .src')).toHaveAttribute('href', 'https://www.genrank.com/ko-kr/c/content-film-korean')
+  // 「볼래요」에서 볼 곳, 예고편, 보내기와 근거로 바로 이어진다.
+  await page.locator('#want').tap()
+  const sheet = page.locator('#tonight')
+  await expect(sheet.locator('.gift>b')).toHaveText(gone[0].name)
+  await expect(sheet.locator('.gift div a').first()).toHaveAttribute('href', `https://kinolights.com/search?keyword=${encodeURIComponent(gone[0].name)}`)
+  await expect(sheet.locator('.src a[href*="kobis.or.kr"], .src a[href*="genrank.com"]')).toHaveCount(2)
+  for (const b of await sheet.locator('.gift div>*, #shut').all()) { await expect(b).toBeInViewport({ ratio: 1 }); expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44) }
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/want.png` })
+  await page.locator('#shut').tap()
+  await expect(sheet).toBeHidden()
   await page.locator('#saw').press('Enter')
   await expect(page.locator('.mine')).toContainText(`「${gone[1].name}」`)
   await expect(page.locator('#saw')).toBeFocused()

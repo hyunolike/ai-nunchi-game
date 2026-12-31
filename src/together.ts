@@ -6,16 +6,16 @@ import { steps } from './prize'
 import { esc, face, link, weekText } from './recap'
 import { isDud, type Question } from './rules'
 import { candidates, forget, remember, seenBefore, type Settled } from './seen'
-import { roomBox, seenCheck, wireRoom } from './seen-view'
+import { LAST, roomBox, seenCheck, wireRoom } from './seen-view'
 import { sfx, wake } from './sfx'
 import { josa } from './words'
 
 /** 사람마다 색과 모양이 다른 고양이. 색을 구분하기 어려워도 모양으로 안다. */
-const CATS = [['하늘', '●', 'cat-bored'], ['노랑', '▲', 'cat-1-bored'], ['분홍', '♥', 'cat-2-bored'], ['초록', '■', 'cat-3-bored']] as const
+export const CATS = [['하늘', '●', 'cat-bored'], ['노랑', '▲', 'cat-1-bored'], ['분홍', '♥', 'cat-2-bored'], ['초록', '■', 'cat-3-bored']] as const
 const art = `${import.meta.env.BASE_URL}art/`
-const cat = (p: number) => `<img src="${art}${CATS[p][2]}.webp" alt="" draggable="false">`
-const tag = (p: number) => `<span class="who p${p}">${CATS[p][1]} ${CATS[p][0]}</span>`
-const bot = (k: number, up = false) => `<img src="${art}robot-${k}${up ? '-up' : ''}.webp" alt="" draggable="false">`
+export const cat = (p: number) => `<img src="${art}${CATS[p][2]}.webp" alt="" draggable="false">`
+export const tag = (p: number) => `<span class="who p${p}">${CATS[p][1]} ${CATS[p][0]}</span>`
+export const bot = (k: number, up = false) => `<img src="${art}robot-${k}${up ? '-up' : ''}.webp" alt="" draggable="false">`
 /** 작품 하나가 지나가는 3초 가운데 똑딱 소리가 나는 때 */
 const BEATS = [1600, 2050, 2400, 2650, 2850]
 const wait = (ms: number) => new Promise(done => setTimeout(done, ms))
@@ -226,7 +226,7 @@ export function together(app: HTMLElement, o: Options) {
   /** 세 판에서 나온 작품을 놓고, 아무도 안 본 것이 나올 때까지 묻는다. */
   function confirm() {
     const list = candidates(shown, people, seenBefore(o.store))
-    seenCheck({ app, people, tap: way !== 'lift', muted: o.muted, sound: o.sound, draw, live: () => scene, cats: CATS, cat, bot }, list, r => { remember(o.store, r?.passed.map(x => x.name) ?? []); finish(r, r?.pick ?? list[0]) })
+    seenCheck({ app, people, tap: way !== 'lift', muted: o.muted, sound: o.sound, draw, live: () => scene, cats: CATS, cat, bot }, LAST, list, r => { remember(o.store, r?.passed.map(x => x.name) ?? []); finish(r, r?.pick ?? list[0]) })
   }
 
   function finish(r: Settled | null, pick: ReturnType<typeof candidates>[number]) {

@@ -469,6 +469,12 @@ const holding = (page: Page, n: number) => page.addInitScript(ids => { if (!loca
 
 test('스티커가 모이면 결과 맨 위의 고양이가 그 자리에서 자라고, 다음부터 어디서나 그 모습이다', async ({ page }) => {
   const errors = problems(page)
+  // 날마다 문제가 달라 받는 스티커 수도 다르다. 여덟 장이 되는 날로 맞춘다.
+  // 시계를 멈추면 게임이 넘어가지 않으므로 날짜만 옮기고 시간은 흐르게 둔다.
+  await page.addInitScript(at => {
+    const D = Date, off = at - D.now()
+    globalThis.Date = class extends D { constructor(...a: unknown[]) { super(...((a.length ? a : [D.now() + off]) as [number])) } static now() { return D.now() + off } } as DateConstructor
+  }, Date.parse('2026-12-30T12:00:00+09:00'))
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.setViewportSize({ width: 360, height: 640 })
   await played(page)

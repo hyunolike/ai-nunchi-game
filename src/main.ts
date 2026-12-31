@@ -16,6 +16,8 @@ import { oracleBox, oracleNews, tellBets, wireOracle } from './oracle-view'
 import { backway } from './back'
 import { isMuted, setMuted } from './mute'
 import { together } from './together'
+import { quick } from './quick'
+import { quickList } from './quick-rules'
 import { usable } from './land'
 import { FORKS, race } from './race'
 import CROWD from '../data/crowd.json'
@@ -166,10 +168,16 @@ function party(people?: number) {
   way.enter()
   close = together(app, { people, today, store, set: now, skip: new Set(dailyRounds(pool('drama'), today, now.week, THEME_ROUNDS).map(r => r.question.url ?? '')), muted: () => muted, sound, send, home, reward: prizes, star: { box: () => starBox(store), wire: () => wireStar(app, store) } })
 }
+/** 인원을 누르면 바로 하는 「본 사람은 손 떼기」. 물어볼 영화가 하나도 남지 않았으면 세 판짜리로 간다. */
+function table(people: number) {
+  if (!quickList(FIRSTS, seenBefore(store)).length) return party(people)
+  way.enter()
+  close = quick(app, { people, data: FIRSTS, store, muted: () => muted, sound, send, home, battle: () => party(people) })
+}
 /** 첫 화면의 게임 카드. 목표를 한 줄로 말한다. */
 const card = (id: string, picture: string, name: string, goal: string) => `<button id="${id}"><img src="${art}st-${picture}.webp" alt="" width="96" height="96"><span><b>${name}</b><small>${goal}</small></span></button>`
-/** 손가락 눈치게임은 인원을 누르면 바로 시작한다. */
-const hero = () => `<section class="hero"><img src="${art}st-finger.webp" alt="" width="96" height="96"><div><h2 id="many">손가락 눈치게임</h2><p><b>아무도 안 본 작품</b>을 골라요</p></div><div class="many" role="group" aria-labelledby="many">${[1, 2, 3, 4].map(n => `<button data-people="${n}">${n}명</button>`).join('')}</div><button id="party" class="line">누르고 있기 어렵다면</button></section>`
+/** 인원을 누르면 바로 시작한다. 로봇과 점수를 겨루는 세 판짜리는 아래 단추로 들어간다. */
+const hero = () => `<section class="hero"><img src="${art}st-finger.webp" alt="" width="96" height="96"><div><h2 id="many">아무도 안 본 영화 찾기</h2><p>꾹 누르고, <b>본 사람은 떼요</b></p></div><div class="many" role="group" aria-labelledby="many">${[1, 2, 3, 4].map(n => `<button data-people="${n}">${n}명</button>`).join('')}</div><button id="party" class="line">로봇과 세 판 겨루기</button></section>`
 /** 게임을 받는 동안의 상황을 첫 화면의 한 줄에 알린다. */
 const tell = (text: string) => { const el = app.querySelector('#state'); if (el) el.textContent = text }
 /** 오늘 풀 문제. 답을 미리 알려 주지 않으려고 다른 놀이에서 뺀다. */
@@ -344,10 +352,10 @@ function home() {
   scrollTo({ top: 0, behavior: 'instant' })
   if (any) countdown()
   if (front) {
-    app.querySelectorAll<HTMLElement>('[data-people]').forEach(b => { b.onclick = () => { wake(); party(Number(b.dataset.people)) } })
+    app.querySelectorAll<HTMLElement>('[data-people]').forEach(b => { b.onclick = () => { wake(); table(Number(b.dataset.people)) } })
     $('#party').onclick = () => { wake(); party() }
     $('#quiz').onclick = quiz
-    wireErase(app, FIRSTS, store, () => buzz(12))
+    wireErase(app, FIRSTS, store, () => buzz(12), send)
     wireFolds()
     void tellBets(app, store, now.week)
   }

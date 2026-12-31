@@ -2,7 +2,7 @@
 
 # AI 눈치게임
 
-**본 영화를 누르면 지워지고, 관객은 많은데 AI 6곳이 말하지 않은 한국 영화를 바로 찾아 줍니다.** 여럿이면 폰 하나에 손가락을 올리는 「손가락 눈치게임」으로, 마지막에 본 사람이 손을 떼서 아무도 안 본 작품으로 정합니다. 오늘 뭐 볼지 못 정한 사람을 위한 서비스입니다.
+**본 영화를 누르면 지워지고, 관객은 많은데 AI 6곳이 말하지 않은 한국 영화를 바로 찾아 줍니다.** 여럿이면 폰 하나에 다 같이 손가락을 올립니다. AI가 맨 먼저 권한 영화부터 나오고, **본 사람이 손을 떼면 아무도 안 본 영화만 남습니다.** 오늘 뭐 볼지 못 정한 사람을 위한 서비스입니다.
 
 - 해 보기: https://ai-nunchi-game.hyunolike.dev ([여럿이 바로 하기](https://ai-nunchi-game.hyunolike.dev/?together), [English](https://ai-nunchi-game.hyunolike.dev/en/), [日本語](https://ai-nunchi-game.hyunolike.dev/ja/))
 - 찾은 것: 관객이 많은 한국 영화 100편 가운데 61편을 AI 6곳이 말하지 않았습니다(2026년 12월 27일 주, 한국 영화 질문 6개). 943만 명이 본 「엑시트」와 913만 명이 본 「관상」도 2주 연속 없었습니다. [안 본 영화 지도](https://ai-nunchi-game.hyunolike.dev/map/)
@@ -17,11 +17,12 @@
 | 볼 것 | 화면과 주소 | 코드와 테스트 |
 |---|---|---|
 | 규칙을 읽지 않고 시작 | [첫 화면](https://ai-nunchi-game.hyunolike.dev/)에서 본 영화를 누르면 지워지고 "첫 추천 30번 중 14번은 본 영화예요"처럼 내 숫자와, AI가 말하지 않은 영화 한 편이 바로 나옵니다. 그것도 봤으면 「봤어요」를 눌러 다음 영화를 받습니다 | [`src/erase.ts`](src/erase.ts), [`e2e/erase.spec.ts`](e2e/erase.spec.ts) |
+| 다 같이 쓰는 폰 하나 | [첫 화면](https://ai-nunchi-game.hyunolike.dev/)에서 인원을 누르고 손가락을 올리면 AI가 맨 먼저 권한 영화부터 나옵니다. 그 영화를 말한 로봇이 손을 들고, 본 사람은 손을 뗍니다. "우리 셋은 AI 추천 3편째에 안 본 영화를 찾았어요"처럼 우리끼리의 결과가 나옵니다 | [`src/quick.ts`](src/quick.ts), [`src/quick-rules.ts`](src/quick-rules.ts), [`e2e/quick.spec.ts`](e2e/quick.spec.ts) |
 | 여기서만 나오는 결과 | [안 본 영화 지도](https://ai-nunchi-game.hyunolike.dev/map/)에서 내가 본 영화를 빼면 AI 6곳의 답을 각각 몇 번째부터 읽을지, 흥행작 100편 중 AI가 말하지 않은 61편 가운데 무엇이 남는지 나옵니다 | [`scripts/map.mjs`](scripts/map.mjs), [`src/map.ts`](src/map.ts), [`e2e/map.spec.ts`](e2e/map.spec.ts) |
 | 다시 올 이유 | 본 영화는 그 기기에 남고, 새 주에는 AI가 새로 말한 영화 가운데 아직 지우지 않은 편수를 보여 줍니다. 결과에서 건 예언도 채점합니다 | [`scripts/firsts.mjs`](scripts/firsts.mjs), [`src/oracle.ts`](src/oracle.ts) |
 | 스크립트 없이 읽는 첫 HTML | 첫 화면의 영화 15편과 센 횟수, AI가 말하지 않은 61편이라는 사실, 측정 주와 원문 링크 | [`scripts/build-pages.mjs`](scripts/build-pages.mjs) |
 | 저마다 다른 주소, 제목, 설명, 공유 그림 | 질문 149개 `/q/…/`, 분야 46개 `/c/…/`, [작품 254편](https://ai-nunchi-game.hyunolike.dev/t/) `/t/…/`, 주간 분석 `/weekly/…/` | [`scripts/title-pages.mjs`](scripts/title-pages.mjs), [`e2e/pages.spec.ts`](e2e/pages.spec.ts) |
-| 데이터 옆의 원문 링크 | 질문은 GenRank.com의 그 질문으로, 작품과 브랜드는 그 이름의 페이지로 갑니다 | [`e2e/pages.spec.ts`](e2e/pages.spec.ts) |
+| 데이터 옆의 원문 링크 | 첫 화면의 영화 목록 바로 위에 「12/27 주 원문」, 결과의 작품 이름 아래에 그 질문의 원문이 있습니다. 질문은 GenRank.com의 그 질문으로, 작품과 브랜드는 그 이름의 페이지로 갑니다 | [`e2e/pages.spec.ts`](e2e/pages.spec.ts) |
 | 느릴 때 | "연결이 느려요. 조금만 더 기다려 주세요." 5초가 지나면 "연결이 느려 … 문제가 아직 오지 않았어요"와 「다시 받기」 | [`src/notice.ts`](src/notice.ts), [`e2e/erase.spec.ts`](e2e/erase.spec.ts) |
 | 답이 비었을 때 | "… 문제가 비어 있어요. 채워질 때까지 … 문제로 놀아요."와 「다시 받기」 | 위와 같음 |
 | 오류가 났을 때 | "… 문제를 받지 못했어요. 지금은 … 문제로 놀아요."와 「다시 받기」 | 위와 같음 |
@@ -58,7 +59,7 @@ pnpm build    # 게임과 질문, 분야, 주간 분석 페이지 만들기
 | `GET /questions/results?slugs=…&language=ko` | 이번 주 질문 149개의 답. 이름과 말한 순서가 로봇의 선택이 되고, 말한 AI 수가 별이 됩니다 |
 | `GET /questions/{slug}/results?language=ko&week=…` | 지난 주의 같은 질문. 주간 분석에서 달라진 답을 찾습니다. `language`를 `en`, `ja`로 바꿔 언어별 답도 견줍니다 |
 
-받는 코드는 [`scripts/genrank.mjs`](scripts/genrank.mjs)와 [`scripts/collect.mjs`](scripts/collect.mjs)에 있습니다. 새 측정이 끝나면 만든 사람이 이 코드를 직접 돌려 받고, 검사를 통과한 답만 올립니다.
+받는 코드는 [`scripts/genrank.mjs`](scripts/genrank.mjs)와 [`scripts/collect.mjs`](scripts/collect.mjs)에 있습니다. 하루에 한 번 [GitHub Actions](.github/workflows/weekly.yml)가 `GET /runs`로 새 측정 주를 확인합니다. 새 주가 있으면 답을 받아 저장하고, 테스트와 빌드를 통과한 것만 저장소에 올립니다.
 
 새 답이 하루 요청 한도보다 많으면 받은 만큼 저장해 두고 다음에 돌릴 때 이어서 받습니다. 빠진 답이 없는 주만 게임에 싣습니다.
 
@@ -82,7 +83,11 @@ _그림을 누르면 46초 소개 영상이 소리 없이 바로 재생됩니다
 
 금요일 밤, 친구 셋이 모였는데 뭐 볼지 정하지 못하고 있을 때 여는 게임입니다.
 
-1. 폰을 가운데 놓고, 첫 화면에서 인원을 누르면 **「손가락 눈치게임」**이 바로 시작됩니다. 1명에서 4명까지 할 수 있습니다.
+폰을 가운데 놓고 첫 화면에서 인원을 누르면 바로 시작합니다. 각자 고양이를 꾹 누르고 있다가 **본 영화가 나오면 손을 뗍니다.** 아무도 떼지 않은 영화가 「오늘은 이거!」이고, 볼 수 있는 곳과 예고편을 찾거나 친구에게 보냅니다. 1명에서 4명까지 할 수 있습니다.
+
+더 놀고 싶으면 「로봇과 세 판 겨루기」를 누릅니다.
+
+1. 인원을 고르면 **「손가락 눈치게임」**이 시작됩니다.
 2. 각자 자기 색 고양이를 꾹 누르고 있으면 작품 여섯 개가 하나씩 지나갑니다. **원하는 작품에서 손을 떼면** 그 작품을 고른 것입니다. 로봇들도 자기 작품에서 하나씩 손을 뗍니다.
 3. 친구와 겹쳐도, AI 로봇과 겹쳐도 점수를 나눕니다. **AI가 말했지만 아무도 안 고른 작품**을 혼자 고르면 2배입니다.
 4. 세 판이 끝나면 이긴 사람이 고른 작품부터 한 편씩 다시 보여 줍니다. **본 사람은 손을 떼고**, 아무도 떼지 않은 작품이 **「오늘은 이거!」**로 나옵니다. 볼 수 있는 곳과 예고편을 찾고 친구에게 보낼 수 있습니다.
