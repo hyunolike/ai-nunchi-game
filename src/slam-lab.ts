@@ -1,22 +1,25 @@
 import data from '../lab/slam.json'
-import { BOSSES, HEARTS, PERKS, advance, begin, judge, offers, order, peek, play, time, type Blow, type Film, type Move, type Perk, type Run } from './slam'
+import { cardHtml, man, saveCard, wireCard } from './slam-card'
+import { BOSSES, GRADES, HEARTS, PERKS, advance, almost, begin, better, grade, judge, offers, order, peek, play, time, type Blow, type Card, type Film, type Miss, type Move, type Perk, type Run } from './slam'
 
 /** 재미를 확인하려고 만든 시험판. 게임과 이어져 있지 않고, 모은 영화와 잡은 로봇만 이 기기에 남긴다. */
 const app = document.querySelector<HTMLElement>('#app')!, $ = <T extends HTMLElement>(s: string) => app.querySelector<T>(s)!
 const esc = (s: string) => s.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`)
-const man = (v: number) => { const m = Math.round(v / 1e4), e = Math.floor(m / 1e4); return e ? `${e}억${m % 1e4 ? ` ${(m % 1e4).toLocaleString('ko')}만` : ''}` : `${m.toLocaleString('ko')}만` }
 const wait = (ms: number) => new Promise<void>(r => setTimeout(r, ms))
 const [, month, day] = data.week.split('-').map(Number), query = new URLSearchParams(location.search), ALL = data.missing.length
 
 // 기록
 const KEY = 'ai-nunchi.slam.v2'
-type Save = { caught: string[]; beat: number[]; hit: number }
-const save: Save = { caught: [], beat: [], hit: 0 }
+type Save = { caught: string[]; beat: number[]; hit: number; owed: string[]; card: Card | null }
+const save: Save = { caught: [], beat: [], hit: 0, owed: [], card: null }
 try {
   const old = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Save>, names = new Set(data.missing.map(f => f.name))
   if (Array.isArray(old.caught)) save.caught = old.caught.filter(n => names.has(n))
   if (Array.isArray(old.beat)) save.beat = old.beat.filter(k => Number.isInteger(k) && k >= 0 && k < BOSSES)
   if (Number.isFinite(old.hit)) save.hit = old.hit!
+  if (Array.isArray(old.owed)) save.owed = old.owed.filter(n => names.has(n))
+  const c = old.card
+  if (c && Array.isArray(c.beat) && c.beat.length <= BOSSES && c.beat.every(k => Number.isInteger(k) && k >= 0 && k < BOSSES) && [c.films, c.sum, c.hit].every(Number.isFinite) && typeof c.best === 'string' && /^\d{4}-\d\d-\d\d$/.test(c.week)) save.card = c
 } catch { /* 저장 공간이 막혀도 이 화면에서는 이어진다. */ }
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(save)) } catch { /* 위와 같다. */ } }
 
@@ -36,7 +39,7 @@ const source = `<p class="src">${month}월 ${day}일 주, AI 6곳에 한국 영�
 const robots = () => `<div class="robots">${order(data).map(k => `<img class="${save.beat.includes(k) ? '' : 'no'}" src="/art/robot-${k}.webp" alt="${esc(data.models[k])}${save.beat.includes(k) ? ' 잡음' : ' 아직 못 잡음'}">`).join('')}</div>`
 const album = () => `<p>AI가 놓친 영화 <b>${save.caught.length} / ${ALL}편</b> 모음</p><div class="bar"><i style="width:${(save.caught.length / ALL) * 100}%"></i></div>`
 
-let g: Run, got: string[] = [], wrong: Film[] = [], top = 0, clean = 0, live = 0, act: ((m: Move) => void) | null = null
+let g: Run, got: string[] = [], wrong: Film[] = [], missed: Miss[] = [], found: Film[] = [], even = 0, best = '', top = 0, clean = 0, live = 0, act: ((m: Move) => void) | null = null
 function sheet(html: string) { act = null; app.className = ''; app.innerHTML = `<section class="sheet">${html}</section>`; scrollTo(0, 0) }
 
 /** 규칙은 글 대신 실제 답 한 쌍으로 보여 준다. */
@@ -45,8 +48,13 @@ const example = `<div class="how"><span>${esc(known.name)}<small>AI ${known.ais.
 function home() {
   live++
   const played = save.caught.length > 0
-  sheet(`<h1>로봇 여섯 잡기</h1><p class="big">둘 중 <b>AI가 말하지 않은 영화</b>를<br>누르세요. 로봇에게 날아갑니다!</p>${example}${played ? robots() + album() : ''}<button id="go">${played ? '다시 도전' : '시작하기'}</button>${played ? '<button id="book" class="sub">모은 영화 보기</button>' : ''}<hr>${source}`)
-  $('#go').onclick = start; if (played) $('#book').onclick = () => book(home)
+  sheet(`<h1>로봇 여섯 잡기</h1><p class="big">둘 중 <b>AI가 말하지 않은 영화</b>를<br>누르세요. 로봇에게 날아갑니다!</p>${example}${played ? robots() + album() : ''}${save.owed.length ? `<p>지난번에 놓친 영화 <b>${save.owed.length}편</b>이 다시 나와요. 맞히면 두 배!</p>` : ''}<button id="go">${played ? '다시 도전' : '시작하기'}</button>${played ? `${save.card ? '<button id="mine" class="sub">내 최고 카드</button>' : ''}<button id="book" class="sub">모은 영화 보기</button>` : ''}<hr>${source}`)
+  $('#go').onclick = start; if (played && save.card) $('#mine').onclick = mine; if (played) $('#book').onclick = () => book(home)
+}
+function mine() {
+  const c = save.card!
+  sheet(`<h1>내 최고 카드</h1>${cardHtml(c, true)}<p id="hint">손가락으로 기울이고, 눌러서 뒤집어 보세요</p><button id="keep">카드 저장하거나 보내기</button><p id="told" role="status"></p><button id="back" class="sub">돌아가기</button><hr>${source}`)
+  wireCard($('#card'), () => {}); saveCard($('#keep'), $('#told'), c); $('#back').onclick = home
 }
 function book(back: () => void) {
   const has = new Set(save.caught), list = [...data.missing].sort((a, b) => b.value - a.value), sum = list.reduce((n, f) => n + (has.has(f.name) ? f.value : 0), 0)
@@ -56,7 +64,7 @@ function book(back: () => void) {
 
 function start() {
   try { ctx ??= new AudioContext(); void ctx.resume() } catch { /* 소리 없이 한다. */ }
-  live++; got = []; wrong = []; top = 0; clean = 0; g = begin(data, query.get('seed') ?? `${Date.now()}`); board()
+  live++; got = []; wrong = []; missed = []; found = []; even = 0; best = ''; top = 0; clean = 0; g = begin(data, query.get('seed') ?? `${Date.now()}`, save.owed); board()
 }
 function board() {
   const k = g.order[g.boss], me = live
@@ -112,21 +120,22 @@ async function show(was: Run, move: Move, b: Blow) {
   was.cards.forEach((f, i) => { const c = $(i ? '#right' : '#left'); c.classList.remove('yes', 'no'); if (!f.ais.length) c.classList.add('yes'); else if (i === at) c.classList.add('no'); c.innerHTML = `${esc(f.name)}<small>${label(f)}</small>` })
   hands(loud.ais)
   if (!b.right) {
-    wrong.push(quiet)
+    wrong.push(quiet); missed.push({ film: quiet, damage: judge(was, was.cards[0] === quiet ? 'left' : 'right').damage, boss: was.boss })
+    if (!save.owed.includes(quiet.name)) save.owed.push(quiet.name); keep()
     put(`${move === 'late' ? '늦었다!' : `반격!<br>AI ${b.hurt}곳이 말한 영화`}<br><small>하트 -${b.hurt}</small>`, true); tone(200, 60, 0.35, 0, 'sawtooth', 0.3); buzz([60, 40, 60]); stage.classList.add('hit'); meters(); await wait(1400); stage.classList.remove('hit'); return
   }
-  clean++
+  clean++; found.push(quiet); if (b.revenge) { even++; save.owed = save.owed.filter(n => n !== quiet.name) }
   const first = !save.caught.includes(quiet.name); if (first) { save.caught.push(quiet.name); got.push(quiet.name) }
-  top = Math.max(top, b.damage); save.hit = Math.max(save.hit, b.damage); keep()
+  if (b.damage > top) { top = b.damage; best = quiet.name } save.hit = Math.max(save.hit, b.damage); keep()
   // 고른 카드가 로봇에게 날아간다.
   const c = $(at ? '#right' : '#left'), from = c.getBoundingClientRect(), to = stage.getBoundingClientRect()
   await wait(120); if (me !== live) return
   c.classList.add('fly'); c.style.transform = `translate(${to.left + to.width / 2 - from.left - from.width / 2}px,${to.top + to.height / 2 - from.top - from.height / 2}px)`; tone(300, 900, 0.16); await wait(160); if (me !== live) return
   // 관객 수, 공격력, 대미지를 차례로 보여 준다. 숫자가 커질수록 소리가 높아진다.
   c.style.opacity = '0'; $('#burst').hidden = false; tone(200, 40, 0.3, 0, 'sawtooth', 0.35); buzz(40); stage.classList.add('hit')
-  put(`<small>관객</small>${man(b.base)}`); await wait(300); if (me !== live) return
+  put(`${b.revenge ? '설욕!<br>' : ''}<small>관객</small>${man(b.base)}`); await wait(b.revenge ? 500 : 300); if (me !== live) return
   if (b.times > 1) { put(`<small>관객</small>${man(b.base)}<br>×${b.times}`); tone(note(4 + b.times), note(4 + b.times), 0.1); await wait(260); if (me !== live) return }
-  put(`-${man(b.damage)}!${first ? '<br><small>새로 모음!</small>' : ''}`); tone(note(8 + b.times), note(20 + b.times), 0.2); meters(); await wait(520); if (me !== live) return
+  put(`-${man(b.damage)}!${b.revenge ? '<br><small>설욕 성공!</small>' : first ? '<br><small>새로 모음!</small>' : ''}`); tone(note(8 + b.times), note(20 + b.times), 0.2); meters(); await wait(520); if (me !== live) return
   stage.classList.remove('hit'); $('#burst').hidden = true
 }
 
@@ -136,9 +145,20 @@ function perk() {
   app.querySelectorAll<HTMLElement>('[data-p]').forEach(b => (b.onclick = () => { tone(note(7), note(14), 0.15); g = advance(g, b.dataset.p as Perk, data); board() }))
 }
 function over(won: boolean) {
-  const beat = g.boss + (won ? 1 : 0), foe = data.models[g.order[g.boss]], close = !won && g.hp / g.full <= 0.3, seen = clean + wrong.length
+  const beat = g.order.slice(0, g.boss + (won ? 1 : 0)), n = beat.length, foe = data.models[g.order[g.boss]], near = won ? null : almost(g, missed), seen = clean + wrong.length
+  const card: Card = { beat, films: found.length, sum: found.reduce((t, f) => t + f.value, 0), best, hit: top, week: data.week }, mark = better(card, save.card), had = save.card
+  if (mark) { save.card = card; keep() }
   tone(won ? 440 : 300, won ? 1760 : 80, 0.6, 0, won ? 'square' : 'sawtooth')
-  sheet(`<h1>${won ? '로봇 여섯을 모두 잡았다!' : close ? `아깝다! ${man(g.hp)} 남았다` : beat ? `${beat}마리 잡았다!` : '첫 로봇에게 졌다!'}</h1><p class="big">${won ? `하트 ${g.hearts}개 남기고 끝냄` : `${esc(foe)}에게 졌어요`}</p>${robots()}<p>${seen}번 가운데 ${clean}번 맞힘${top ? `, 가장 센 한 방 ${man(top)}` : ''}</p>${album()}${got.length ? `<p>이번에 새로 모은 영화 <b>${got.length}편</b></p>` : ''}<button id="go">다시 도전</button><button id="book" class="sub">모은 영화 보기</button>${wrong.length ? `<hr><p><b>놓친 영화를 알아 두면 다음에 더 멀리 가요</b></p><ul>${wrong.map(w => `<li><span>${esc(w.name)}</span><span>${w.ais.length ? `AI ${w.ais.length}곳이 말함` : '말한 AI 없음'}</span></li>`).join('')}</ul>` : ''}<hr>${source}`)
-  $('#go').onclick = start; $('#book').onclick = () => book(() => over(won))
+  const up = GRADES[grade(n) + 1]
+  const paint = (open: boolean) => {
+    sheet(`<h1>${won ? '로봇 여섯을 모두 잡았다!' : near ? '아깝다!' : n ? `${n}마리 잡았다!` : '첫 로봇에게 졌다!'}</h1>${near ? `<p class="big">「${esc(near.film.name)}」만 맞혔으면<br>${esc(foe)}도 잡았어요</p><p>${man(near.damage)} 대미지를 놓쳤고, 남은 체력은 ${man(g.hp)}이었어요.</p>` : won ? `<p class="big">하트 ${g.hearts}개 남기고 끝냄</p>` : `<p class="big">${esc(foe)} 체력이 ${man(g.hp)} 남았어요</p>`}${cardHtml(card, open)}<p id="hint">${open ? '손가락으로 기울여 보세요' : '카드를 눌러 확인하세요!'}</p><p id="next" ${open ? '' : 'hidden'}>${mark && had ? '<b>새 최고 카드!</b> ' : ''}${up ? `로봇 ${up.from - n}마리를 더 잡으면 ${up.name} 카드예요.` : '가장 높은 카드예요!'}</p><button id="go">다시 도전</button><button id="keep" class="sub">카드 저장하거나 보내기</button><p id="told" role="status"></p><button id="book" class="sub">모은 영화 보기</button><hr><p>${seen}번 가운데 ${clean}번 맞힘${even ? `, 설욕 ${even}편` : ''}${got.length ? `, 새로 모은 영화 ${got.length}편` : ''}</p>${album()}${wrong.length ? `<hr><p><b>놓친 영화예요. 다음에 나오면 두 배로 갚아 주세요</b></p><ul>${wrong.map(f => `<li><span>${esc(f.name)}</span><span>관객 ${man(f.value)} 명</span></li>`).join('')}</ul>` : ''}<hr>${source}`)
+    wireCard($('#card'), first => {
+      if (!first) return
+      open = true; $('#hint').textContent = '손가락으로 기울여 보세요'; $('#next').hidden = false
+      const k = grade(n); for (let i = 0; i <= k * 2 + 1; i++) tone(note(i * 4), note(i * 4 + 2), 0.18, 0.45 + i * 0.1); buzz([20, 400, 40 + k * 40])
+    })
+    $('#go').onclick = start; $('#book').onclick = () => book(() => paint(open)); saveCard($('#keep'), $('#told'), card)
+  }
+  paint(false)
 }
 home()

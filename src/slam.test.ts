@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import data from '../lab/slam.json'
-import { BOSSES, HEARTS, HP, PERKS, TIME, advance, begin, count, judge, lesson, offers, peek, play, seeded, time, type Film, type Move, type Perk, type Run } from './slam'
+import { BOSSES, HEARTS, HP, PERKS, TIME, advance, almost, better, begin, count, grade, judge, lesson, offers, peek, play, seeded, time, type Card, type Film, type Move, type Perk, type Run } from './slam'
 
 const quiet: Film = data.missing[0], loud: Film = data.said.find(f => f.ais.length === 4)!
 const at = (over: Partial<Run>): Run => ({ ...begin(data, 'a'), ...over })
@@ -37,6 +37,24 @@ describe('한 번 고르기', () => {
     expect(hit('last', big, { hearts: 4 })).toBe(24e6); expect(hit('last', big, { hearts: 5 })).toBe(8e6)
     expect(judge(at({ cards: pair(big), perks: ['combo'] }), 'left').gain).toBe(2); expect(play(at({ cards: pair(big), mult: 9, perks: ['keep'] }), 'right', data).mult).toBe(9)
     expect(time(at({ boss: 2, perks: ['slow'] }))).toBe(TIME[2] + 1000); expect(peek(at({ boss: 2, drawn: 1, perks: ['ear'] }))).toBe(true); expect(peek(at({ boss: 2, drawn: 1 }))).toBe(false)
+  })
+})
+describe('다시 도전할 이유', () => {
+  it('전에 놓친 영화가 다시 나오고, 맞히면 두 배로 때린 뒤 빚이 없어진다', () => {
+    const owed = data.missing.slice(0, 5).map(f => f.name); let seen = 0
+    for (let i = 0; i < 200; i++) { const g = begin(data, `${i}`, owed); if (g.cards.some(f => owed.includes(f.name))) seen++ }
+    expect(seen).toBeGreaterThan(50); expect(seen).toBeLessThan(110)
+    const g = at({ cards: [quiet, loud], mult: 3, hp: 1e9, grudges: [quiet.name, '다른 영화'] })
+    expect(judge(g, 'left')).toMatchObject({ revenge: true, damage: quiet.value * 6 }); expect(play(g, 'left', data).grudges).toEqual(['다른 영화']); expect(play(g, 'right', data).grudges).toHaveLength(2)
+  })
+  it('아깝다는 말은 이번 보스에게서 놓친 대미지가 남은 체력 이상일 때만 한다', () => {
+    const g = at({ boss: 1, hp: 2e7 }), m = (damage: number, boss = 1) => ({ film: quiet, damage, boss })
+    expect(almost(g, [m(1.9e7), m(9e7, 0)])).toBeNull(); expect(almost(g, [m(2e7), m(3e7)])).toEqual(m(3e7))
+  })
+  it('카드 등급은 잡은 로봇 수로만 정하고, 더 나은 카드만 최고로 남긴다', () => {
+    expect([0, 1, 2, 3, 4, 5, 6].map(grade)).toEqual([0, 0, 1, 1, 2, 2, 3])
+    const c = (n: number, sum: number): Card => ({ beat: Array.from({ length: n }, (_, i) => i), films: 1, sum, best: '', hit: 0, week: '' })
+    expect([better(c(1, 1), null), better(c(2, 1), c(1, 9)), better(c(1, 9), c(1, 1)), better(c(1, 1), c(1, 1)), better(c(0, 9), c(1, 1))]).toEqual([true, true, true, false, false])
   })
 })
 describe('한 판', () => {
