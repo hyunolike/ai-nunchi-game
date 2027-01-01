@@ -58,4 +58,4 @@ OG 그림은 `@resvg/resvg-js`로 빌드할 때 만든다. 대안인 브라우�
 `?d=날짜&s=점수&w=측정 주`. `w`가 아는 주이고 `d`가 그 주를 쓰는 날일 때만 점수를 견준다. 싣고 있는 주가 아니면 `/data/<w>.json`을 5초 안에 받고, 실패하면 E5.
 
 ## 자동 갱신
-`.github/workflows/weekly.yml`: 매일 09:10(한국)에 `/runs`를 묻고, 새로 끝난 주가 있으면 받기 → 테스트 → 빌드 → `data/` 커밋. 사이트의 `/data/version.json`이 저장소의 주와 다르면 배포한다. 그래서 배포만 실패해도 다음 날 다시 시도한다. `cache/api`는 실행 사이에 보관해 받던 곳부터 잇는다. 비밀 값은 `GENRANK_API_KEY`, `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`이고 저장소 비밀 값으로만 넣는다.
+`.github/workflows/weekly.yml`: 매일 09:10(한국)에 `/runs`를 묻고, 새로 끝난 주가 있으면 받기 → 테스트 → 빌드 → `data/` 커밋. 사이트의 `/data/version.json`이 저장소의 주와 다르면 배포한다. 그래서 배포만 실패해도 다음 날 다시 시도한다. `cache/api`는 실행 사이에 보관해 받던 곳부터 잇는다. 배포는 `pages.yml`을 불러 GitHub Pages에 한다(2027-01-01에 Vercel에서 옮김). 비밀 값은 `GENRANK_API_KEY`이고 저장소 비밀 값으로만 넣는다.

@@ -27,7 +27,9 @@ pnpm world     # 새 영어, 일본어 측정이 있으면 받아 문제 만들�
 
 받지 못하면 이유를 알리고 코드 2로 끝나며 아무 파일도 바꾸지 않습니다. 받은 응답은 `cache/api`에 두고 ETag로 바뀐 것만 다시 받습니다. 새 주는 직접 받아 검사하고 배포합니다.
 
-이 과정을 매일 돌리는 [GitHub Actions](../.github/workflows/weekly.yml)는 꺼 두었습니다. 다시 쓰려면 `gh workflow enable weekly.yml`로 켭니다. 저장소 비밀 값 `GENRANK_API_KEY`, `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`가 필요합니다.
+이 과정을 매일 돌리는 [GitHub Actions](../.github/workflows/weekly.yml)는 `gh workflow disable weekly.yml`로 끄고 `gh workflow enable weekly.yml`로 켭니다. 저장소 비밀 값은 `GENRANK_API_KEY`만 필요합니다.
+
+사이트는 GitHub Pages에 있습니다. main에 푸시하면 [pages.yml](../.github/workflows/pages.yml)이 검사하고 빌드해 배포합니다. 손으로 다시 배포하려면 `gh workflow run pages.yml --ref main`을 씁니다.
 
 ## 그림과 효과음
 

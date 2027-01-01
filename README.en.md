@@ -116,7 +116,7 @@ flowchart LR
   C --> F[Analysis pages]
 ```
 
-Built with TypeScript, Phaser and Vite, tested with Vitest and Playwright, and hosted on Vercel.
+Built with TypeScript, Phaser and Vite, tested with Vitest and Playwright, and hosted on GitHub Pages.
 
 You need Node.js 22 and pnpm. The data is in the repository, so no API key is required to run the game.
 

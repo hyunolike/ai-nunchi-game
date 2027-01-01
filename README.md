@@ -320,7 +320,7 @@ flowchart LR
 | 쓰는 곳 | 기술 |
 |---|---|
 | 게임 화면 | TypeScript 7, Phaser 4 |
-| 빌드와 배포 | Vite 8, Vercel |
+| 빌드와 배포 | Vite 8, GitHub Pages |
 | 테스트 | Vitest 5, Playwright |
 | 데이터 | GenRank.com API |
 

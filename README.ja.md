@@ -118,7 +118,7 @@ flowchart LR
   C --> F[分析ページ]
 ```
 
-TypeScript、Phaser、Viteで作り、VitestとPlaywrightでテストし、Vercelで公開しています。
+TypeScript、Phaser、Viteで作り、VitestとPlaywrightでテストし、GitHub Pagesで公開しています。
 
 Node.js 22とpnpmが必要です。データはリポジトリに含まれているので、APIキーなしで動かせます。
 
