@@ -14,7 +14,7 @@ export function mapPage({ page, ext, ai, esc, q, short, day, GENRANK }) {
   const film = n => `<span data-film="${esc(n)}">${d.pages[n] ? `<a href="${titlePath(d.pages[n])}">${esc(n)}</a>` : esc(n)}</span>`
   const out = f => `<li><span data-film="${esc(f.name)}" data-people="${man(f.value)}">${esc(f.name)}</span> <small>${f.year}년, ${man(f.value)}</small></li>`
   page({
-    path: '/map/', crumbs: [['찾은 것', '/insights/']], next: ['/gap/', '/million/', ['/t/', 'AI가 말한 작품 모두 보기']], play: ['/', '안 본 작품으로 정하기'],
+    path: '/map/', crumbs: [['찾은 것', '/insights/']], next: ['/gap/', '/million/', ['/t/', 'AI가 말한 작품 모두 보기']], play: ['/play/', '안 본 작품으로 정하기'],
     title: `안 본 영화 지도: 흥행작 ${o.of}편 중 ${o.films.length}편은 AI가 말하지 않았다`, h1: '안 본 영화 지도',
     desc: `본 영화를 지우면 AI ${d.models.length}곳의 답을 몇 번째부터 읽을지 알려 줍니다. 관객이 많은 한국 영화 ${o.of}편 가운데 ${o.films.length}편은 AI의 답에 없었습니다. ${day(d.week)} 주 측정, 출처 GenRank.com과 영화진흥위원회.`,
     lead: `관객이 많은 한국 영화 ${o.of}편 가운데 <b>${o.films.length}편</b>은 AI ${d.models.length}곳이 말하지 않았어요. 본 영화를 지우면 AI의 답을 어디부터 읽을지 알려 드려요.`,

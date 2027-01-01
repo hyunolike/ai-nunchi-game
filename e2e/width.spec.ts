@@ -5,7 +5,7 @@ const over = (page: Page) => page.evaluate(() => document.documentElement.scroll
 
 for (const [w, h] of [[320, 568], [360, 740], [390, 844], [430, 932]]) test(`${w}px에서 첫 화면부터 결과와 분석까지 옆으로 넘치지 않는다`, async ({ page }) => {
   await page.setViewportSize({ width: w, height: h })
-  await page.goto('/')
+  await page.goto('/play/')
   await expect(page.locator('#party')).toBeVisible()
   expect(await over(page), '첫 화면').toBeLessThanOrEqual(0)
   await page.locator('#quiz').tap()
@@ -41,5 +41,12 @@ for (const path of ['/en/', '/ja/']) test(`${path} 첫 화면이 작은 휴대�
     await expect(page.locator('.themes button').first()).toBeVisible()
     // 휴대폰에서는 넘친 만큼 화면이 축소되므로 정한 폭과 견준다.
     expect(await page.evaluate(() => document.documentElement.scrollWidth), `${width}px`).toBeLessThanOrEqual(width)
+  }
+})
+test('/play/의 위쪽 링크 세 개가 서로 겹치지 않는다', async ({ page }) => {
+  for (const width of [320, 360, 390, 1280]) {
+    await page.setViewportSize({ width, height: 640 }); await page.goto('/play/'); await expect(page.locator('#party')).toBeVisible()
+    const b = await page.locator('.back-top, .lang').evaluateAll(l => l.map(a => a.getBoundingClientRect()).map(r => [r.left, r.right]).sort((a, b) => a[0] - b[0]))
+    expect(b).toHaveLength(3); expect(b[0][1], `${width}`).toBeLessThanOrEqual(b[1][0]); expect(b[1][1], `${width}`).toBeLessThanOrEqual(b[2][0])
   }
 })

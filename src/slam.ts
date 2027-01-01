@@ -1,4 +1,4 @@
-/** 왕로봇 여섯을 차례로 잡는 혼자 하는 보스전의 규칙. 화면과 소리는 slam-lab.ts에 있다. */
+/** 왕로봇 여섯을 차례로 잡는 혼자 하는 보스전의 규칙. 화면과 소리는 slam-view.ts에 있다. */
 export type Film = { name: string; ais: number[]; value: number }
 export type Pool = { said: Film[]; missing: Film[]; models: string[] }
 export type Move = 'left' | 'right' | 'late'

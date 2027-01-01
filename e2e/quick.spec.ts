@@ -8,7 +8,7 @@ const fingers = (page: Page) => page.addInitScript(() => Object.defineProperty(n
 for (const [w, h] of [[320, 568], [390, 844]]) test(`${w}×${h}에서 인원을 누르고 손을 올리면 첫 영화가 나오고, 본 사람이 떼면 다음 영화로 간다`, async ({ page }) => {
   await fingers(page)
   await page.setViewportSize({ width: w, height: h })
-  await page.goto('/')
+  await page.goto('/play/')
   await page.locator('[data-people="3"]').tap()
   await expect(page.locator('.paw')).toHaveCount(3)
   const cdp = await page.context().newCDPSession(page)
@@ -42,7 +42,7 @@ for (const [w, h] of [[320, 568], [390, 844]]) test(`${w}×${h}에서 인원을 
 })
 test('지운 영화는 묻지 않고, 누르고 있기 어려우면 그 자리에서 눌러서 답한다', async ({ page }) => {
   await fingers(page)
-  await page.goto('/')
+  await page.goto('/play/')
   await page.locator(`.erase [data-film="${data.films[0].name}"]`).tap()
   await page.locator('[data-people="2"]').tap()
   await page.locator('#skip').tap()
@@ -58,7 +58,7 @@ test('지운 영화는 묻지 않고, 누르고 있기 어려우면 그 자리�
 })
 test('권한 영화를 모두 봤으면 AI가 말하지 않은 영화를 잇고, 그것도 다 봤으면 세 판짜리로 간다', async ({ page }) => {
   const told = data.films.map(f => f.name), lost = data.missing.films.map(f => f.name)
-  const open = async (seen: string[]) => { await page.goto('/'); await page.evaluate(([k, l]) => localStorage.setItem(k as string, JSON.stringify(l)), [KEY, seen] as const); await page.reload(); await page.locator('[data-people="1"]').tap() }
+  const open = async (seen: string[]) => { await page.goto('/play/'); await page.evaluate(([k, l]) => localStorage.setItem(k as string, JSON.stringify(l)), [KEY, seen] as const); await page.reload(); await page.locator('[data-people="1"]').tap() }
   await open(told)
   await page.locator('#skip').tap(); await page.locator('#count').tap()
   await expect(title(page)).toHaveText(lost[0])
@@ -69,7 +69,7 @@ test('권한 영화를 모두 봤으면 AI가 말하지 않은 영화를 잇고,
 })
 test('손가락 하나짜리 기기에서 여럿이면 처음부터 눌러서 답한다', async ({ browser }) => {
   const page = await (await browser.newContext({ viewport: { width: 1200, height: 800 }, hasTouch: false, isMobile: false, baseURL: process.env.E2E_BASE, reducedMotion: 'reduce' })).newPage()
-  await page.goto('/')
+  await page.goto('/play/')
   await page.locator('[data-people="2"]').click()
   await page.locator('#count').press('Enter')
   await expect(title(page)).toHaveText(data.films[0].name)

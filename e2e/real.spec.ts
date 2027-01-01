@@ -26,7 +26,7 @@ const asked = async (page: Page) => {
 for (const [w, h] of [[320, 568], [360, 640], [390, 844]]) test(`${w}×${h}에서 한 판은 1위만 남기고, 한 판은 멈추고, 한 판은 1위를 지운다`, async ({ page }) => {
   const errors = problems(page)
   await page.setViewportSize({ width: w, height: h })
-  await page.goto('/')
+  await page.goto('/play/')
   await page.locator('#real').scrollIntoViewIfNeeded()
   await expect(page.locator('#real')).toBeInViewport({ ratio: 1 })
   expect(await small(page)).toEqual([])
@@ -110,7 +110,7 @@ for (const [w, h] of [[320, 568], [360, 640], [390, 844]]) test(`${w}×${h}에�
 })
 test('키보드만으로 고르고 다음 판으로 간다', async ({ browser }) => {
   const page = await (await browser.newContext({ viewport: { width: 1200, height: 800 }, hasTouch: false, isMobile: false, baseURL: process.env.E2E_BASE, reducedMotion: 'reduce' })).newPage()
-  await page.goto('/')
+  await page.goto('/play/')
   await page.locator('[data-fold=plays]').press('Enter')
   await page.locator('#real').press('Enter')
   for (let n = 0; n < 3; n++) {
@@ -130,7 +130,7 @@ test('키보드만으로 고르고 다음 판으로 간다', async ({ browser })
 test('기록은 누른 뒤에 받고, 받지 못하면 알려 주며 다시 누를 수 있다', async ({ page }) => {
   const got: string[] = []
   page.on('request', r => { if (/assets\/(records|real)/.test(r.url())) got.push(r.url()) })
-  await page.goto('/', { waitUntil: 'networkidle' })
+  await page.goto('/play/', { waitUntil: 'networkidle' })
   expect(got).toEqual([])
   await page.route(/assets\/records/, r => r.abort())
   await page.locator('#real').tap()
@@ -144,7 +144,7 @@ test('오늘의 문제를 끝낸 뒤 처음으로 돌아가서도 하고, 다른
     await expect(page.locator('.themes button').first()).toBeVisible()
     await expect(page.locator('#real')).toHaveCount(0)
   }
-  await page.goto('/')
+  await page.goto('/play/')
   await page.locator('#quiz').tap()
   await page.locator('.themes [data-t=food]').tap()
   const act = page.locator('#act')
@@ -163,7 +163,7 @@ test('이어서 하면 새 문제가 나오고, 출처마다 세는 말이 맞�
   test.setTimeout(120_000)
   await page.setViewportSize({ width: 320, height: 568 })
   const seen = new Set<string>(), texts: string[] = [], tops: string[] = []
-  await page.goto('/')
+  await page.goto('/play/')
   await page.locator('#real').tap()
   for (let n = 0; n < 60 && (seen.size < 4 || texts.length < 12); n++) {
     const { source } = await asked(page)
@@ -190,7 +190,7 @@ test('이어서 하면 새 문제가 나오고, 출처마다 세는 말이 맞�
 })
 test('지우는 중에 나가도 오류가 없고, 연달아 눌러도 한 장씩만 지운다', async ({ page }) => {
   const errors = problems(page)
-  await page.goto('/')
+  await page.goto('/play/')
   await page.locator('#real').tap()
   await expect(page.locator('.choices button')).toHaveCount(6)
   await page.evaluate(() => document.querySelectorAll<HTMLElement>('.choices button').forEach(b => b.click()))

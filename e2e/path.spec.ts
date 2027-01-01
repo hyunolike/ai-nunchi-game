@@ -7,7 +7,7 @@ const news = JSON.parse(readFileSync(`data/changes/${data.week}.json`, 'utf8'))
 
 test('첫 화면은 본 영화 지우기, 손가락 게임, 예언, 미니카만 앞세우고 나머지는 접어 둔다', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 })
-  await page.goto('/')
+  await page.goto('/play/')
   await expect(page.locator('.sheet').first().locator('.games')).toHaveCount(0)
   // 규칙을 읽지 않고도 첫 단추를 누를 수 있다.
   await expect(page.locator('.home .steps')).toHaveCount(0)
@@ -45,7 +45,7 @@ test('분석 페이지는 저마다 이어서 볼 글을 권하고, 질문 페�
     await expect(page.locator(`.next a[href="${path}"]`), path).toHaveCount(0)
   }
   await page.goto('/q/k-dramas-popular-globally-ko/')
-  await expect(page.locator('footer .play')).toHaveAttribute('href', '/?q=k-dramas-popular-globally-ko')
+  await expect(page.locator('footer .play')).toHaveAttribute('href', '/play/?q=k-dramas-popular-globally-ko')
 })
 
 test('질문을 낱말과 분야로 찾고, 여러 주 기록이 있는 질문에만 표시한다', async ({ page }) => {

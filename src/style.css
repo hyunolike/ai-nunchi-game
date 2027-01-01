@@ -126,6 +126,7 @@ button,a{touch-action:manipulation}.chip{display:inline-grid;place-items:center;
 /* 언어 바꾸기와 영어판 */
 .home{position:relative}.lang{position:absolute;top:0;right:0;z-index:3;display:grid;place-items:center;min-width:72px;min-height:44px;color:#fff3cf;font:700 16px/1 var(--sign);text-shadow:0 2px 0 #2a1713,2px 0 0 #2a1713,-2px 0 0 #2a1713,0 -2px 0 #2a1713}
 .lang~.lang{right:auto;left:0}
+.back-top{position:absolute;top:0;left:50%;z-index:3;display:grid;place-items:center;min-height:44px;transform:translateX(-50%);color:#ffd05a;font:700 16px/1 var(--sign);white-space:nowrap;text-shadow:0 2px 0 #2a1713,2px 0 0 #2a1713,-2px 0 0 #2a1713,0 -2px 0 #2a1713}
 .nunchi{margin:14px 0 0;color:#f3ead0;text-align:center;font:16px/1.4 var(--sign)}.nunchi b{color:#ffd05a}
 :lang(en){word-break:normal;overflow-wrap:break-word}
 :root:lang(en) .home h1{font-size:40px;white-space:nowrap}:root:lang(en) .themes button{font-size:20px}:root:lang(en) .guide .pay b{font-size:20px;white-space:nowrap}:root:lang(en) .seats span{letter-spacing:-.5px}

@@ -8,7 +8,7 @@ for (const [w, h] of [[320, 568], [360, 640], [390, 844]]) test(`${w}×${h}에�
   const errors = problems(page)
   await page.setViewportSize({ width: w, height: h })
   await page.clock.install()
-  await page.goto('/')
+  await page.goto('/play/')
   await page.locator('#land').tap()
   await expect(page.locator('.land canvas')).toBeInViewport({ ratio: 1 })
   await expect(page.locator('.land #quit')).toBeInViewport({ ratio: 1 })

@@ -13,7 +13,7 @@ for (const width of [320, 390, 1200]) test(`찾은 것 페이지가 ${width}px�
 })
 
 test('첫 화면에서 찾은 것과 닮은 AI 찾기로 간다', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/play/')
   await expect(page.locator('.doors a[href="/twin/"]')).toBeVisible()
   await page.locator('.doors a[href="/insights/"]').click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('AI 답에서 찾은 것')

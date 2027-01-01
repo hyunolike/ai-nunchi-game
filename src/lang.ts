@@ -8,7 +8,7 @@ export const shelf = (store: Storage | undefined): Storage | undefined => (LANG 
 /** 1 point, 2 points */
 export const s = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 /** 언어판의 주소와 그 언어로 쓴 이름 */
-export const PLACES: Record<Lang, [string, string]> = { ko: ['/', '한국어'], en: ['/en/', 'English'], ja: ['/ja/', '日本語'] }
+export const PLACES: Record<Lang, [string, string]> = { ko: ['/play/', '한국어'], en: ['/en/', 'English'], ja: ['/ja/', '日本語'] }
 /** 지금 보고 있지 않은 두 언어판으로 가는 링크 */
 export const others = (attr = '', now: Lang = LANG) => (Object.keys(PLACES) as Lang[]).filter(l => l !== now).map(l => `<a ${attr}href="${PLACES[l][0]}" lang="${l}" hreflang="${l}">${PLACES[l][1]}</a>`)
 /** 한국어판에서 다른 언어판을 알리는 글. 번역이 아니라는 것과 문제 수를 말한다. 문제 수는 world.test.ts가 데이터와 견준다. */

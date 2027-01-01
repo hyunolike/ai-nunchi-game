@@ -1,14 +1,4 @@
-<!doctype html>
-<html lang="ko">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="robots" content="noindex">
-<title>로봇 여섯 잡기 (시험판)</title>
-<link rel="icon" href="/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/src/slam-card.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css">
-<style>
+/* 로봇 여섯 잡기의 화면. 카드와 엠블럼은 slam-card.css에 있다. */
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;background:#2a1712;color:#fff3cf;font:700 16px/1.5 Galmuri11,sans-serif;word-break:keep-all;overscroll-behavior:none}
 main{position:relative;max-width:460px;min-height:100dvh;margin:auto;padding:12px 16px calc(12px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;overflow:hidden;background:#4a2c22 url(/art/shop.webp) center top/cover no-repeat;image-rendering:pixelated}
@@ -34,7 +24,7 @@ ul{margin:8px 0;padding:0;list-style:none;text-align:left}li{display:flex;justif
 .src{font:12px/1.5 sans-serif}.src a{color:#1f5a50}
 @media(prefers-reduced-motion:reduce){#stage.hit #boss{animation:none}.two .fly,.meter i{transition:none}}
 @media(max-height:620px){.two button{height:112px;font-size:20px}.six img{width:36px}}
-</style>
-</head>
-<body><main id="app"></main><script type="module" src="/src/slam-lab.ts"></script></body>
-</html>
+.menu{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:8px -4px 0;padding:16px;background:#3b211c}.menu h2{margin:0;font-size:16px;color:#ffd05a}.menu h2~h2{margin-top:8px}
+.menu>a{display:flex;align-items:center;gap:12px;min-height:64px;padding:8px 12px;background:#fff4dc;color:#3b211c;text-decoration:none}.menu>a img{flex:none;width:48px;height:48px;object-fit:contain}.menu>a span{min-width:0}.menu small{display:block;font-size:12px;font-weight:400}
+.links{display:flex;flex-wrap:wrap;gap:0 16px}.links a{display:inline-flex;align-items:center;min-height:44px;color:#fff3cf}
+#sound{align-self:flex-end;width:auto;min-height:44px;margin:0;padding:4px 12px;font-size:12px}#sound+.sheet{margin-top:0}

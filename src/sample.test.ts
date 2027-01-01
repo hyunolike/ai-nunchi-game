@@ -14,7 +14,7 @@ describe('첫 화면에 보이는 한 판의 결과', () => {
   })
   it('다음 행동, 측정 주, 원문과 보기라는 말을 함께 보인다', () => {
     const html = sampleBox(all, raw.week, names)
-    for (const s of ['오늘은 이거!', 'youtube.com/results', '/?together', '고른 것은 보기예요', 'https://www.genrank.com/ko-kr/q/k-dramas-popular-globally-ko', `${Number(raw.week.slice(8))}일 주`]) expect(html).toContain(s)
+    for (const s of ['오늘은 이거!', 'youtube.com/results', '/play/?together', '고른 것은 보기예요', 'https://www.genrank.com/ko-kr/q/k-dramas-popular-globally-ko', `${Number(raw.week.slice(8))}일 주`]) expect(html).toContain(s)
   })
   it('오늘 풀 문제의 답은 보여 주지 않고, 남은 문제가 없으면 아무것도 보이지 않는다', () => {
     expect(sampleBox(all, raw.week, names, new Set(['k-dramas-popular-globally-ko']))).not.toContain('k-dramas-popular-globally-ko')

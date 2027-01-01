@@ -9,7 +9,7 @@ for (const [w, h] of [[320, 568], [390, 844], [1280, 800]]) test(`${w}×${h}에�
   const errors: string[] = []; page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error') errors.push(m.text()) })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.setViewportSize({ width: w, height: h })
-  await page.goto('/')
+  await page.goto('/play/')
   await page.locator('#foresee').tap()
   const asked = new Set<string>()
   for (let i = 0; i < 5; i++) {
@@ -52,11 +52,11 @@ for (const [w, h] of [[320, 568], [390, 844], [1280, 800]]) test(`${w}×${h}에�
 })
 test('새 주가 열렸는데 견줄 기록이 없으면 확인하지 못했다고 한다', async ({ page }) => {
   await page.addInitScript(([key]) => localStorage.setItem(key, JSON.stringify([{ slug: 'none', week: '2026-12-13', names: ['가', '나'], pick: 0, n: 3 }])), [KEY])
-  await page.goto('/')
+  await page.goto('/play/')
   await expect(page.locator('.news li')).toContainText('확인하지 못했어요')
 })
 test('첫 화면에서 보이고, 받지 못하면 그렇게 말하고 다시 누를 수 있다', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/play/')
   await expect(page.locator('#foresee')).toBeInViewport({ ratio: 1 })
   await page.route(/\/assets\/foresee-view-[^/]+\.js$/, r => r.abort())
   await page.locator('#foresee').tap()
@@ -65,7 +65,7 @@ test('첫 화면에서 보이고, 받지 못하면 그렇게 말하고 다시 �
 })
 test('답을 여는 중에 나가도 오류가 없고, 다른 언어판에는 나오지 않는다', async ({ page }) => {
   const errors: string[] = []; page.on('pageerror', e => errors.push(e.message))
-  await page.goto('/')
+  await page.goto('/play/')
   await page.locator('#foresee').tap()
   await page.locator('.pick button').first().tap()
   await page.waitForTimeout(900)

@@ -21,7 +21,7 @@ test('모든 페이지가 스크립트 없이 본문, 고유한 제목과 설명
     expect(pick(s, /rel="canonical" href="(.*?)"/)).toBe(SITE + u)
     const og = pick(s, /property="og:image" content="(.*?)"/).replace(SITE, '')
     expect(existsSync(`dist${decodeURI(og)}`), og).toBe(true)
-    if (!['/', '/en/', '/ja/'].includes(u)) { const png = readFileSync(`dist${decodeURI(og)}`); expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]) }
+    if (!['/', '/play/', '/en/', '/ja/'].includes(u)) { const png = readFileSync(`dist${decodeURI(og)}`); expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]) }
     for (const [, json] of s.matchAll(/application\/ld\+json">(.*?)<\/script>/g)) expect(() => JSON.parse(json)).not.toThrow()
   }
   expect(titles.size).toBe(urls.length)
@@ -50,7 +50,7 @@ test('robots.txt와 sitemap이 이어지고, 배포 파일에 키나 원문 저�
 })
 for (const [w, h] of [[360, 640], [390, 844], [1280, 900]]) test(`분석 페이지가 ${w}×${h}에서 넘치지 않고 스크립트가 꺼져도 읽힌다`, async ({ browser }) => {
   const page = await (await browser.newContext({ viewport: { width: w, height: h }, javaScriptEnabled: false, baseURL: process.env.E2E_BASE })).newPage()
-  for (const u of ['/', '/weekly/', '/questions/', '/about-data/', '/video/', urls.find(x => x.startsWith('/q/'))!, urls.find(x => x.startsWith('/c/'))!, '/t/', urls.find(x => /^\/t\/./.test(x))!]) {
+  for (const u of ['/', '/play/', '/weekly/', '/questions/', '/about-data/', '/video/', urls.find(x => x.startsWith('/q/'))!, urls.find(x => x.startsWith('/c/'))!, '/t/', urls.find(x => /^\/t\/./.test(x))!]) {
     await page.goto(u)
     await expect(page.locator('h1')).toBeVisible()
     const box = await page.locator('article, .home').first().boundingBox()
@@ -112,11 +112,11 @@ test('묻는 말에 따라 달라지는 답을 먼저 맞히고 확인하며, �
 test('시작하기 전에도 한 판의 결과와 다음에 할 일을 보고, 스크립트가 없어도 같다', async ({ browser }) => {
   for (const javaScriptEnabled of [true, false]) {
     const page = await (await browser.newContext({ viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true, locale: 'ko-KR', baseURL: process.env.E2E_BASE, javaScriptEnabled })).newPage()
-    await page.goto('/')
+    await page.goto('/play/')
     const box = page.locator('.sample')
     await expect(box.locator('.gift h2')).toHaveText('오늘은 이거!')
     await expect(box.locator('.gift div a').first()).toHaveAttribute('href', /kinolights\.com\/search/)
-    await expect(box.locator('.gift a').last()).toHaveAttribute('href', '/?together')
+    await expect(box.locator('.gift a').last()).toHaveAttribute('href', '/play/?together')
     await expect(box.locator('.note')).toContainText('보기예요')
     await expect(box.locator('.note a')).toHaveAttribute('href', /genrank\.com\/ko-kr\/q\//)
     expect(await box.evaluate(e => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0)

@@ -8,7 +8,7 @@ const over = (page: Page) => page.evaluate(() => document.documentElement.scroll
 
 for (const [w, h] of [[320, 568], [360, 640], [390, 844], [430, 932], [768, 1024], [1440, 900]]) test(`${w}×${h}에서 영화와 인원 단추가 스크롤 없이 보이고 지워도 단추가 움직이지 않는다`, async ({ page }) => {
   await page.setViewportSize({ width: w, height: h })
-  await page.goto('/')
+  await page.goto('/play/')
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/home-${w}.png` })
   const chips = page.locator('.erase [data-film]'), people = page.locator('.hero [data-people]')
   await expect(chips).toHaveCount(8)
@@ -29,7 +29,7 @@ for (const [w, h] of [[320, 568], [360, 640], [390, 844], [430, 932], [768, 1024
   expect(await over(page)).toBeLessThanOrEqual(0)
 })
 test('지운 영화는 다시 와도 남고, 다시 누르면 되돌아온다', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/play/')
   await film(page, three[0].name).tap()
   await page.reload()
   await expect(film(page, three[0].name)).toHaveAttribute('aria-pressed', 'true')
@@ -38,7 +38,7 @@ test('지운 영화는 다시 와도 남고, 다시 누르면 되돌아온다', 
   expect(await page.evaluate(k => JSON.parse(localStorage.getItem(k)!), KEY)).toEqual([])
 })
 test('AI가 말하지 않은 영화를 봤다고 하면 다음 영화를 내밀고, 지도에도 남는다', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/play/')
   await expect(page.locator('#saw')).toHaveCount(0)
   await film(page, three[0].name).tap()
   await expect(page.locator('.erase .src')).toHaveAttribute('href', 'https://www.genrank.com/ko-kr/c/content-film-korean')
@@ -61,7 +61,7 @@ test('AI가 말하지 않은 영화를 봤다고 하면 다음 영화를 내밀�
 })
 test('모두 봤으면 그렇다고 말하고, 새로 나온 영화는 안 본 편수를 센다', async ({ page }) => {
   await page.addInitScript(([k, all]) => localStorage.setItem(k as string, JSON.stringify(all)), [KEY, [...data.films, ...gone].map(f => f.name)] as const)
-  await page.goto('/')
+  await page.goto('/play/')
   await expect(page.locator('.mine')).toContainText('모두 봤어요')
   const left = data.fresh.filter(f => !data.films.some(x => x.name === f.name)).length
   await expect(page.locator('#fresh-left')).toContainText(`${left}편`)
@@ -72,7 +72,7 @@ test('모두 봤으면 그렇다고 말하고, 새로 나온 영화는 안 본 �
 })
 test('저장 공간이 막혀도 이 화면에서는 지워진다', async ({ page }) => {
   await page.addInitScript(() => { Storage.prototype.setItem = () => { throw new Error('막힘') } })
-  await page.goto('/')
+  await page.goto('/play/')
   await film(page, three[0].name).tap(); await film(page, three[1].name).tap()
   await expect(page.locator('.mine')).toContainText(`${three[0].n + three[1].n}번은 본 영화예요`)
 })
@@ -80,12 +80,12 @@ test('작품 페이지에서 봤다고 하면 첫 화면에서도 지워져 있�
   await page.goto(`/t/${encodeURIComponent(three[0].s)}/`)
   await expect(page.locator('h1')).toContainText(three[0].name)
   await page.locator('#seen').tap()
-  await page.goto('/')
+  await page.goto('/play/')
   await expect(film(page, three[0].name)).toHaveAttribute('aria-pressed', 'true')
 })
 test('스크립트가 없어도 영화, 센 횟수, 측정 주와 원문을 읽는다', async ({ browser }) => {
   const page = await (await browser.newContext({ javaScriptEnabled: false, baseURL: process.env.E2E_BASE })).newPage()
-  await page.goto('/')
+  await page.goto('/play/')
   await expect(page.locator('.erase')).toContainText(`${data.missing.of}편 중 ${gone.length}편`)
   await expect(page.locator('.erase')).toContainText(`${data.of}번 가운데 ${sum}번`)
   await expect(page.locator('.erase a[href^="/t/"]').first()).toHaveText(three[0].name)
@@ -96,7 +96,7 @@ for (const [why, words, answer] of [['오류', '문제를 받지 못했어요', 
   await page.clock.setFixedTime(new Date('2026-12-28T20:00:00+09:00'))
   let asked = 0
   await page.route(/\/data\/t-[\d-]+\.json$/, r => { asked++; return answer ? r.fulfill({ ...answer, contentType: 'application/json' }) : undefined })
-  await page.goto('/')
+  await page.goto('/play/')
   if (!answer) await expect(page.locator('.wait')).toContainText('연결이 느려요', { timeout: 4500 })
   await expect(page.locator('.trouble')).toContainText(words, { timeout: 8000 })
   await expect(page.locator('.erase')).toBeVisible()

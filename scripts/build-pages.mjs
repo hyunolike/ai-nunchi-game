@@ -18,6 +18,7 @@ import { insightPages } from './insight-pages.mjs'
 import { advice, guidePage, tag } from './guide-page.mjs'
 import { guide } from '../src/findings.ts'
 import { doorsBox } from '../src/doors.ts'
+import { first } from '../src/slam-home.ts'
 import { drawCard } from './og.mjs'
 
 const SITE = 'https://ai-nunchi-game.hyunolike.dev', GENRANK = 'https://www.genrank.com/ko-kr'
@@ -44,7 +45,7 @@ const count = said => { const m = new Map(); for (const l of said) l?.forEach(n 
 const pages = [], cards = []
 /** 글 끝에서 권하는 다음 글. 이름은 여기 한곳에서 정한다. */
 const NEXT = { '/insights/': 'AI 답에서 찾은 것 모두 보기', '/guide/': '분야별 AI 추천 사용법', '/twin/': '나와 가장 닮은 AI는?', '/steady/': '같은 AI에게 한 주 뒤 다시 물으면?', '/agree/': 'AI의 의견은 언제 모이고 언제 갈릴까?', '/on-time/': '제시간에 뜨는 항공사, AI와 정부 평가는 같을까?', '/map/': '안 본 영화 지도', '/gap/': 'AI의 한국 영화 최고작에서 비어 있는 시절', '/tongues/': '묻는 말을 바꾸면 명작도 바뀐다', '/million/': '천만 한국 영화, AI는 몇 편이나 말했을까', '/weekly/': '이번 주 AI의 추천은 얼마나 달라졌을까', '/questions/': 'AI에게 물은 질문 모두 보기' }
-const PLAY = ['/', 'AI 6곳과 2분 눈치 대결하기']
+const PLAY = ['/', 'AI가 말하지 않은 영화로 로봇 여섯 잡기']
 /** 페이지 하나. 데이터가 있는 페이지는 source로 측정 주와 원문을 꼭 밝힌다. */
 function page({ path, title, desc, h1, lead = '', body, crumbs = [], source = '', canonical = path, card, index = true, head = '', next = [], play = PLAY }) {
   const url = SITE + canonical, og = `/og/${encodeURIComponent(card.id)}.png`
@@ -129,9 +130,9 @@ for (const row of now) {
     path: `/q/${row.slug}/`, title: `${row.text} AI 6곳의 답 비교 (${short(LATEST)} 주)`, h1: row.text,
     desc: `「${row.text}」 ${plain(lead)} ${day(LATEST)} 주 측정, 출처 GenRank.com.`, lead,
     crumbs: [['질문', '/questions/'], [catName(row.category), `/c/${row.category}/`]],
-    next: [[`/c/${row.category}/`, `${catName(row.category)}, AI에게 어떻게 물으면 좋을까`], '/twin/'], play: playable.has(row.slug) ? [`/?q=${row.slug}`, '이 질문으로 AI와 겨루기'] : PLAY,
+    next: [[`/c/${row.category}/`, `${catName(row.category)}, AI에게 어떻게 물으면 좋을까`], '/twin/'], play: playable.has(row.slug) ? [`/play/?q=${row.slug}`, '이 질문으로 AI와 겨루기'] : PLAY,
     card: { id: `q-${row.slug}`, small: `${short(LATEST)} 주 · AI 6곳에 물었더니`, text: row.text, note: plain(f.n > 1 ? `${f.of}곳 중 ${f.n}곳이 먼저 말한 이름은?` : `${f.of}곳의 첫 대답이 모두 달랐다!`), based: `${GENRANK}/q/${row.slug}` },
-    body: `${playable.has(row.slug) ? `<p><a class="play" href="/?q=${row.slug}">이 질문으로 AI와 겨루기</a></p>` : ''}
+    body: `${playable.has(row.slug) ? `<p><a class="play" href="/play/?q=${row.slug}">이 질문으로 AI와 겨루기</a></p>` : ''}
 <section><h2>AI마다 무엇을 먼저 말했나</h2>${table(row, LATEST)}</section>
 <section><h2>가장 먼저 말한 이름</h2><ul class="bars">${f.groups.map(g => `<li><span>${brand(LATEST, row.slug, g.name)}</span><i style="--w:${g.ais.length / f.of}"></i><b>${g.ais.length}곳</b><small>${g.ais.map(k => SHORT[k]).join(', ')}</small></li>`).join('')}</ul></section>
 ${news.weeks.length > 1 && seen.length ? `<section><h2>최근 ${news.weeks.length}주 동안 몇 곳이 말했나</h2><div class="scroll"><table class="weeks"><caption>답변에 이름이 나온 AI 수 / 답한 AI 수</caption><thead><tr><th scope="col">이름</th>${news.weeks.map(w => `<th scope="col">${short(w)}</th>`).join('')}</tr></thead><tbody>${seen.map(([n, cells]) => `<tr><th scope="row">${brand(LATEST, row.slug, n)}</th>${cells.map(c => (c ? `<td class="h${Math.round(c[1] ? c[0] / c[1] * 4 : 0)}">${c[0]}/${c[1]}</td>` : '<td>-</td>')).join('')}</tr>`).join('')}</tbody></table></div></section>` : ''}
@@ -153,7 +154,7 @@ for (const { k, name, rows: list } of cats) {
   const lead = `질문 ${list.length}개에 AI 6곳이 한 답 ${answers}개에서 가장 자주 나온 이름은 ${q(top[0][0])}, ${top[0][1].n}번입니다.${apart ? ` 첫 대답이 가장 갈린 질문은 ${q(apart.row.text)}로, ${apart.of}곳이 ${apart.groups.length}가지 이름을 먼저 말했어요.` : ''}`
   page({
     path: `/c/${k}/`, title: `${name} AI 추천 비교: AI 6곳이 말한 브랜드 (${short(LATEST)} 주)`, h1: `${name}, AI 6곳은 뭐라고 했을까`, desc: `${plain(lead)} 출처 GenRank.com.`, lead,
-    next: ['/guide/', '/agree/'], play: list.some(x => playable.has(x.slug)) ? [`/?q=${list.find(x => playable.has(x.slug)).slug}`, '이 분야 질문으로 AI와 겨루기'] : PLAY,
+    next: ['/guide/', '/agree/'], play: list.some(x => playable.has(x.slug)) ? [`/play/?q=${list.find(x => playable.has(x.slug)).slug}`, '이 분야 질문으로 AI와 겨루기'] : PLAY,
     crumbs: [['질문', '/questions/']], card: { id: `c-${k}`, small: `${short(LATEST)} 주 · AI 추천 비교`, text: name, note: `질문 ${list.length}개, 답 ${answers}개에서 찾은 이름`, based: `${GENRANK}/c/${k}` },
     body: `${tips.has(k) ? `<section><h2>이 분야, AI에게 물을 때</h2><p>${tag(tips.get(k))}</p>${advice(tips.get(k))}</section>\n` : ''}<section><h2>질문마다 첫 대답</h2><ul class="cards">${list.map(r => { const f = focus(r.said); return `<li><h3>${ask(r)}</h3><p>${f.groups.map(g => `${brand(LATEST, r.slug, g.name)} ${g.ais.length}곳`).join(' · ')}</p></li>` }).join('')}</ul></section>
 <section><h2>자주 나온 이름</h2><ul class="bars">${top.map(([n, x]) => `<li><span>${brand(LATEST, x.slug, n)}</span><i style="--w:${x.n / answers}"></i><b>${x.n}번</b><small>답 ${answers}개 중</small></li>`).join('')}</ul></section>`,
@@ -254,7 +255,7 @@ const tongues = JSON.parse(readFileSync('data/tongues.json', 'utf8'))
     body: `<section class="guess" hidden><h2>먼저 맞혀 보세요</h2><p>${esc(short3[three])}에게 한국 드라마 최고작을 영어로 물었더니 ${q(drama.firsts[three][0])}이라고 했어요. 한국어로 물으면 무엇을 먼저 말했을까요?</p><p class="weeknav">${[...new Set(drama.firsts.flat())].sort().map(n => `<button type="button" value="${esc(n)}">${esc(n)}</button>`).join('')}</p><p class="hint" role="status"></p></section>
 <div class="told"><section><h2>영어로는 한마음, 한국어로는 제각각</h2><p>한국 드라마 최고작을 영어로 물으면 세 AI가 모두 ${q(drama.firsts[0][0])}부터 말했어요. 한국어로 물으면 ${drama.firsts.map((f, k) => `${esc(short3[k])}는 ${q(f[2])}`).join(', ')}로 모두 달랐어요.</p><p>일곱 분야 가운데 세 AI가 모두 답을 바꾼 것은 ${all.join(', ')}이고, 아무도 바꾸지 않은 것은 ${none.join(', ')}이에요.</p></section>
 ${questions.map(table).join('\n')}</div>
-<p><a class="play" href="/?together">친구와 AI의 답 맞히기</a></p>
+<p><a class="play" href="/play/?together">친구와 AI의 답 맞히기</a></p>
 <script>
 // 스크립트가 켜져 있을 때만 답을 가리고 먼저 맞히게 한다.
 (() => {
@@ -293,7 +294,7 @@ const films = JSON.parse(readFileSync('data/films.json', 'utf8'))
 <div><section><h2>전문가의 100편에서는 ${inCanon}편이 그 시절 영화</h2><p>영화인들은 절반이 넘는 ${inCanon}편을 그 ${gap.years}년에서 골랐어요. 100선의 6위 「바보들의 행진」(1975), 공동 8위 「8월의 크리스마스」(1998), 10위 「돼지가 우물에 빠진 날」(1996)이 모두 여기에 있어요. 「서편제」와 「쉬리」, 「공동경비구역 JSA」도 마찬가지예요.</p><p>${day(week)} 주에 Claude와 GPT-6, 구글은 답변에서 이 100선을 직접 근거로 들었어요. 그런데도 빈칸에 있는 작품은 하나도 말하지 않았어요.</p></section>
 <section><h2>한 주 뒤 다시 물었더니 ${later.films.length}편이 나왔어요</h2><p>${day(later.week)} 주에는 AI ${later.said}곳이 이 시절 영화를 말했어요. 모두 합쳐 ${later.of}편 중 ${later.films.length}편이에요. 빈칸은 줄었지만, 100편 중 ${inCanon}편인 전문가 목록과는 여전히 차이가 커요.</p><ul class="list">${later.films.map(([n, y, k]) => `<li>${brand(later.week, slug, n)} (${y}) <small>AI ${k}곳</small></li>`).join('')}</ul></section>
 <section><h2>${day(week)} 주에 AI가 말한 ${said.length}편</h2><table><thead><tr><th scope="col">연도</th><th scope="col">작품</th><th scope="col">말한 AI</th></tr></thead><tbody>${said.map(([n, y, k], i) => `${y > gap.to && said[i - 1]?.[1] < gap.from ? `<tr class="hole"><td colspan="3">${gap.from}~${gap.to}년: 없음</td></tr>` : ''}<tr><td>${y}</td><td>${brand(week, slug, n)}</td><td>${k}곳</td></tr>`).join('')}</tbody></table></section></div>
-<p><a class="play" href="/?together">친구와 AI의 답 맞히기</a></p>`,
+<p><a class="play" href="/play/?together">친구와 AI의 답 맞히기</a></p>`,
     source: `<section class="source"><h2>출처와 세는 법</h2><ul><li><b>측정 주:</b> ${day(week)}에 시작한 주</li><li><b>물은 것:</b> 「역대 최고의 한국 영화는?」을 AI ${models}곳에 한 번씩 물은 답입니다. ${ext(`${GENRANK}/q/${slug}`, 'GenRank.com 원문')}</li><li><b>견준 것:</b> 한국영상자료원 ${ext(KMDB, '한국영화 100선(2024)')}. 1934~2022년에 나온 영화가 대상이고, 연도는 그 목록의 제작 연도입니다.</li><li><b>세는 법:</b> 같은 작품은 한 번만 세고, 이웃한 두 작품 사이에서 가장 오래 비어 있는 기간을 찾습니다. 세는 코드는 ${ext('https://github.com/hyunolike/ai-nunchi-game/blob/main/scripts/films.mjs', 'scripts/films.mjs')}에 있습니다.</li><li><b>그대로 견줄 수 없는 점:</b> AI는 한 곳이 2~10편만 말했고 100선은 100편입니다. AI가 그 시절 영화를 모른다는 뜻이 아닙니다.</li><li><b>한 주의 답입니다:</b> 11월 29일 주에는 Claude와 Gemini의 답변에 「8월의 크리스마스」와 「박하사탕」이 나왔고, ${day(later.week)} 주에도 이 시절 영화가 ${later.films.length}편 나왔습니다. 다시 물으면 달라질 수 있습니다.</li></ul><p>출처: ${ext(GENRANK, 'GenRank.com')}, ${ext(KMDB, '한국영상자료원 KMDb')}</p></section>`,
   })
 }
@@ -305,12 +306,12 @@ const films = JSON.parse(readFileSync('data/films.json', 'utf8'))
   const order = models.map((m, k) => ({ name: m.name, k })).filter(m => n[m.k] !== null).sort((a, b) => n[b.k] - n[a.k]), top = order[0], low = order.at(-1), miss = all[rare(all, said, all.map((_, i) => i))], missed = by[all.indexOf(miss)].length
   const man = v => `${Math.floor(v / 10000).toLocaleString('ko-KR')}만`, nameOf = i => { const said = Object.values(q.answers).flatMap(l => l ?? []).find(x => find(all, x.n) === i); return said ? brand(week, slug, said.n).replace(esc(said.n), esc(all[i].name)) : esc(all[i].name) }
   page({
-    path: '/million/', crumbs: [['찾은 것', '/insights/']], next: ['/map/', '/gap/', '/guide/'], play: ['/?million', '나는 몇 편? 90초 도전'], title: `천만 한국 영화 ${all.length}편, AI ${of}곳은 몇 편이나 말했을까`, h1: `천만 한국 영화 ${all.length}편, AI ${of}곳은 몇 편이나 말했을까`,
+    path: '/million/', crumbs: [['찾은 것', '/insights/']], next: ['/map/', '/gap/', '/guide/'], play: ['/play/?million', '나는 몇 편? 90초 도전'], title: `천만 한국 영화 ${all.length}편, AI ${of}곳은 몇 편이나 말했을까`, h1: `천만 한국 영화 ${all.length}편, AI ${of}곳은 몇 편이나 말했을까`,
     desc: `「${q.text}」를 AI ${of}곳에 물어 영화진흥위원회 기록과 견줬습니다. ${top.name}는 ${n[top.k]}편, ${low.name}은 ${n[low.k]}편을 말했습니다. ${day(week)} 주 측정, 출처 GenRank.com.`,
     lead: `같은 질문인데 많이 말한 AI는 ${n[top.k]}편, 적게 말한 AI는 ${n[low.k]}편이었어요. ${man(miss.value)} 명이 본 「${esc(miss.name)}」${josa(miss.name, '을', '를')} 말한 AI는 ${of}곳 중 ${missed}곳뿐이에요.`,
     card: { id: 'million', small: `${short(week)} 주 · AI ${of}곳의 답`, text: `천만 한국 영화 ${all.length}편, AI는 몇 편이나 말했을까`, note: `많게는 ${n[top.k]}편, 적게는 ${n[low.k]}편` },
     body: `<div><section><h2>AI마다 말한 편수</h2><ul class="bars">${order.map(m => `<li><span>${esc(m.name)}</span><i style="--w:${n[m.k] / all.length}"></i><b>${n[m.k]}편</b></li>`).join('')}</ul></section>
-<p><a class="play" href="/?million">나는 몇 편? 90초 도전</a></p>
+<p><a class="play" href="/play/?million">나는 몇 편? 90초 도전</a></p>
 <section><h2>천만 한국 영화 ${all.length}편</h2><table><thead><tr><th scope="col">영화</th><th scope="col">관객</th><th scope="col">말한 AI</th></tr></thead><tbody>${all.map((f, i) => `<tr><td>${nameOf(i)} (${f.year})</td><td>${man(f.value)}</td><td>${by[i].length}곳</td></tr>`).join('')}</tbody></table></section></div>`,
     source: `<section class="source"><h2>출처와 세는 법</h2><ul><li><b>측정 주:</b> ${day(week)}에 시작한 주</li><li><b>물은 것:</b> 「${esc(q.text)}」를 AI ${of}곳에 한 번씩 물은 답입니다. ${ext(`${GENRANK}/q/${slug}`, 'GenRank.com 원문')}</li><li><b>견준 것:</b> ${ext(url, provider)}에서 누적 관객이 천만 명을 넘은 한국 영화. ${day(asOf)}에 확인했습니다.</li><li><b>세는 법:</b> 「광해」와 「광해, 왕이 된 남자」처럼 같은 영화의 다른 이름은 한 편으로 셉니다. 함께 나온 외국 영화와 천만을 넘지 않은 영화는 세지 않았습니다. 세는 코드는 ${ext('https://github.com/hyunolike/ai-nunchi-game/blob/main/src/million.ts', 'src/million.ts')}에 있습니다.</li><li><b>조심할 점:</b> 질문은 전부 말해 달라는 뜻이 아닙니다. 검색 AI는 짧게 답하는 편이라 편수가 적다고 그 영화를 모른다는 뜻은 아닙니다. 한 번씩 물은 답이라 다시 물으면 달라질 수 있습니다.</li></ul><p>출처: ${ext(GENRANK, 'GenRank.com')}, ${ext(url, provider)}</p></section>`,
   })
@@ -355,8 +356,12 @@ titlePages({ page, ext, source, ai, esc, q, short, day, catName, LATEST, GENRANK
 
 // ── 첫 화면에도 스크립트 없이 읽을 내용을 넣는다. 게임이 켜지면 바뀐다. ──
 const spot = pickSpot(spots(LATEST), playable)
-const home = readFileSync('dist/index.html', 'utf8'), slot = '<main id="app"></main>'
-if (!home.includes(slot)) throw new Error('dist/index.html에 게임 자리가 없습니다.')
+const home = readFileSync('dist/play/index.html', 'utf8'), slot = '<main id="app"></main>'
+const top = readFileSync('dist/index.html', 'utf8')
+for (const x of [home, top]) if (!x.includes(slot)) throw new Error('게임 자리가 없는 첫 화면이 있습니다.')
+out('index.html', top.replace(slot, () => `<main id="app">${first(JSON.parse(readFileSync('data/slam.json', 'utf8')))}</main>`))
+// 시험판 주소로 온 사람도 첫 화면으로 보낸다. 기록은 같은 기기의 같은 칸을 쓴다.
+out('lab/slam.html', `<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0;url=/"><title>로봇 여섯 잡기</title><a href="/">로봇 여섯 잡기로 가기</a></html>`)
 // 쓰는 언어의 문제 묶음을 미리 받게 해서, 언어를 나누어도 첫 화면이 늦어지지 않게 한다.
 const MARKS = { ko: 'apps:', en: 'korea:', ja: 'anime:' }, packs = readdirSync('dist/assets').filter(f => /^data.*\.js$/.test(f))
 const packOf = lang => { const f = packs.filter(f => readFileSync(`dist/assets/${f}`, 'utf8').slice(0, 2000).includes(MARKS[lang])); if (f.length !== 1) throw new Error(`${lang} 문제 묶음을 찾지 못했습니다: ${packs}`); return `<link rel="modulepreload" crossorigin href="/assets/${f[0]}">\n</head>` }
@@ -385,20 +390,20 @@ for (const [lang, w] of Object.entries(WORLDS)) {
   out(`${lang}/index.html`, w.html(swap(home, [
     ['<html lang="ko">', `<html lang="${lang}">`], [/<title>.*?<\/title>/, `<title>${w.title}</title>`], [/(?<=<meta name="description" content=").*?(?=">)/, w.desc],
     [/(?<=<link rel="canonical" href=").*?(?=">)/, `${SITE}/${lang}/`], ['ko_KR', w.locale], [/(?<=og:site_name" content=").*?(?=">)/, w.name], [/(?<=og:title" content=").*?(?=">)/, w.title], [/(?<=og:description" content=").*?(?=">)/, w.desc],
-    [`${SITE}/og.jpg`, `${SITE}/og-${lang}.jpg`], [/(?<=og:image:alt" content=").*?(?=">)/, w.alt], ['</head>', packOf(lang)],
+    [`${SITE}/og-play.jpg`, `${SITE}/og-${lang}.jpg`], [/(?<=og:image:alt" content=").*?(?=">)/, w.alt], ['</head>', packOf(lang)],
     [slot, `<main id="app"><section class="home"><div class="sheet"><h1>${w.name}</h1><p class="lead">${w.lead}</p><p class="lead">${w.pick(Object.values(game.themes).map(esc))}</p></div>${found ? spotBox(found, game.week, lang) : ''}<div class="sheet"><div class="guide">${GUIDES[lang]}</div></div><div class="sheet"><h2>${w.questions}</h2>${Object.entries(game.themes).map(([k, name]) => `<h3>${esc(name)}</h3><ul>${game.questions.filter(x => x.theme === k).map(x => `<li>${ext(`${site}/q/${x.slug}`, esc(x.text))}</li>`).join('')}</ul>`).join('')}</div></section><footer>${w.from(game.week)}${ext(site, 'GenRank.com')}<nav aria-label="${w.more}">${others('', lang).join('')}</nav></footer></main>`],
   ])))
   for (const week of game.weeks) out(`data/${lang}-${week}.json`, readFileSync(`src/data.${lang}.json`, 'utf8'))
 }
-out('index.html', home.replace('</head>', () => packOf('ko')).replace(slot, `<main id="app"><section class="home"><div class="sheet"><h1>AI 눈치게임</h1>${eraseBox(JSON.parse(readFileSync('data/firsts.json', 'utf8')), null)}<p class="lead"><b>아무도 안 본 영화 찾기</b><br>1명부터 4명까지 폰 하나에 손가락을 올려요. AI가 맨 먼저 권한 영화부터 한 편씩 나오고, 본 사람은 손을 떼요. 아무도 떼지 않은 영화가 오늘 볼 것이에요.</p><p class="lead"><b>손가락 눈치게임</b><br>AI 6곳이 말한 작품이 지나갈 때 손을 떼서 골라요. 로봇과 안 겹치면 두 배예요.</p><p class="lead"><b>오늘의 문제</b><br>${Object.values(pool.themes).map(esc).join(', ')} 가운데 하나를 골라 로봇 여섯과 겨뤄요.</p><p class="lead"><b>AI와 땅따먹기</b><br>60초 동안 땅을 제일 넓게 차지해요.</p><p class="lead"><b>진짜 1위 맞히기</b><br>1위가 아닌 이름을 하나씩 지워 1위만 남겨요.</p></div>${crowdBox(JSON.parse(readFileSync('data/crowd.json', 'utf8')))}${doorsBox}${sampleBox(played, LATEST, SHORT)}${spot ? spotBox(spot, LATEST) : ''}${askedBox(played, LATEST)}${abroad}<div class="sheet"><div class="guide">${GUIDE}</div></div></section><footer>AI 답변 측정 주 ${LATEST} · 출처: ${ext(GENRANK, 'GenRank.com')}<nav aria-label="더 보기"><a href="/t/">작품별로 보기</a><a href="/weekly/">이번 주 AI 분석</a><a href="/questions/">질문 모아 보기</a><a href="/about-data/">데이터와 계산식</a>${cats.map(c => `<a href="/c/${c.k}/">${esc(c.name)}</a>`).join('')}</nav></footer></main>`))
+out('play/index.html', home.replace('</head>', () => packOf('ko')).replace(slot, `<main id="app"><section class="home"><div class="sheet"><h1>AI 눈치게임</h1>${eraseBox(JSON.parse(readFileSync('data/firsts.json', 'utf8')), null)}<p class="lead"><b>아무도 안 본 영화 찾기</b><br>1명부터 4명까지 폰 하나에 손가락을 올려요. AI가 맨 먼저 권한 영화부터 한 편씩 나오고, 본 사람은 손을 떼요. 아무도 떼지 않은 영화가 오늘 볼 것이에요.</p><p class="lead"><b>손가락 눈치게임</b><br>AI 6곳이 말한 작품이 지나갈 때 손을 떼서 골라요. 로봇과 안 겹치면 두 배예요.</p><p class="lead"><b>오늘의 문제</b><br>${Object.values(pool.themes).map(esc).join(', ')} 가운데 하나를 골라 로봇 여섯과 겨뤄요.</p><p class="lead"><b>AI와 땅따먹기</b><br>60초 동안 땅을 제일 넓게 차지해요.</p><p class="lead"><b>진짜 1위 맞히기</b><br>1위가 아닌 이름을 하나씩 지워 1위만 남겨요.</p></div>${crowdBox(JSON.parse(readFileSync('data/crowd.json', 'utf8')))}${doorsBox}${sampleBox(played, LATEST, SHORT)}${spot ? spotBox(spot, LATEST) : ''}${askedBox(played, LATEST)}${abroad}<div class="sheet"><div class="guide">${GUIDE}</div></div></section><footer>AI 답변 측정 주 ${LATEST} · 출처: ${ext(GENRANK, 'GenRank.com')}<nav aria-label="더 보기"><a href="/t/">작품별로 보기</a><a href="/weekly/">이번 주 AI 분석</a><a href="/questions/">질문 모아 보기</a><a href="/about-data/">데이터와 계산식</a>${cats.map(c => `<a href="/c/${c.k}/">${esc(c.name)}</a>`).join('')}</nav></footer></main>`))
 
 // ── 나머지 파일 ──
 for (const f of readdirSync('data/games').filter(f => /^\d.*json$/.test(f))) { mkdirSync('dist/data', { recursive: true }); copyFileSync(`data/games/${f}`, `dist/data/${f}`) }
 for (const f of readdirSync('data/themes').filter(f => /^\d.*json$/.test(f))) copyFileSync(`data/themes/${f}`, `dist/data/t-${f}`)
 out('data/version.json', JSON.stringify({ week: LATEST, compared: Boolean(changed(LATEST).moves) }) + '\n')
-out('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['/', ...Object.keys(measured), ...pages].map(p => `<url><loc>${SITE}${p}</loc><lastmod>${/^\/weekly\/\d/.test(p) ? p.slice(8, 18) : measured[p] ?? LATEST}</lastmod></url>`).join('\n')}\n</urlset>\n`)
+out('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['/', '/play/', ...Object.keys(measured), ...pages].map(p => `<url><loc>${SITE}${p}</loc><lastmod>${/^\/weekly\/\d/.test(p) ? p.slice(8, 18) : measured[p] ?? LATEST}</lastmod></url>`).join('\n')}\n</urlset>\n`)
 out('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`)
 mkdirSync('dist/og', { recursive: true })
 for (const c of cards) writeFileSync(`dist/og/${c.id}.png`, drawCard(c))
-for (const need of ['pages.css', 'art/robot-0.webp', 'og-en.jpg', 'og-ja.jpg']) if (!existsSync(`dist/${need}`)) throw new Error(`dist/${need}이 없습니다.`)
+for (const need of ['pages.css', 'art/robot-0.webp', 'og.jpg', 'og-play.jpg', 'og-en.jpg', 'og-ja.jpg']) if (!existsSync(`dist/${need}`)) throw new Error(`dist/${need}이 없습니다.`)
 console.log(`페이지 ${pages.length}개, 공유 그림 ${cards.length}장, 주 ${weeks.length}개`)

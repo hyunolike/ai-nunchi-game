@@ -327,7 +327,7 @@ function home() {
   // 도전장이나 질문을 보고 온 사람에게는 오늘의 문제를 바로 보인다.
   const front = LANG === 'ko' && invited.rival === null && !invited.broken && !from
   app.innerHTML = `<section class="home${front ? ' front' : ''}">
-    ${others('class="lang" ').join('').replace('English<', `English${HINTS.en}<`).replace('日本語<', `日本語${HINTS.ja}<`)}
+    ${LANG === 'ko' ? '<a class="back-top" href="/">로봇 여섯 잡기</a>' : ''}${others('class="lang" ').join('').replace('English<', `English${HINTS.en}<`).replace('日本語<', `日本語${HINTS.ja}<`)}
     <div class="crew">${[0, 1, 2].map(face).join('')}${cat('bored')}${[3, 4, 5].map(face).join('')}</div>
     <div class="sheet">
       <h1>${L('AI 눈치게임', 'AI Nunchi Game', 'AIヌンチゲーム')}</h1>

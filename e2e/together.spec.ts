@@ -11,7 +11,7 @@ const title = (page: Page) => page.locator('b.title:not(.flip)')
 for (const [w, h] of [[320, 568], [360, 640], [390, 844]]) test(`${w}×${h}에서 네 명이 눌러서 세 판을 하고 볼 것을 정한다`, async ({ page }) => {
   const errors = problems(page)
   await page.setViewportSize({ width: w, height: h })
-  await page.goto('/?together')
+  await page.goto('/play/?together')
   await page.locator('[data-n="4"]').tap()
   await page.locator('.other summary').tap()
   await page.locator('[data-way=tap]').tap()
@@ -54,7 +54,7 @@ test('첫 화면의 큰 카드로 들어가 인원을 고르고, 질문이 화�
   // 시험용 브라우저는 손가락 하나짜리 기기로 알려져서 휴대폰처럼 다섯으로 맞춘다.
   await page.addInitScript(() => Object.defineProperty(navigator, 'maxTouchPoints', { get: () => 5 }))
   await page.setViewportSize({ width: 360, height: 640 })
-  await page.goto('/')
+  await page.goto('/play/')
   await expect(page.locator('#party')).toBeInViewport({ ratio: 1 })
   await page.locator('#party').tap()
   await page.locator('[data-n="2"]').tap()
@@ -73,7 +73,7 @@ test('첫 화면의 큰 카드로 들어가 인원을 고르고, 질문이 화�
 })
 test('여러 손가락을 못 쓰는 컴퓨터에서는 숫자 키로 함께 고른다', async ({ browser }) => {
   const page = await (await browser.newContext({ viewport: { width: 1200, height: 800 }, hasTouch: false, isMobile: false, baseURL: process.env.E2E_BASE, reducedMotion: 'reduce' })).newPage()
-  await page.goto('/')
+  await page.goto('/play/')
   await page.locator('#party').press('Enter')
   await page.locator('[data-n="2"]').click()
   await page.locator('#go').press('Enter')
@@ -85,7 +85,7 @@ test('여러 손가락을 못 쓰는 컴퓨터에서는 숫자 키로 함께 고
 })
 test('손가락으로 누를 수 없는 기기에서는 키보드로 돌려 가며 고른다', async ({ browser }) => {
   const page = await (await browser.newContext({ viewport: { width: 1200, height: 800 }, hasTouch: false, isMobile: false, baseURL: process.env.E2E_BASE, reducedMotion: 'reduce' })).newPage()
-  await page.goto('/?together')
+  await page.goto('/play/?together')
   await page.locator('[data-n="2"]').press('Enter')
   await expect(page.locator('[data-way=tap]')).toHaveAttribute('aria-pressed', 'true')
   await page.locator('.other summary').press('Enter')
@@ -109,7 +109,7 @@ test('손가락으로 누를 수 없는 기기에서는 키보드로 돌려 가�
 test('별 부탁은 게임을 막지 않고, 저장소를 열어 본 뒤에는 다시 보이지 않는다', async ({ page }) => {
   await page.context().route('https://github.com/**', r => r.fulfill({ body: 'ok' }))
   const play = async () => {
-    await page.goto('/?together')
+    await page.goto('/play/?together')
     await page.locator('[data-n="2"]').tap()
     await page.locator('.other summary').tap()
     await page.locator('[data-way=secret]').tap()
@@ -134,7 +134,7 @@ test('별 부탁은 게임을 막지 않고, 저장소를 열어 본 뒤에는 �
 
 test('혼자면 질문이 20px 이상으로 크고, 들어가자마자 시작할 수 있다', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 })
-  await page.goto('/')
+  await page.goto('/play/')
   await page.locator('#party').tap()
   await page.locator('#go').tap()
   await expect(page.locator('.lift .paw')).toHaveCount(1)

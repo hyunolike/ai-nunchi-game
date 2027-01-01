@@ -12,7 +12,7 @@ for (const [w, h] of [[320, 568], [360, 640], [390, 844], [1280, 800]]) test(`${
   const errors = problems(page)
   await page.setViewportSize({ width: w, height: h })
   await page.clock.install()
-  await page.goto('/')
+  await page.goto('/play/')
   await page.locator('#race').tap()
   await expect(page.locator('.race canvas')).toBeInViewport({ ratio: 1 })
   for (const b of ['#mute', '#quit']) await expect(page.locator(b)).toBeInViewport({ ratio: 1 })
@@ -52,7 +52,7 @@ test('가장 긴 질문과 이름도 좁은 화면에서 잘리거나 표지판�
   await page.clock.install()
   for (const w of [320, 360, 390]) {
     await page.setViewportSize({ width: w, height: 640 })
-    await page.goto('/')
+    await page.goto('/play/')
     await page.locator('#race').tap()
     await expect(page.locator('.race #q')).toBeVisible()
     const bad = await page.evaluate(all => {
@@ -74,13 +74,13 @@ test('가장 긴 질문과 이름도 좁은 화면에서 잘리거나 표지판�
   }
 })
 test('첫 화면에서 접지 않고 보이고, 앞의 단추들을 밀어내지 않는다', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/play/')
   await expect(page.locator('#race')).toBeInViewport({ ratio: 1 })
   await page.setViewportSize({ width: 1280, height: 800 })
   await expect(page.locator('#race')).toBeInViewport({ ratio: 1 })
 })
 test('게임을 받지 못하면 그렇게 말하고 다시 누를 수 있다', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/play/')
   await expect(page.locator('#race')).toBeVisible()
   await page.route(/\/assets\/race-view-[^/]+\.js$/, r => r.abort())
   await page.locator('#race').tap()

@@ -32,7 +32,7 @@ test('본 영화를 지우면 AI마다 읽기 시작할 자리가 바뀌고, 다
   await expect(page.locator('.again')).toBeHidden()
 })
 test('첫 화면에서 지운 영화가 지도에서도 지워져 있다', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/play/')
   await page.locator('.erase [data-film="기생충"]').tap()
   await page.locator('.to-map').tap()
   await expect(page.locator('h1')).toHaveText('안 본 영화 지도')

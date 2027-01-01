@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import data from '../lab/slam.json'
+import data from '../tests/fixtures/slam-2026-12-27.json'
+import now from '../data/slam.json'
+// @ts-expect-error 데이터를 만드는 스크립트라 타입 선언이 없다.
+import { slamNow } from '../scripts/slam.mjs'
 import { BOSSES, HEARTS, HP, PERKS, TIME, advance, almost, better, begin, count, grade, judge, lesson, offers, peek, pin, play, seeded, time, type Card, type Film, type Move, type Perk, type Run } from './slam'
 
 const quiet: Film = data.missing[0], loud: Film = data.said.find(f => f.ais.length === 4)!
@@ -21,9 +24,13 @@ function rate(pick: (g: Run, r: () => number) => Move) {
 }
 
 describe('자료', () => {
-  it('말한 영화와 말하지 않은 영화가 겹치지 않고 관객 수와 AI가 모두 있다', () => {
-    const said = new Set(data.said.map(f => f.name)); expect(data.missing.filter(f => said.has(f.name))).toEqual([])
-    expect(data.missing.every(f => f.value > 0 && !f.ais.length)).toBe(true); expect(data.said.every(f => f.ais.length > 0 && f.ais.every(k => k < data.models.length))).toBe(true)
+  it('저장한 값이 이번 주 답에서 다시 센 값과 같다', () => expect(now).toEqual(slamNow()))
+  // 모의 대결은 매주 바뀌는 답에 흔들리지 않게 2026-12-27 주로 재고, 이번 주는 놀 수 있는지만 본다.
+  it('이번 주에도 말한 영화와 말하지 않은 영화가 겹치지 않고, 모든 AI와 한 판씩 겨룰 만큼 있다', () => {
+    const said = new Set(now.said.map(f => f.name)); expect(now.missing.filter(f => said.has(f.name))).toEqual([])
+    expect(now.missing.every(f => f.value > 0 && !f.ais.length)).toBe(true); expect(now.said.every(f => f.ais.length > 0 && f.ais.every(k => k < now.models.length))).toBe(true)
+    expect(now.models).toHaveLength(BOSSES); for (let k = 0; k < BOSSES; k++) expect(count(now, k), now.models[k]).toBeGreaterThan(5)
+    expect(now.missing.length).toBeGreaterThan(30)
   })
 })
 describe('한 번 고르기', () => {

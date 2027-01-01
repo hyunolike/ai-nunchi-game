@@ -2,9 +2,13 @@
 
 # AI 눈치게임
 
-**본 영화를 누르면 지워지고, 관객은 많은데 AI 6곳이 말하지 않은 한국 영화를 바로 찾아 줍니다.** 여럿이면 폰 하나에 다 같이 손가락을 올립니다. AI가 맨 먼저 권한 영화부터 나오고, **본 사람이 손을 떼면 아무도 안 본 영화만 남습니다.** 오늘 뭐 볼지 못 정한 사람을 위한 서비스입니다.
+**영화 두 편 가운데 AI 6곳이 말하지 않은 영화를 누르면, 그 영화를 본 관객 수만큼 로봇을 때립니다.** 로봇 여섯을 차례로 잡으면서 AI가 놓친 한국 영화 61편을 모으는 혼자 하는 게임입니다. 로봇은 GenRank.com에 기록된 AI 6곳이고, 오답은 그 AI가 실제로 말한 영화입니다.
 
-- 해 보기: https://ai-nunchi-game.hyunolike.dev ([여럿이 바로 하기](https://ai-nunchi-game.hyunolike.dev/?together), [English](https://ai-nunchi-game.hyunolike.dev/en/), [日本語](https://ai-nunchi-game.hyunolike.dev/ja/))
+<img src="docs/images/slam.jpg" width="860" alt="왼쪽부터 규칙과 시작 단추가 있는 첫 화면, 관객 수에 공격력을 곱한 2,136만 대미지가 나온 장면, 로봇 넷을 잡은 보기 기록으로 찍은 금박 카드">
+
+다른 놀이는 [/play/](https://ai-nunchi-game.hyunolike.dev/play/)에 있습니다. **본 영화를 누르면 지워지고, 관객은 많은데 AI 6곳이 말하지 않은 한국 영화를 바로 찾아 줍니다.** 여럿이면 폰 하나에 다 같이 손가락을 올립니다. AI가 맨 먼저 권한 영화부터 나오고, **본 사람이 손을 떼면 아무도 안 본 영화만 남습니다.** 오늘 뭐 볼지 못 정한 사람을 위한 서비스입니다.
+
+- 해 보기: https://ai-nunchi-game.hyunolike.dev ([여럿이 바로 하기](https://ai-nunchi-game.hyunolike.dev/play/?together), [English](https://ai-nunchi-game.hyunolike.dev/en/), [日本語](https://ai-nunchi-game.hyunolike.dev/ja/))
 - 찾은 것: 관객이 많은 한국 영화 100편 가운데 61편을 AI 6곳이 말하지 않았습니다(2026년 12월 27일 주, 한국 영화 질문 6개). 943만 명이 본 「엑시트」와 913만 명이 본 「관상」도 2주 연속 없었습니다. [안 본 영화 지도](https://ai-nunchi-game.hyunolike.dev/map/)
 - 또 찾은 것: 한국 영화를 골라 달라고 다섯 가지로 물었더니 AI 6곳의 첫 추천 30번 가운데 **14번이 「기생충」, 「살인의 추억」, 「8월의 크리스마스」 세 편**이었습니다(2026년 12월 27일 주). 첫 화면에서 본 영화를 지우면 내 숫자가 나옵니다.
 - 또 찾은 것: 그 첫 추천 30번 가운데 적어도 23번은 관객 150만 명을 넘긴 작품이었습니다(영화진흥위원회 기록과 견줌). 우리 중 누가 봤는지는 AI도 모르니 마지막에 손으로 물어봅니다.
@@ -16,18 +20,20 @@
 
 | 볼 것 | 화면과 주소 | 코드와 테스트 |
 |---|---|---|
-| 규칙을 읽지 않고 시작 | [첫 화면](https://ai-nunchi-game.hyunolike.dev/)에서 본 영화를 누르면 지워지고 "첫 추천 30번 중 14번은 본 영화예요"처럼 내 숫자와, AI가 말하지 않은 영화 한 편이 바로 나옵니다. 그것도 봤으면 「봤어요」를 눌러 다음 영화를 받습니다 | [`src/erase.ts`](src/erase.ts), [`e2e/erase.spec.ts`](e2e/erase.spec.ts) |
-| 다 같이 쓰는 폰 하나 | [첫 화면](https://ai-nunchi-game.hyunolike.dev/)에서 인원을 누르고 손가락을 올리면 AI가 맨 먼저 권한 영화부터 나옵니다. 그 영화를 말한 로봇이 손을 들고, 본 사람은 손을 뗍니다. "우리 셋은 AI 추천 3편째에 안 본 영화를 찾았어요"처럼 우리끼리의 결과가 나옵니다 | [`src/quick.ts`](src/quick.ts), [`src/quick-rules.ts`](src/quick-rules.ts), [`e2e/quick.spec.ts`](e2e/quick.spec.ts) |
+| 첫 화면의 게임 | [로봇 여섯 잡기](https://ai-nunchi-game.hyunolike.dev/)는 처음 두 번 답을 보여 주며 시작합니다. 말하지 않은 영화를 누르면 관객 수 × 공격력으로 때리고, 말한 영화를 누르면 말한 AI 수만큼 하트를 잃습니다. 놓친 영화는 다음 판에 다시 나옵니다 | [`src/slam.ts`](src/slam.ts), [`src/slam.test.ts`](src/slam.test.ts), [`e2e/slam.spec.ts`](e2e/slam.spec.ts) |
+| 게임에 쓰는 데이터 | 말한 영화와 말하지 않은 영화를 같은 질문 6개의 답에서 나눕니다. 새 주를 받으면 함께 다시 셉니다 | [`scripts/slam.mjs`](scripts/slam.mjs), [`data/slam.json`](data/slam.json) |
+| 본 영화 지우기 | [다른 놀이](https://ai-nunchi-game.hyunolike.dev/play/)에서 본 영화를 누르면 지워지고 "첫 추천 30번 중 14번은 본 영화예요"처럼 내 숫자와, AI가 말하지 않은 영화 한 편이 바로 나옵니다. 그것도 봤으면 「봤어요」를 눌러 다음 영화를 받습니다 | [`src/erase.ts`](src/erase.ts), [`e2e/erase.spec.ts`](e2e/erase.spec.ts) |
+| 다 같이 쓰는 폰 하나 | [다른 놀이](https://ai-nunchi-game.hyunolike.dev/play/)에서 인원을 누르고 손가락을 올리면 AI가 맨 먼저 권한 영화부터 나옵니다. 그 영화를 말한 로봇이 손을 들고, 본 사람은 손을 뗍니다. "우리 셋은 AI 추천 3편째에 안 본 영화를 찾았어요"처럼 우리끼리의 결과가 나옵니다 | [`src/quick.ts`](src/quick.ts), [`src/quick-rules.ts`](src/quick-rules.ts), [`e2e/quick.spec.ts`](e2e/quick.spec.ts) |
 | 여기서만 나오는 결과 | [안 본 영화 지도](https://ai-nunchi-game.hyunolike.dev/map/)에서 내가 본 영화를 빼면 AI 6곳의 답을 각각 몇 번째부터 읽을지, 흥행작 100편 중 AI가 말하지 않은 61편 가운데 무엇이 남는지 나옵니다 | [`scripts/map.mjs`](scripts/map.mjs), [`src/map.ts`](src/map.ts), [`e2e/map.spec.ts`](e2e/map.spec.ts) |
 | 다시 올 이유 | 본 영화는 그 기기에 남고, 새 주에는 AI가 새로 말한 영화 가운데 아직 지우지 않은 편수를 보여 줍니다. 결과에서 건 예언도 채점합니다 | [`scripts/firsts.mjs`](scripts/firsts.mjs), [`src/oracle.ts`](src/oracle.ts) |
 | 스크립트 없이 읽는 첫 HTML | 첫 화면의 영화 15편과 센 횟수, AI가 말하지 않은 61편이라는 사실, 측정 주와 원문 링크 | [`scripts/build-pages.mjs`](scripts/build-pages.mjs) |
 | 저마다 다른 주소, 제목, 설명, 공유 그림 | 질문 149개 `/q/…/`, 분야 46개 `/c/…/`, [작품 254편](https://ai-nunchi-game.hyunolike.dev/t/) `/t/…/`, 주간 분석 `/weekly/…/` | [`scripts/title-pages.mjs`](scripts/title-pages.mjs), [`e2e/pages.spec.ts`](e2e/pages.spec.ts) |
-| 데이터 옆의 원문 링크 | 첫 화면의 영화 목록 바로 위에 「12/27 주 원문」, 결과의 작품 이름 아래에 그 질문의 원문이 있습니다. 질문은 GenRank.com의 그 질문으로, 작품과 브랜드는 그 이름의 페이지로 갑니다 | [`e2e/pages.spec.ts`](e2e/pages.spec.ts) |
+| 데이터 옆의 원문 링크 | 로봇 여섯 잡기의 시작 화면과 결과에 질문 6개의 원문이 있습니다. 「본 영화 지우기」의 영화 목록 바로 위에 「12/27 주 원문」, 결과의 작품 이름 아래에 그 질문의 원문이 있습니다. 질문은 GenRank.com의 그 질문으로, 작품과 브랜드는 그 이름의 페이지로 갑니다 | [`e2e/pages.spec.ts`](e2e/pages.spec.ts) |
 | 느릴 때 | "연결이 느려요. 조금만 더 기다려 주세요." 5초가 지나면 "연결이 느려 … 문제가 아직 오지 않았어요"와 「다시 받기」 | [`src/notice.ts`](src/notice.ts), [`e2e/erase.spec.ts`](e2e/erase.spec.ts) |
 | 답이 비었을 때 | "… 문제가 비어 있어요. 채워질 때까지 … 문제로 놀아요."와 「다시 받기」 | 위와 같음 |
 | 오류가 났을 때 | "… 문제를 받지 못했어요. 지금은 … 문제로 놀아요."와 「다시 받기」 | 위와 같음 |
 
-휴대폰 배치는 여섯 크기에서 쟀습니다. 영화 여덟 편과 인원 단추 네 개가 모두 스크롤 없이 보이고, 옆으로 넘치는 폭은 0입니다. [테스트](e2e/erase.spec.ts)가 같은 조건을 지킵니다. 실제 기기가 아니라 Chrome에서 화면 크기를 바꿔 잰 값입니다.
+「본 영화 지우기」의 휴대폰 배치는 여섯 크기에서 쟀습니다. 영화 여덟 편과 인원 단추 네 개가 모두 스크롤 없이 보이고, 옆으로 넘치는 폭은 0입니다. [테스트](e2e/erase.spec.ts)가 같은 조건을 지킵니다. 실제 기기가 아니라 Chrome에서 화면 크기를 바꿔 잰 값입니다.
 
 | 화면 (px) | 영화 단추 | 영화가 놓인 높이 | 인원 단추 | 인원 단추가 놓인 높이 | 옆으로 넘침 |
 |---|---|---|---|---|---|
@@ -67,7 +73,7 @@ pnpm build    # 게임과 질문, 분야, 주간 분석 페이지 만들기
 
 <img src="docs/images/phone.jpg" width="860" alt="왼쪽부터 본 영화 세 편을 지워 첫 추천 30번 중 14번은 본 영화라고 나온 첫 화면, 볼 수 있는 곳과 다음 주 예언이 있는 결과 화면, 한국 영화의 41년 빈칸을 연도 띠로 보여 주는 화면">
 
-왼쪽부터 첫 화면, 결과와 다음 주 예언, 한국 영화의 빈칸입니다.
+왼쪽부터 다른 놀이의 첫 화면, 결과와 다음 주 예언, 한국 영화의 빈칸입니다.
 
 <div align="center">
 

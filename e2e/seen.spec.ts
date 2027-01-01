@@ -6,7 +6,7 @@ const title = (page: Page) => page.locator('b.title:not(.flip)')
 const over = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
 /** 세 판을 빠르게 끝내고 마지막 확인까지 간다. */
 const play = async (page: Page, people: number) => {
-  await page.goto('/?together')
+  await page.goto('/play/?together')
   await page.locator(`[data-n="${people}"]`).tap()
   await page.locator('.other summary').tap()
   await page.locator('[data-way=secret]').tap()
@@ -83,7 +83,7 @@ test('물어본 것을 모두 봤으면 그렇다고 말한다', async ({ page }
 })
 test('손가락을 떼면 본 것이고, 다시 모두 올려야 다음 후보가 나오며, 전화가 끊은 것은 세지 않는다', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 })
-  await page.goto('/?together')
+  await page.goto('/play/?together')
   await page.locator('[data-n="2"]').tap()
   await page.locator('.other summary').tap()
   await page.locator('[data-way=lift]').tap()

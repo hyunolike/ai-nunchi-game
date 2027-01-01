@@ -8,7 +8,7 @@ const day = async (page: Page, shown: boolean) => {
   for (let d = 0; d < 30; d++) {
     const at = new Date(Date.UTC(2026, 11, 28 + d, 3))
     await page.clock.setFixedTime(at)
-    await page.goto('/')
+    await page.goto('/play/')
     await expect(page.locator('.games')).toBeVisible()
     if ((await page.locator('#million').count() > 0) === shown) return at
   }
@@ -61,7 +61,7 @@ test('90초가 지나면 저절로 결과가 나오고, 나간 뒤에는 시계�
   const at = await day(page, true)
   await page.clock.install({ time: at })
   // 도전장 주소로 열면 바로 이 놀이가 나온다.
-  await page.goto('/?million')
+  await page.goto('/play/?million')
   await page.locator('#go').click()
   await write(page, '명량')
   await page.clock.runFor(60_000)
@@ -76,7 +76,7 @@ test('90초가 지나면 저절로 결과가 나오고, 나간 뒤에는 시계�
 })
 test('천만 질문이 오늘의 문제인 날과 다른 언어판에는 나오지 않는다', async ({ page }) => {
   await day(page, false)
-  await page.goto('/?million')
+  await page.goto('/play/?million')
   await expect(page.locator('.games')).toBeVisible()
   await page.goto('/en/')
   await expect(page.locator('.home')).toBeVisible()

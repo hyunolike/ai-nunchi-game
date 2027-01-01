@@ -17,6 +17,9 @@ assert.equal(map.outside.questions, 6)
 assert.equal(exit?.value, 9426051)
 assert.equal(Math.round(exit.value / 10000), 943)
 assert(firsts.films.some(film => film.name === '기생충'))
+const slam = json('../../data/slam.json')
+assert.equal(slam.said.find(film => film.name === '기생충')?.ais.length, 6)
+assert(slam.missing.some(film => film.name === '엑시트'))
 const html = readFileSync(local('og.html'), 'utf8')
 for (const match of html.matchAll(/(?:src="|url\(')(\.\.\/[^"')]+)/g)) {
   assert(existsSync(local(match[1])), `그림 또는 글꼴이 없습니다: ${match[1]}`)
@@ -28,7 +31,7 @@ try {
   browser = await chromium.launch({ channel: 'chrome', chromiumSandbox: true })
   const context = await browser.newContext({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1, serviceWorkers: 'block' })
   await context.route(/^https?:\/\//, route => route.abort('blockedbyclient'))
-  for (const variant of ['a', 'b']) {
+  for (const variant of ['a', 'b', 'c']) {
     const page = await context.newPage()
     const errors = []
     page.on('pageerror', error => errors.push(error.message))

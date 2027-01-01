@@ -7,7 +7,7 @@ const GAMES: [string, string, string][] = [['손가락 눈치게임', '[data-peo
 for (const [name, go, inside] of GAMES) test(`${name}: 뒤로 가면 첫 화면으로 오고, 한 번 더 가면 앞 사이트로 나간다`, async ({ page }) => {
   const errors = problems(page)
   await page.goto('/about-data/')
-  await page.goto('/')
+  await page.goto('/play/')
   await page.locator(go).tap()
   await expect(page.locator(inside)).toBeVisible()
   await page.goBack()
@@ -19,7 +19,7 @@ for (const [name, go, inside] of GAMES) test(`${name}: 뒤로 가면 첫 화면�
 })
 test('오늘의 문제를 고르는 중에 뒤로 가도 첫 화면이 되고 오류가 없다', async ({ page }) => {
   const errors = problems(page)
-  await page.goto('/')
+  await page.goto('/play/')
   await page.locator('#quiz').tap()
   await page.goBack()
   await expect(page.locator('.hero')).toBeVisible()
@@ -34,7 +34,7 @@ test('오늘의 문제를 고르는 중에 뒤로 가도 첫 화면이 되고 �
 })
 test('그만하기로 나온 뒤에는 뒤로 가기 한 번으로 앞 사이트에 간다', async ({ page }) => {
   await page.goto('/about-data/')
-  await page.goto('/')
+  await page.goto('/play/')
   await page.locator('#land').tap()
   await page.locator('#quit').tap()
   await expect(page.locator('.hero')).toBeVisible()
@@ -44,7 +44,7 @@ test('그만하기로 나온 뒤에는 뒤로 가기 한 번으로 앞 사이트
 })
 test('소리는 여섯 게임 어디서나 끄고, 새로 고쳐도 꺼져 있다', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 })
-  await page.goto('/')
+  await page.goto('/play/')
   await page.locator('[data-people="1"]').tap()
   await page.locator('#mute').tap()
   await expect(page.locator('#mute')).toHaveText('소리 켜기')
@@ -63,7 +63,7 @@ test('소리는 여섯 게임 어디서나 끄고, 새로 고쳐도 꺼져 있�
 for (const [w, h] of [[320, 568], [390, 844]]) test(`${w}×${h}: 손을 뗀 작품을 로봇과 함께 열고 판정을 보인 뒤 표로 넘어간다`, async ({ page }) => {
   const errors = problems(page)
   await page.setViewportSize({ width: w, height: h })
-  await page.goto('/?together')
+  await page.goto('/play/?together')
   await page.locator('[data-n="4"]').tap()
   await page.locator('.other summary').tap()
   await page.locator('[data-way=tap]').tap()
@@ -85,7 +85,7 @@ for (const [w, h] of [[320, 568], [390, 844]]) test(`${w}×${h}: 손을 뗀 작�
 })
 for (const [w, h] of [[320, 568], [360, 640], [390, 844], [844, 390], [1440, 900]]) test(`${w}×${h}: 고양이 넷에 로봇 여섯이 모두 와도 긴 제목이나 판정을 덮지 않는다`, async ({ page }) => {
   await page.setViewportSize({ width: w, height: h })
-  await page.goto('/?together')
+  await page.goto('/play/?together')
   await page.locator('[data-n="4"]').tap()
   await page.locator('.other summary').tap()
   await page.locator('[data-way=tap]').tap()
@@ -115,14 +115,14 @@ for (const [w, h] of [[320, 568], [360, 640], [390, 844], [844, 390], [1440, 900
   expect(got).toEqual({ hit: [], out: 0, rows: 1, small: 0 })
 })
 test('첫 화면은 어느 너비에서도 옆으로 넘치지 않는다. 게임을 받기 전도 같다', async ({ page }) => {
-  await page.route(/\/assets\/index-[^/]+\.js$/, r => r.abort())
+  await page.route(/\/assets\/play-[^/]+\.js$/, r => r.abort())
   await page.setViewportSize({ width: 320, height: 568 })
-  await page.goto('/')
+  await page.goto('/play/')
   await expect(page.locator('#stuck')).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
 })
 test('판정은 건너뛸 수 있다', async ({ page }) => {
-  await page.goto('/?together')
+  await page.goto('/play/?together')
   await page.locator('[data-n="4"]').tap()
   await page.locator('.other summary').tap()
   await page.locator('[data-way=secret]').tap()

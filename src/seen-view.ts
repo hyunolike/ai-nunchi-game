@@ -155,7 +155,7 @@ export async function roomCard(r: Settled<Named>, week: string): Promise<File | 
   return blob && new File([blob], 'ai-nunchi-room.png', { type: 'image/png' })
 }
 /** 그림을 함께 보낼 수 있으면 보내고, 아니면 이 기기에 저장한다. */
-export function wireRoom(app: HTMLElement, r: Settled<Named> | null, week: string, erase: () => void, line = r ? roomLine(r) : '', path = '/?together') {
+export function wireRoom(app: HTMLElement, r: Settled<Named> | null, week: string, erase: () => void, line = r ? roomLine(r) : '', path = '/play/?together') {
   const go = app.querySelector<HTMLButtonElement>('#room'), told = app.querySelector<HTMLElement>('#roomed')
   if (!r || !go || !told) return
   // 누른 뒤에 그리면 브라우저가 공유창을 막을 수 있어 미리 그린다.

@@ -11,7 +11,7 @@
     html, body { width: 1200px; height: 630px; overflow: hidden; }
     body { color: #fff1d2; background: #3b211c; font-family: Galmuri, monospace; }
     .scene { position: absolute; inset: 0; display: none; background: url('../../public/art/shop.webp') center -96px / 1200px auto no-repeat; }
-    body[data-variant="a"] #a, body[data-variant="b"] #b { display: block; }
+    body[data-variant="a"] #a, body[data-variant="b"] #b, body[data-variant="c"] #c { display: block; }
     /* 목록 카드의 잘림을 고려해 글자와 얼굴을 좌우 70px, 위아래 30px 안쪽에 둔다. */
     .ink { text-shadow: 4px 4px #2a1713, -4px -4px #2a1713, 4px -4px #2a1713, -4px 4px #2a1713, 0 8px #2a1713; }
     .brand { font-size: 28px; line-height: 36px; color: #e6bc83; }
@@ -46,6 +46,21 @@
     .found .film { font-size: 36px; line-height: 48px; font-weight: 700; white-space: nowrap; }
     .found .note { font-size: 28px; line-height: 40px; white-space: nowrap; }
     .cat-b { position: absolute; left: 900px; top: 360px; width: 216px; height: 176px; }
+    /* C: 로봇 여섯 잡기. 두 장 가운데 아무도 말하지 않은 영화가 로봇을 때린다. */
+    #c { background-size: 1380px auto; background-position: -133px -146px; }
+    #c header { position: absolute; left: 76px; top: 32px; }
+    #c h1 { margin-top: 4px; font-size: 76px; line-height: 88px; font-weight: 700; }
+    #c h1 span { display: block; }
+    #c .brand { font-size: 36px; line-height: 44px; font-weight: 700; color: #fff1d2; }
+    #c .boss { position: absolute; left: 788px; top: 48px; width: 336px; height: 300px; }
+    #c .burst { position: absolute; left: 746px; top: 190px; width: 200px; height: 152px; object-fit: contain; }
+    #c .dmg { position: absolute; left: 681px; top: 230px; width: 330px; text-align: center; font-size: 48px; line-height: 72px; font-weight: 700; white-space: nowrap; }
+    #c .pick { position: absolute; top: 352px; height: 168px; padding: 20px 8px; background: #fbe9c3; color: #3b211c; box-shadow: 0 0 0 8px #3b211c; text-align: center; }
+    #c .pick b { display: block; font-size: 64px; line-height: 76px; }
+    #c .pick small { display: block; font-size: 32px; line-height: 44px; font-weight: 700; }
+    #c .no { left: 84px; width: 470px; } #c .no small { color: #7d1f1a; }
+    #c .yes { left: 642px; width: 474px; background: #ffd05a; }
+    #c .or { position: absolute; left: 562px; top: 404px; width: 72px; text-align: center; font-size: 44px; line-height: 56px; font-weight: 700; }
   </style>
 </head>
 <body data-variant="a">
@@ -87,8 +102,25 @@
       <p>관객 수: 영화진흥위원회</p>
     </footer>
   </main>
+  <main class="scene" id="c" aria-label="C안: 로봇 여섯 잡기">
+    <header class="ink">
+      <p class="brand" data-safe>AI 눈치게임</p>
+      <h1 data-safe><span>AI가</span><span>말하지 않은 영화로</span><span class="gold">로봇을 잡아라!</span></h1>
+    </header>
+    <img class="boss" data-safe src="../../public/art/robot-5.webp" alt="">
+    <img class="burst" data-safe src="../../public/art/burst.webp" alt="">
+    <p class="dmg ink gold" data-safe>-943만!</p>
+    <div class="pick no" data-safe><b>기생충</b><small>AI 6곳이 말함</small></div>
+    <p class="or ink" data-safe>vs</p>
+    <div class="pick yes" data-safe><b>엑시트</b><small>말한 AI 없음</small></div>
+    <footer class="source" data-safe>
+      <p>출처: GenRank.com · 2026년 12월 27일 주, 한국 영화 질문 6개</p>
+      <p>관객 수: 영화진흥위원회</p>
+    </footer>
+  </main>
   <script>
-    document.body.dataset.variant = new URLSearchParams(location.search).get('variant') === 'b' ? 'b' : 'a';
+    const variant = new URLSearchParams(location.search).get('variant');
+    document.body.dataset.variant = ['b', 'c'].includes(variant) ? variant : 'a';
     window.ready = false;
     Promise.all([
       document.fonts.load('700 88px Galmuri', '본 영화를 지우면 엑시트'),

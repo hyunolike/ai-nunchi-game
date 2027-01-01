@@ -10,7 +10,7 @@
 
 ### [▶ 今すぐ遊ぶ](https://ai-nunchi-game.hyunolike.dev/ja/)
 
-[英語版](https://ai-nunchi-game.hyunolike.dev/en/)と[韓国語版](https://ai-nunchi-game.hyunolike.dev)もあります。
+[英語版](https://ai-nunchi-game.hyunolike.dev/en/)と[韓国語版](https://ai-nunchi-game.hyunolike.dev/play/)もあります。
 
 GenRank.com 開発・映像コンテスト2027 開発部門 予選通過作品(参加番号0604)
 

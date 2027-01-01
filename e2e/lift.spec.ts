@@ -7,7 +7,7 @@ for (const [w, h] of [[320, 568], [360, 640], [390, 844]]) test(`${w}×${h}에�
   const errors: string[] = []
   page.on('pageerror', e => errors.push(e.message))
   await page.setViewportSize({ width: w, height: h })
-  await page.goto('/?together')
+  await page.goto('/play/?together')
   await page.locator('[data-n="4"]').tap()
   await page.locator('.other summary').tap()
   await page.locator('[data-way=lift]').tap()
@@ -36,7 +36,7 @@ for (const [w, h] of [[320, 568], [360, 640], [390, 844]]) test(`${w}×${h}에�
   expect(errors).toEqual([])
 })
 test('터치가 끊기면 고른 것으로 치지 않고, 다시 올리면 같은 작품에서 이어진다', async ({ page }) => {
-  await page.goto('/?together')
+  await page.goto('/play/?together')
   await page.locator('[data-n="1"]').tap()
   await page.locator('#go').tap()
   const cdp = await page.context().newCDPSession(page), at = await spot(page, 0), title = page.locator('b.title')
@@ -53,7 +53,7 @@ test('터치가 끊기면 고른 것으로 치지 않고, 다시 올리면 같�
 })
 test('컴퓨터에서는 스페이스 바를 누르고 있다가 떼며, 세는 중에 떼면 다시 기다린다', async ({ browser }) => {
   const page = await (await browser.newContext({ viewport: { width: 1200, height: 800 }, hasTouch: false, isMobile: false, baseURL: process.env.E2E_BASE, reducedMotion: 'reduce' })).newPage()
-  await page.goto('/?together')
+  await page.goto('/play/?together')
   await expect(page.locator('[data-n="1"]')).toHaveAttribute('aria-pressed', 'true')
   await page.locator('#go').press('Enter')
   for (let n = 0; n < 3; n++) {
