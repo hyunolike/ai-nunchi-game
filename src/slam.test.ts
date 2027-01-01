@@ -1,51 +1,57 @@
 import { describe, expect, it } from 'vitest'
 import data from '../lab/slam.json'
-import { COMBO, FLOOR, HEARTS, Knock, LEVELS, QUIET, TURNS, answer, begin, damage, ended, seeded, tune, type Fight, type Turn } from './slam'
+import { BOSSES, HEARTS, HP, PERKS, TIME, advance, begin, count, judge, lesson, offers, peek, play, seeded, time, type Film, type Move, type Perk, type Run } from './slam'
 
-const at = (i: number) => begin(data.said, data.missing, `판 ${i}`)
-const play = (i: number, hit: (t: Turn, r: () => number) => boolean) => { let g: Fight = at(i); const r = seeded(`손 ${i}`); while (!ended(g)) g = answer(g, hit(g.turns[g.at], r)); return ended(g) }
-const wins = (hit: (t: Turn, r: () => number) => boolean) => { let n = 0; for (let i = 0; i < 1000; i++) n += play(i, hit) === 'won' ? 1 : 0; return n / 1000 }
-const knows = (p: number) => (t: Turn, r: () => number) => (t.hint || r() < p ? !t.ais.length : !!t.ais.length)
+const quiet: Film = data.missing[0], loud: Film = data.said.find(f => f.ais.length === 4)!
+const at = (over: Partial<Run>): Run => ({ ...begin(data, 'a'), ...over })
+/** 한 판을 끝까지 한다. 잡은 보스 수, 본 영화 수를 돌려준다. */
+function whole(i: number, pick: (g: Run, r: () => number) => Move) {
+  let g = begin(data, `판 ${i}`), cards = 0; const r = seeded(`손 ${i}`)
+  for (;;) {
+    g = play(g, pick(g, r), data); cards++
+    if (!g.hearts) return { beat: g.boss, cards, g }
+    if (!g.hp) { if (g.boss === BOSSES - 1) return { beat: BOSSES, cards, g }; const o = offers(g); g = advance(g, o[Math.floor(r() * o.length)], data) }
+  }
+}
+const best = (g: Run): Move => (g.card.ais.length ? 'guard' : 'throw'), other = (g: Run): Move => (g.card.ais.length ? 'throw' : 'guard')
+const knows = (p: number) => (g: Run, r: () => number) => (peek(g) || r() < p ? best(g) : other(g))
+function rate(pick: (g: Run, r: () => number) => Move) {
+  const all = Array.from({ length: 600 }, (_, i) => whole(i, pick)), mean = (f: (x: (typeof all)[number]) => number) => Math.round((all.reduce((n, x) => n + f(x), 0) / all.length) * 100) / 100
+  return { first: mean(x => +(x.beat > 0)), beat: mean(x => x.beat), clear: mean(x => +(x.beat === BOSSES)), cards: mean(x => x.cards) }
+}
 
-describe('영화', () => {
-  it('말한 영화와 말하지 않은 영화가 겹치지 않는다', () => { const said = new Set(data.said.map(f => f.name)); expect(data.missing.filter(f => said.has(f.name))).toEqual([]) })
-  it('공격력은 관객 수, 반격은 말한 AI 수다', () => { expect(data.missing.every(f => f.value > 0 && !f.ais.length)).toBe(true); expect(data.said.every(f => f.ais.length > 0 && f.ais.every(k => k < data.models.length))).toBe(true) })
-})
-describe('보스전', () => {
-  it('같은 씨앗은 같은 보스이고 영화가 되풀이되지 않는다', () => { expect(at(3)).toEqual(at(3)); for (let i = 0; i < 200; i++) expect(new Set(at(i).turns.map(t => t.name)).size).toBe(TURNS) })
-  it('알려 주는 세 편에 둘이 섞이고 마지막은 공격할 수 있다', () => { for (let i = 0; i < 200; i++) { const t = at(i).turns; expect(new Set(t.slice(0, LEVELS[0].hints).map(x => !x.ais.length)).size).toBe(2); expect(t.at(-1)!.ais).toEqual([]); expect(t.filter(x => !x.ais.length)).toHaveLength(QUIET) } })
-  it('치면 관객 수만큼 깎고, AI가 말한 영화면 그 수만큼 맞고, 안 치면 그대로다', () => {
-    const g = at(1), i = g.turns.findIndex(t => t.ais.length), j = g.turns.findIndex(t => !t.ais.length)
-    expect(answer({ ...g, at: i }, true)).toMatchObject({ hp: g.hp, hearts: HEARTS - g.turns[i].ais.length })
-    expect(answer({ ...g, at: j }, true)).toMatchObject({ hp: g.hp - damage(g.turns[j]), hearts: HEARTS })
-    expect(answer(g, false)).toMatchObject({ hp: g.hp, hearts: HEARTS, at: 1 })
-  })
-  it('잇달아 맞히면 세지고, 한 번 틀리면 끊긴다', () => {
-    const g = at(1), j = g.turns.findIndex(t => !t.ais.length), i = g.turns.findIndex(t => t.ais.length)
-    expect(answer({ ...g, at: j, streak: COMBO }, true).hp).toBe(Math.max(0, g.hp - Math.round(damage(g.turns[j]) * 1.5)))
-    expect(answer({ ...g, at: i, streak: 2 }, false).streak).toBe(3)
-    expect(answer({ ...g, at: i, streak: 5 }, true).streak).toBe(0); expect(answer({ ...g, at: j, streak: 5 }, false).streak).toBe(0)
-  })
-  it('단계가 오르면 생각할 시간과 힌트가 줄기만 한다', () => { LEVELS.slice(1).forEach((l, i) => { expect(l.think).toBeLessThan(LEVELS[i].think); expect(l.hints).toBeLessThanOrEqual(LEVELS[i].hints) }); expect(begin(data.said, data.missing, 'a', 9).turns.some(t => t.hint)).toBe(false) })
-  it('잘 아는 사람은 대체로 이기고, 무턱대고 치거나 가만히 있으면 진다', () => {
-    const rate = { all: wins(() => true), none: wins(() => false), coin: wins(knows(0.5)), good: wins(knows(0.8)), sure: wins(knows(1)) }
-    console.log('이긴 비율', rate)
-    expect(rate.none).toBe(0); expect(rate.sure).toBe(1); expect(rate.all).toBeLessThan(0.15); expect(rate.good).toBeGreaterThan(0.5); expect(rate.good).toBeGreaterThan(rate.coin + 0.25)
+describe('자료', () => {
+  it('말한 영화와 말하지 않은 영화가 겹치지 않고 관객 수와 AI가 모두 있다', () => {
+    const said = new Set(data.said.map(f => f.name)); expect(data.missing.filter(f => said.has(f.name))).toEqual([])
+    expect(data.missing.every(f => f.value > 0 && !f.ais.length)).toBe(true); expect(data.said.every(f => f.ais.length > 0 && f.ais.every(k => k < data.models.length))).toBe(true)
   })
 })
-describe('두드림', () => {
-  const still = (k: Knock, from: number, n: number, noise = 0.03) => { let hits = 0; for (let i = 0; i < n; i++) hits += k.feed([noise * Math.sin(i * 2), noise * Math.cos(i * 3), -9.81], from + i * 16) ? 1 : 0; return hits }
-  it('가만히 두면 울리지 않는다', () => expect(still(new Knock(), 0, 1000)).toBe(0))
-  it('한 번 친 떨림을 한 번으로 센다', () => {
-    const k = new Knock(); still(k, 0, 60)
-    let n = 0; [3, -2.4, 1.6, -1, 0.6, -0.3].forEach((d, i) => (n += k.feed([0, 0, -9.81 + d], 1000 + i * 16) ? 1 : 0))
-    expect(n + still(k, 1100, 40)).toBe(1)
-    expect(k.feed([0, 0, -6.8], 2000)).toBe(true)
+describe('한 장', () => {
+  it('말하지 않은 영화를 던지면 관객 수에 배수를 곱해 때린다', () => { expect(judge(at({ card: quiet, mult: 7 }), 'throw')).toMatchObject({ right: true, damage: quiet.value * 7, hurt: 0 }) })
+  it('말한 영화를 막으면 말한 AI 수만큼 배수가 는다', () => { const g = at({ card: loud, mult: 3 }); expect(play(g, 'guard', data)).toMatchObject({ mult: 7, hearts: HEARTS, hp: g.hp }) })
+  it('말한 영화를 던지면 말한 AI 수만큼 맞고 배수가 반으로 준다', () => { expect(play(at({ card: loud, mult: 7 }), 'throw', data)).toMatchObject({ mult: 4, hearts: HEARTS - 4 }) })
+  it('기회를 놓치거나 시간이 지나면 한 대 맞는다', () => { for (const m of ['guard', 'late'] as Move[]) expect(judge(at({ card: quiet }), m)).toMatchObject({ right: false, hurt: 1, damage: 0 }); expect(judge(at({ card: loud }), 'late').hurt).toBe(1) })
+  it('고른 능력이 쓰인 글대로 듣는다', () => {
+    const big = { ...quiet, value: 8e6 }, small = { ...quiet, value: 5e6 }, hit = (perk: Perk, over: Partial<Run>) => judge(at({ perks: [perk], ...over }), 'throw').damage
+    expect(hit('big', { card: big })).toBe(16e6); expect(hit('big', { card: small })).toBe(5e6); expect(hit('small', { card: small })).toBe(15e6); expect(hit('small', { card: big })).toBe(8e6)
+    expect(hit('last', { card: big, hearts: 4 })).toBe(24e6); expect(hit('last', { card: big, hearts: 5 })).toBe(8e6)
+    expect(judge(at({ card: loud, perks: ['guard'] }), 'guard').gain).toBe(6); expect(play(at({ card: loud, mult: 9, perks: ['keep'] }), 'throw', data).mult).toBe(9)
+    expect(time(at({ boss: 2, perks: ['slow'] }))).toBe(TIME[2] + 1000); expect(peek(at({ boss: 2, drawn: 1, perks: ['ear'] }))).toBe(true); expect(peek(at({ boss: 2, drawn: 1 }))).toBe(false)
   })
-  it('폰을 천천히 기울이는 것은 두드림이 아니다', () => { const k = new Knock(); let n = 0; for (let i = 0; i < 300; i++) { const a = (i / 300) * 0.5; n += k.feed([9.81 * Math.sin(a), 0, -9.81 * Math.cos(a)], i * 16) ? 1 : 0 } expect(n).toBe(0) })
-  it('약하게 친 것에 맞추고, 스피커 떨림이 가까우면 말이 끝난 뒤에만 듣는다', () => {
-    expect(tune([4, 3, 5], 0.05, 0.2)).toEqual({ limit: 1.5, early: true })
-    expect(tune([4, 3, 5], 0.05, 1.2)).toEqual({ limit: 1.5, early: false })
-    expect(tune([0.6, 0.7, 0.8], 0.05, 0.1).limit).toBe(FLOOR)
+})
+describe('한 판', () => {
+  it('같은 씨앗은 같은 판이고, 한 판에 같은 영화가 다시 나오지 않는다', () => { expect(whole(3, best)).toEqual(whole(3, best)); for (let i = 0; i < 100; i++) { const { g } = whole(i, knows(0.9)); expect(new Set(g.used).size).toBe(g.used.length) } })
+  it('막을 영화는 그 보스가 실제로 말한 것이고, 보스는 적게 말한 AI부터 나온다', () => {
+    for (let i = 0; i < 100; i++) { const g = begin(data, `${i}`); if (g.card.ais.length) expect(g.card.ais).toContain(g.order[0]) }
+    const n = begin(data, 'a').order.map(k => count(data, k)); expect(n).toEqual([...n].sort((a, b) => a - b))
+  })
+  it('처음 두 장만 시간을 재지 않는다', () => { const a = begin(data, 'a'), b = play(a, best(a), data); expect([lesson(a), lesson(b)]).toEqual([true, true]); expect(time(a)).toBe(Infinity); expect(time(at({ drawn: 3 }))).toBe(TIME[0]) })
+  it('보스를 잡으면 서로 다른 셋을 고르게 하고, 가진 것은 다시 주지 않는다', () => { const o = offers(at({ perks: ['big'], hearts: 3 })); expect(new Set(o).size).toBe(3); expect(o).not.toContain('big'); expect(offers(at({}))).not.toContain('heart'); expect(o.every(p => p in PERKS)).toBe(true) })
+  it('다음 보스는 체력이 늘고 배수는 1에서 다시 쌓는다', () => { expect(advance(at({ mult: 9, hearts: 5 }), 'heart', data)).toMatchObject({ boss: 1, hp: HP[1], mult: 1, hearts: HEARTS, perks: [] }); expect(advance(at({ hearts: 5 }), 'big', data)).toMatchObject({ hearts: 7, perks: ['big'] }) })
+  it('찍으면 금방 지고, 영화를 알아갈수록 멀리 간다', () => {
+    const t = { 던지기만: rate(() => 'throw'), 막기만: rate(() => 'guard'), 절반: rate(knows(0.5)), 칠할: rate(knows(0.7)), 팔할: rate(knows(0.8)), 구할: rate(knows(0.9)), 모두: rate(knows(1)) }
+    console.table(t)
+    expect(t.던지기만.beat).toBeLessThan(1); expect(t.막기만.beat).toBe(0); expect(t.칠할.first).toBeGreaterThan(0.8); expect(t.모두.clear).toBe(1)
+    expect(t.팔할.beat).toBeGreaterThan(t.칠할.beat); expect(t.구할.beat).toBeGreaterThan(t.팔할.beat); expect(t.구할.clear).toBeGreaterThan(0.2); expect(t.구할.clear).toBeLessThan(0.7); expect(t.팔할.clear).toBeLessThan(0.25)
   })
 })
