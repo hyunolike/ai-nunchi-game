@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>식탁을 쾅! 왕로봇 잡기 (시험판)</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css">
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:#2a1712;color:#fff3cf;font:700 16px/1.5 Galmuri11,sans-serif;word-break:keep-all;overscroll-behavior:none}
+main{position:relative;max-width:460px;min-height:100dvh;margin:auto;padding:16px;display:flex;flex-direction:column;gap:12px;background:#4a2c22 url(/art/shop.webp) center top/cover no-repeat;image-rendering:pixelated;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+img{image-rendering:pixelated;-webkit-user-drag:none}
+.bar{display:grid;grid-template-columns:auto 1fr;gap:4px 8px;align-items:center}.bar>*{text-shadow:0 2px #2a1713}
+.meter{height:20px;padding:4px;background:#3b211c}.meter i{display:block;height:100%;width:100%;background:#e2604f}.meter.us i{background:#7cc36a}
+#boss{display:flex;flex-wrap:wrap;justify-content:center;max-width:264px;margin:auto auto 0}#boss img{width:88px;display:block;margin-bottom:-16px}
+#film{margin:0;text-align:center;font-size:36px;line-height:1.2;text-shadow:0 4px #2a1713;min-height:88px;display:grid;place-items:center}
+#say{margin:0 0 auto;text-align:center;font-size:20px;min-height:60px;text-shadow:0 2px #2a1713}#say.good{color:#ffd05a}#say.bad{color:#ff9a84}
+.sheet{margin:auto 0;padding:16px;background:#fbe9c3;color:#3b211c;box-shadow:0 0 0 4px #3b211c;text-align:center;user-select:text;-webkit-user-select:text}
+.sheet h1{margin:0 0 8px;font-size:28px;line-height:1.2;color:#b8322c}.sheet p{margin:8px 0}.sheet .big{font-size:24px;line-height:1.3}
+button{display:block;width:100%;min-height:52px;margin-top:8px;padding:8px;border:2px solid #7a4a1e;background:#b8322c;color:#fff4dc;font:700 20px/1.3 Galmuri11,sans-serif;cursor:pointer}button.sub{background:#fff4dc;color:#3b211c;font-size:16px}
+#stop{width:auto;min-height:44px;margin:0 auto;font-size:16px}
+button:focus-visible{outline:4px solid #1f5a50;outline-offset:2px}
+ol{margin:12px 0;padding:0;list-style:none;text-align:left}li{display:grid;grid-template-columns:1fr auto;gap:0 8px;padding:8px 0;border-top:2px solid #e3c792}li em{font-style:normal;color:#1f5a50}li.bad em{color:#b8322c}li.miss em{color:#7a5a3c}
+.src{font:12px/1.5 sans-serif;user-select:text}.src a{color:#1f5a50}
+.shake{animation:s .12s steps(2) 3}@keyframes s{0%{transform:translate(4px,0)}50%{transform:translate(-4px,4px)}}
+@media(prefers-reduced-motion:reduce){.shake{animation:none}}
+@media(max-height:620px){#boss{max-width:360px}#boss img{width:56px;margin-bottom:0}#film{font-size:28px;min-height:68px}}
+</style>
+</head>
+<body><main id="app"></main><script type="module" src="/src/slam-lab.ts"></script></body>
+</html>
