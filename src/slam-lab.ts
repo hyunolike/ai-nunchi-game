@@ -36,18 +36,21 @@ const source = `<p class="src">${month}월 ${day}일 주, AI 6곳에 한국 영�
 const robots = () => `<div class="robots">${order(data).map(k => `<img class="${save.beat.includes(k) ? '' : 'no'}" src="/art/robot-${k}.webp" alt="${esc(data.models[k])}${save.beat.includes(k) ? ' 잡음' : ' 아직 못 잡음'}">`).join('')}</div>`
 const album = () => `<p>AI가 놓친 영화 <b>${save.caught.length} / ${ALL}편</b> 모음</p><div class="bar"><i style="width:${(save.caught.length / ALL) * 100}%"></i></div>`
 
-let g: Run, got: string[] = [], wrong: { film: Film; move: Move }[] = [], top = 0, clean = 0, live = 0, act: ((m: Move) => void) | null = null
+let g: Run, got: string[] = [], wrong: Film[] = [], top = 0, clean = 0, live = 0, act: ((m: Move) => void) | null = null
 function sheet(html: string) { act = null; app.className = ''; app.innerHTML = `<section class="sheet">${html}</section>`; scrollTo(0, 0) }
 
+/** 규칙은 글 대신 실제 답 한 쌍으로 보여 준다. */
+const known = data.said.find(f => f.ais.length === data.models.length)!, unsaid = [...data.missing].sort((a, b) => b.value - a.value)[0]
+const example = `<div class="how"><span>${esc(known.name)}<small>AI ${known.ais.length}곳이 말함</small></span><span class="pick">${esc(unsaid.name)}<small>말한 AI 없음 ← 정답!</small></span></div>`
 function home() {
   live++
   const played = save.caught.length > 0
-  sheet(`<h1>로봇 여섯 잡기</h1><p class="big">AI가 <b>말하지 않은</b> 영화를<br>찾아서 던지세요!</p><div class="how"><b>위로 밀기 ↑</b><span>AI 6곳이 말하지 않은 영화</span><b class="g">아래로 당기기 ↓</b><span>AI가 말한 영화. 막으면 세져요</span></div>${played ? robots() + album() : ''}<button id="go">${played ? '다시 도전' : '시작하기'}</button>${played ? '<button id="book" class="sub">모은 영화 보기</button>' : ''}<hr>${source}`)
+  sheet(`<h1>로봇 여섯 잡기</h1><p class="big">둘 중 <b>AI가 말하지 않은 영화</b>를<br>누르세요. 로봇에게 날아갑니다!</p>${example}${played ? robots() + album() : ''}<button id="go">${played ? '다시 도전' : '시작하기'}</button>${played ? '<button id="book" class="sub">모은 영화 보기</button>' : ''}<hr>${source}`)
   $('#go').onclick = start; if (played) $('#book').onclick = () => book(home)
 }
 function book(back: () => void) {
   const has = new Set(save.caught), list = [...data.missing].sort((a, b) => b.value - a.value), sum = list.reduce((n, f) => n + (has.has(f.name) ? f.value : 0), 0)
-  sheet(`<h1>AI가 놓친 영화</h1><p>AI 6곳이 질문 ${data.asked.length}개에서 말하지 않은 영화입니다. 던져서 맞히면 모입니다.</p>${album()}<p>모은 영화의 관객 ${man(sum)} 명</p><button id="back" class="sub">돌아가기</button><ul>${list.map(f => `<li class="${has.has(f.name) ? '' : 'no'}"><span>${has.has(f.name) ? esc(f.name) : '???'}</span><span>${man(f.value)} 명</span></li>`).join('')}</ul>${source}`)
+  sheet(`<h1>AI가 놓친 영화</h1><p>AI 6곳이 질문 ${data.asked.length}개에서 말하지 않은 영화입니다. 맞히면 모입니다.</p>${album()}<p>모은 영화의 관객 ${man(sum)} 명</p><button id="back" class="sub">돌아가기</button><ul>${list.map(f => `<li class="${has.has(f.name) ? '' : 'no'}"><span>${has.has(f.name) ? esc(f.name) : '???'}</span><span>${man(f.value)} 명</span></li>`).join('')}</ul>${source}`)
   $('#back').onclick = back
 }
 
@@ -58,24 +61,14 @@ function start() {
 function board() {
   const k = g.order[g.boss], me = live
   app.className = 'play'
-  app.innerHTML = `<div class="top"><span>${g.boss + 1}/${BOSSES} ${esc(data.models[k])}</span><span id="hearts"></span></div><div class="meter" id="hp"><i></i><span></span></div><div id="stage"><img id="boss" src="/art/robot-${k}.webp" alt=""><img id="burst" src="/art/burst.webp" alt="" hidden><div id="num" role="status"></div></div><div class="six" aria-hidden="true">${data.models.map((_, i) => `<img src="/art/robot-${i}.webp" alt="">`).join('')}</div><div class="top"><span id="tip"></span><b id="mult"></b></div><div id="card"><b></b><span></span><i id="clock"></i></div><div class="two"><button id="guard" class="blue">↓ 막기<small>AI가 말했다</small></button><button id="throw">↑ 던지기<small>AI가 말하지 않았다</small></button></div>`
-  $('#guard').onclick = () => act?.('guard'); $('#throw').onclick = () => act?.('throw'); drag($('#card'))
+  app.innerHTML = `<div class="top"><span>${g.boss + 1}/${BOSSES} ${esc(data.models[k])}</span><span id="hearts"></span></div><div class="meter" id="hp"><i></i><span></span></div><div id="stage"><b id="mult"></b><img id="boss" src="/art/robot-${k}.webp" alt=""><img id="burst" src="/art/burst.webp" alt="" hidden><div id="num" role="status"></div></div><div class="six" aria-hidden="true">${data.models.map((_, i) => `<img src="/art/robot-${i}.webp" alt="">`).join('')}</div><p id="ask">AI가 <b>말하지 않은</b> 영화는?</p><div id="clock"><i></i></div><div class="two"><button id="left"></button><button id="right"></button></div>`
+  for (const m of ['left', 'right'] as const) $(`#${m}`).onclick = () => act?.(m)
   tone(110, 70, 0.4, 0, 'sawtooth'); meters(); void rounds(me)
 }
-function meters() { $('#hp i').style.width = `${(g.hp / g.full) * 100}%`; $('#hp span').textContent = `${man(g.hp)}`; $('#hearts').textContent = `♥ ${g.hearts}/${HEARTS}`; $('#mult').textContent = `공격력 ×${g.mult}` }
+function meters() { $('#hp i').style.width = `${(g.hp / g.full) * 100}%`; $('#hp span').textContent = `${man(g.hp)}`; $('#hearts').textContent = `♥ ${g.hearts}/${HEARTS}`; $('#mult').textContent = `공격 ×${g.mult}` }
 const hands = (up: number[]) => app.querySelectorAll<HTMLImageElement>('.six img').forEach((m, i) => (m.src = `/art/robot-${i}${up.includes(i) ? '-up' : ''}.webp`))
 
-/** 카드를 손가락으로 끌어 위로 놓으면 던지고 아래로 놓으면 막는다. */
-const PULL = 56
-function drag(card: HTMLElement) {
-  let from: number | null = null, dy = 0
-  const show = () => { card.style.transform = dy ? `translateY(${dy}px)` : ''; card.classList.toggle('up', dy < -PULL); card.classList.toggle('down', dy > PULL) }
-  const end = (ok: boolean) => { if (from === null) return; const d = dy; from = null; dy = 0; if (ok && act && Math.abs(d) > PULL) { card.classList.remove('up', 'down'); act(d < 0 ? 'throw' : 'guard') } else show() }
-  card.onpointerdown = e => { if (!act) return; from = e.clientY; dy = 0; card.classList.remove('go'); card.setPointerCapture(e.pointerId) }
-  card.onpointermove = e => { if (from === null) return; if (!act) { from = null; dy = 0; return } const was = Math.abs(dy) > PULL; dy = Math.max(-160, Math.min(96, e.clientY - from)); if (!was && Math.abs(dy) > PULL) { buzz(8); tone(300, 320, 0.03) } show() }
-  card.onpointerup = () => end(true); card.onpointercancel = () => end(false)
-}
-addEventListener('keydown', e => { const m = ({ ArrowUp: 'throw', ArrowDown: 'guard' } as Record<string, Move>)[e.key]; if (m && act && !e.repeat) { e.preventDefault(); act(m) } })
+addEventListener('keydown', e => { const m = ({ ArrowLeft: 'left', ArrowRight: 'right' } as Record<string, Move>)[e.key]; if (m && act && !e.repeat) { e.preventDefault(); act(m) } })
 
 async function rounds(me: number) {
   while (me === live && g.hp && g.hearts) {
@@ -91,12 +84,10 @@ async function rounds(me: number) {
   await wait(1200); if (me !== live) return
   if (g.boss === BOSSES - 1) over(true); else perk()
 }
+const label = (f: Film) => (f.ais.length ? `AI ${f.ais.length}곳이 말함` : `말한 AI 없음`)
 function ask(me: number) {
-  const card = $('#card'), film = g.card, clock = $('#clock'), ms = time(g)
-  card.classList.remove('go'); card.style.transform = ''; card.style.opacity = ''; card.classList.toggle('long', film.name.length > 11)
-  card.querySelector('b')!.textContent = film.name; card.querySelector('span')!.textContent = ''; $('#num').textContent = ''
-  hands(peek(g) ? film.ais : [])
-  $('#tip').textContent = peek(g) ? (film.ais.length ? `${film.ais.length}곳이 손 들었다. 막기 ↓` : '손 든 AI 없음. 던지기 ↑') : 'AI가 말했을까?'
+  const clock = $('#clock i'), ms = time(g); $('#num').textContent = ''; hands([])
+  g.cards.forEach((f, i) => { const b = $(i ? '#right' : '#left'); b.className = `${f.name.length > 10 ? 'long' : ''}${peek(g) && !f.ais.length ? ' yes' : ''}`; b.style.transform = ''; b.style.opacity = ''; b.innerHTML = esc(f.name) + (peek(g) ? `<small>${label(f)}${f.ais.length ? '' : '<br>이걸 누르세요!'}</small>` : '') })
   return new Promise<Move>(done => {
     const t0 = performance.now(); let hidden = 0, left = 0, tick = 3
     const answer = (m: Move) => { act = null; done(m) }
@@ -115,26 +106,28 @@ function ask(me: number) {
   })
 }
 async function show(was: Run, move: Move, b: Blow) {
-  const { card: film, mult } = was, card = $('#card'), stage = $('#stage'), num = $('#num'), n = film.ais.length, me = live
+  const at = move === 'late' ? -1 : move === 'left' ? 0 : 1, quiet = was.cards.find(f => !f.ais.length)!, loud = was.cards.find(f => f.ais.length)!, stage = $('#stage'), num = $('#num'), me = live
   const put = (html: string, bad = false) => { num.className = bad ? 'bad' : ''; num.innerHTML = html }
-  hands(film.ais); card.querySelector('span')!.textContent = n ? `AI ${n}곳이 말함` : `관객 ${man(film.value)} 명, 말한 AI 없음`; $('#tip').textContent = ''
-  if (b.right) clean++; else wrong.push({ film, move })
-  if (move === 'throw') { card.classList.add('go'); card.style.transform = 'translateY(-200px)'; tone(300, 900, 0.14); await wait(140); if (me !== live) return }
-  if (b.damage) {
-    // 관객 수, 배수, 대미지를 차례로 보여 준다. 숫자가 커질수록 소리가 높아진다.
-    const first = !save.caught.includes(film.name); if (first) save.caught.push(film.name); if (first) got.push(film.name)
-    top = Math.max(top, b.damage); save.hit = Math.max(save.hit, b.damage); keep()
-    card.style.opacity = '0'; $('#burst').hidden = false; tone(200, 40, 0.3, 0, 'sawtooth', 0.35); buzz(40)
-    put(`관객 ${man(b.base)}`); await wait(90); if (me !== live) return
-    stage.classList.add('hit'); tone(note(4), note(4), 0.08); await wait(220); if (me !== live) return
-    if (b.times > 1) { put(`관객 ${man(b.base)}<br>×${b.times}`); tone(note(4 + b.times), note(4 + b.times), 0.1); await wait(260); if (me !== live) return }
-    put(`${man(b.damage)}!${first ? '<br><small>새로 모음!</small>' : ''}`); tone(note(8 + b.times), note(20 + b.times), 0.2); meters(); await wait(450); if (me !== live) return
-    stage.classList.remove('hit'); $('#burst').hidden = true
-  } else if (b.right) {
-    put(`막았다!<br><small>×${mult} → ×${g.mult}</small>`); for (let i = 0; i < b.gain; i++) tone(note(mult + i), note(mult + i), 0.06, i * 0.05); buzz(15); meters(); await wait(650)
-  } else {
-    put(`${move === 'late' ? '늦었다!' : move === 'throw' ? `반격! AI ${n}곳이 말했다` : '기회를 놓쳤다!'}<br><small>하트 -${b.hurt}</small>`, true); tone(200, 60, 0.35, 0, 'sawtooth', 0.3); buzz([60, 40, 60]); stage.classList.add('hit'); meters(); await wait(1050); stage.classList.remove('hit')
+  // 고르자마자 두 장의 답을 모두 밝힌다.
+  was.cards.forEach((f, i) => { const c = $(i ? '#right' : '#left'); c.classList.remove('yes', 'no'); if (!f.ais.length) c.classList.add('yes'); else if (i === at) c.classList.add('no'); c.innerHTML = `${esc(f.name)}<small>${label(f)}</small>` })
+  hands(loud.ais)
+  if (!b.right) {
+    wrong.push(quiet)
+    put(`${move === 'late' ? '늦었다!' : `반격!<br>AI ${b.hurt}곳이 말한 영화`}<br><small>하트 -${b.hurt}</small>`, true); tone(200, 60, 0.35, 0, 'sawtooth', 0.3); buzz([60, 40, 60]); stage.classList.add('hit'); meters(); await wait(1400); stage.classList.remove('hit'); return
   }
+  clean++
+  const first = !save.caught.includes(quiet.name); if (first) { save.caught.push(quiet.name); got.push(quiet.name) }
+  top = Math.max(top, b.damage); save.hit = Math.max(save.hit, b.damage); keep()
+  // 고른 카드가 로봇에게 날아간다.
+  const c = $(at ? '#right' : '#left'), from = c.getBoundingClientRect(), to = stage.getBoundingClientRect()
+  await wait(120); if (me !== live) return
+  c.classList.add('fly'); c.style.transform = `translate(${to.left + to.width / 2 - from.left - from.width / 2}px,${to.top + to.height / 2 - from.top - from.height / 2}px)`; tone(300, 900, 0.16); await wait(160); if (me !== live) return
+  // 관객 수, 공격력, 대미지를 차례로 보여 준다. 숫자가 커질수록 소리가 높아진다.
+  c.style.opacity = '0'; $('#burst').hidden = false; tone(200, 40, 0.3, 0, 'sawtooth', 0.35); buzz(40); stage.classList.add('hit')
+  put(`<small>관객</small>${man(b.base)}`); await wait(300); if (me !== live) return
+  if (b.times > 1) { put(`<small>관객</small>${man(b.base)}<br>×${b.times}`); tone(note(4 + b.times), note(4 + b.times), 0.1); await wait(260); if (me !== live) return }
+  put(`-${man(b.damage)}!${first ? '<br><small>새로 모음!</small>' : ''}`); tone(note(8 + b.times), note(20 + b.times), 0.2); meters(); await wait(520); if (me !== live) return
+  stage.classList.remove('hit'); $('#burst').hidden = true
 }
 
 function perk() {
@@ -145,7 +138,7 @@ function perk() {
 function over(won: boolean) {
   const beat = g.boss + (won ? 1 : 0), foe = data.models[g.order[g.boss]], close = !won && g.hp / g.full <= 0.3, seen = clean + wrong.length
   tone(won ? 440 : 300, won ? 1760 : 80, 0.6, 0, won ? 'square' : 'sawtooth')
-  sheet(`<h1>${won ? '로봇 여섯을 모두 잡았다!' : close ? `아깝다! ${man(g.hp)} 남았다` : beat ? `${beat}마리 잡았다!` : '첫 로봇에게 졌다!'}</h1><p class="big">${won ? `하트 ${g.hearts}개 남기고 끝냄` : `${esc(foe)}에게 졌어요`}</p>${robots()}<p>${seen}편 가운데 ${clean}편 맞힘${top ? `, 가장 센 한 방 ${man(top)}` : ''}</p>${album()}${got.length ? `<p>이번에 새로 모은 영화 <b>${got.length}편</b></p>` : ''}<button id="go">다시 도전</button><button id="book" class="sub">모은 영화 보기</button>${wrong.length ? `<hr><p><b>틀린 영화를 알아 두면 다음에 더 멀리 가요</b></p><ul>${wrong.map(w => `<li><span>${esc(w.film.name)}</span><span>${w.film.ais.length ? `AI ${w.film.ais.length}곳이 말함` : '말한 AI 없음'}</span></li>`).join('')}</ul>` : ''}<hr>${source}`)
+  sheet(`<h1>${won ? '로봇 여섯을 모두 잡았다!' : close ? `아깝다! ${man(g.hp)} 남았다` : beat ? `${beat}마리 잡았다!` : '첫 로봇에게 졌다!'}</h1><p class="big">${won ? `하트 ${g.hearts}개 남기고 끝냄` : `${esc(foe)}에게 졌어요`}</p>${robots()}<p>${seen}번 가운데 ${clean}번 맞힘${top ? `, 가장 센 한 방 ${man(top)}` : ''}</p>${album()}${got.length ? `<p>이번에 새로 모은 영화 <b>${got.length}편</b></p>` : ''}<button id="go">다시 도전</button><button id="book" class="sub">모은 영화 보기</button>${wrong.length ? `<hr><p><b>놓친 영화를 알아 두면 다음에 더 멀리 가요</b></p><ul>${wrong.map(w => `<li><span>${esc(w.name)}</span><span>${w.ais.length ? `AI ${w.ais.length}곳이 말함` : '말한 AI 없음'}</span></li>`).join('')}</ul>` : ''}<hr>${source}`)
   $('#go').onclick = start; $('#book').onclick = () => book(() => over(won))
 }
 home()
