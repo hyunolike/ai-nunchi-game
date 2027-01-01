@@ -86,3 +86,5 @@ export const almost = (g: Run, missed: Miss[]): Miss | null => missed.filter(m =
 export const GRADES = [{ from: 0, name: '종이', title: '눈치 새싹' }, { from: 2, name: '은박', title: '영화 탐정' }, { from: 4, name: '금박', title: '영화 사냥꾼' }, { from: 6, name: '무지개', title: 'AI를 이긴 사람' }]
 export const grade = (beat: number) => GRADES.findLastIndex(x => beat >= x.from)
 export const better = (a: Card, b: Card | null) => !b || a.beat.length > b.beat.length || (a.beat.length === b.beat.length && a.sum > b.sum)
+/** 카드를 제 등급 칸에 남기고, 비어 있는 아래 칸도 채운다. 엠블럼을 모으려고 일부러 질 까닭이 없게 한다. */
+export const pin = (cards: (Card | null)[], c: Card): (Card | null)[] => { const k = grade(c.beat.length); return cards.map((old, i) => (i === k ? (better(c, old) ? c : old) : i < k ? old ?? c : old)) }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import data from '../lab/slam.json'
-import { BOSSES, HEARTS, HP, PERKS, TIME, advance, almost, better, begin, count, grade, judge, lesson, offers, peek, play, seeded, time, type Card, type Film, type Move, type Perk, type Run } from './slam'
+import { BOSSES, HEARTS, HP, PERKS, TIME, advance, almost, better, begin, count, grade, judge, lesson, offers, peek, pin, play, seeded, time, type Card, type Film, type Move, type Perk, type Run } from './slam'
 
 const quiet: Film = data.missing[0], loud: Film = data.said.find(f => f.ais.length === 4)!
 const at = (over: Partial<Run>): Run => ({ ...begin(data, 'a'), ...over })
@@ -55,6 +55,8 @@ describe('다시 도전할 이유', () => {
     expect([0, 1, 2, 3, 4, 5, 6].map(grade)).toEqual([0, 0, 1, 1, 2, 2, 3])
     const c = (n: number, sum: number): Card => ({ beat: Array.from({ length: n }, (_, i) => i), films: 1, sum, best: '', hit: 0, week: '' })
     expect([better(c(1, 1), null), better(c(2, 1), c(1, 9)), better(c(1, 9), c(1, 1)), better(c(1, 1), c(1, 1)), better(c(0, 9), c(1, 1))]).toEqual([true, true, true, false, false])
+    const none = [null, null, null, null], gold = c(4, 1), paper = c(1, 5)
+    expect(pin(none, gold)).toEqual([gold, gold, gold, null]); expect(pin([paper, null, null, null], gold)).toEqual([paper, gold, gold, null]); expect(pin([paper, null, c(5, 1), null], gold)[2]).toEqual(c(5, 1))
   })
 })
 describe('한 판', () => {

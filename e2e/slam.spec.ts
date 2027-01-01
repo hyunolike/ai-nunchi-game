@@ -35,7 +35,7 @@ test('말하지 않은 영화를 눌러 로봇을 잡으면 능력을 고르고,
 test('로봇 여섯을 모두 잡는다', async ({ page }) => {
   test.setTimeout(170_000); const bad = errors(page); await page.goto('/lab/slam.html?seed=7'); await page.locator('#go').tap()
   for (let i = 0; i < 6; i++) { await fight(page, key, true, i === 2 ? async n => { if (n === 6) await shot(page, 'mid') } : undefined); if (i < 5) await page.locator('[data-p]').first().tap() }
-  await expect(page.locator('h1')).toHaveText('로봇 여섯을 모두 잡았다!'); await expect(page.locator('#card.g3:not(.open)')).toBeVisible(); await page.locator('#card').tap(); await expect(page.locator('#card')).toHaveClass(/open/); await expect(page.locator('#next')).toHaveText('가장 높은 카드예요!'); await page.waitForTimeout(1000); await shot(page, 'clear', true); expect(bad).toEqual([])
+  await expect(page.locator('h1')).toHaveText('로봇 여섯을 모두 잡았다!'); await expect(page.locator('#card.g3:not(.open)')).toBeVisible(); await page.locator('#card').tap(); await expect(page.locator('#card')).toHaveClass(/open/); await expect(page.locator('#next')).toContainText('무지개 엠블럼을 얻었어요!'); await page.waitForTimeout(1000); await shot(page, 'clear', true); expect(bad).toEqual([])
 })
 test('320×568에서 계속 틀리면 지고, 틀린 영화와 출처를 보여 준다', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 }); await page.goto('/lab/slam.html?seed=7'); await page.locator('#go').tap(); await ready(page); expect(await fits(page)).toBe(true); await shot(page, 'small')
@@ -53,22 +53,25 @@ test('가만히 있으면 시간이 지나 진다', async ({ page }) => {
   await page.clock.runFor(75_000); await expect(page.locator('#card')).toBeVisible()
 })
 
-test('카드는 누르면 뒤집히고, 끌면 기울기만 하고, 그림으로 저장된다', async ({ page }) => {
-  const bad = errors(page)
-  for (const n of [0, 2, 4, 6]) {
-    await page.goto('/lab/slam.html'); await page.evaluate(([k, n]) => localStorage.setItem(k as string, JSON.stringify({ caught: ['터널'], beat: [], hit: 0, owed: ['터널'], card: { beat: [4, 5, 2, 1, 0, 3].slice(0, n as number), films: 4 + (n as number) * 5, sum: 3e7 + (n as number) * 3.4e7, best: n ? '님아, 그 강을 건너지 마오' : '', hit: 1e8, week: '2026-12-27' } })), [KEY, n] as const)
-    await page.reload(); await expect(page.locator('.sheet')).toContainText('놓친 영화 1편'); await page.locator('#mine').tap()
-    const card = page.locator('#card'), b = (await card.boundingBox())!; await expect(card).toHaveClass(/open/); await expect(card).toHaveAttribute('aria-label', /카드/)
+test('카드는 누르면 뒤집히고, 끌면 기울기만 하고, 엠블럼으로 남는다', async ({ page }) => {
+  const bad = errors(page), card = page.locator('#card')
+  const made = (n: number) => ({ beat: [4, 5, 2, 1, 0, 3].slice(0, n), films: 4 + n * 5, sum: 3e7 + n * 3.4e7, best: n ? '님아, 그 강을 건너지 마오' : '', hit: 1e8, week: '2026-12-27' })
+  const put = async (v: object) => { await page.goto('/lab/slam.html'); await page.evaluate(([k, v]) => localStorage.setItem(k, v), [KEY, JSON.stringify({ caught: ['터널'], beat: [], hit: 0, owed: ['터널'], ...v })] as const); await page.reload() }
+  // 전에 남긴 카드 한 장도 제 칸에 들어간다.
+  await put({ card: made(3) }); await expect(page.locator('.sheet')).toContainText('내 엠블럼: 영화 탐정'); await expect(page.locator('[data-e]:enabled')).toHaveCount(2); await shot(page, 'pin-home', true)
+  await put({ cards: [0, 2, 4, 6].map(made), worn: 3 }); await expect(page.locator('.sheet')).toContainText('놓친 영화 1편'); await shot(page, 'pin-all', true)
+  for (const k of [0, 1, 2, 3]) {
+    await page.locator(`[data-e="${k}"]`).tap(); const b = (await card.boundingBox())!; await expect(card).toHaveClass(new RegExp(`g${k} open`)); await expect(card.locator('dd').first()).toHaveText(`${k * 2} / 6`)
     expect(await card.locator('dd').evaluateAll(l => l.filter(d => d.scrollWidth > d.clientWidth).map(d => d.textContent))).toEqual([])
-    await page.mouse.move(b.x + 40, b.y + 60); await page.mouse.down(); await page.mouse.move(b.x + 200, b.y + 90, { steps: 5 }); await page.waitForTimeout(250)
-    expect(Number(await card.evaluate(c => c.style.getPropertyValue('--x')))).toBeGreaterThan(0.6); if (S) await page.screenshot({ path: `${S}/card-${n}.png`, clip: { x: 0, y: b.y - 30, width: 390, height: 440 } })
-    await page.mouse.up(); await expect(card).toHaveClass(/open/)
-    await card.tap(); await expect(card).not.toHaveClass(/open/); await page.waitForTimeout(1000); if (S && n === 6) await page.screenshot({ path: `${S}/card-back.png`, clip: { x: 0, y: b.y - 30, width: 390, height: 440 } })
-    await page.evaluate(() => Object.defineProperty(navigator, 'canShare', { value: () => false })); const got = page.waitForEvent('download'); await page.locator('#keep').tap(); const file = await got; expect(file.suggestedFilename()).toBe('robot-card.png'); if (S) await file.saveAs(`${S}/save-${n}.png`)
+    await page.mouse.move(b.x + 40, b.y + 60); await page.mouse.down(); await page.mouse.move(b.x + 200, b.y + 90, { steps: 5 }); await page.waitForTimeout(200)
+    expect(Number(await card.evaluate(c => c.style.getPropertyValue('--x')))).toBeGreaterThan(0.6); await page.mouse.up(); await expect(card).toHaveClass(/open/)
+    await card.tap(); await expect(card).not.toHaveClass(/open/); if (k === 1) { await page.locator('#wear').tap(); await expect(page.locator('#wear')).toBeDisabled(); await shot(page, 'pin-look', true) }
+    await page.locator('#back').tap()
   }
-  expect(bad).toEqual([])
+  await page.reload(); await expect(page.locator('.sheet')).toContainText('내 엠블럼: 영화 탐정'); await page.locator('#go').tap(); await expect(page.locator('.me .emblem.g1')).toBeVisible(); expect(await fits(page)).toBe(true); await shot(page, 'pin-play')
+  await page.setViewportSize({ width: 320, height: 568 }); expect(await fits(page)).toBe(true); await shot(page, 'pin-small'); expect(bad).toEqual([])
 })
 test('망가진 기록이 있어도 시작한다', async ({ page }) => {
-  const bad = errors(page); await page.goto('/lab/slam.html'); await page.evaluate(k => localStorage.setItem(k, JSON.stringify({ caught: ['터널'], owed: 3, card: { beat: [99], week: '<b>' } })), KEY)
-  await page.reload(); await expect(page.locator('#book')).toBeVisible(); await expect(page.locator('#mine')).toHaveCount(0); expect(bad).toEqual([])
+  const bad = errors(page); await page.goto('/lab/slam.html'); await page.evaluate(k => localStorage.setItem(k, JSON.stringify({ caught: ['터널'], owed: 3, cards: [{ beat: [99], week: '<b>' }, 3], worn: 2 })), KEY)
+  await page.reload(); await expect(page.locator('#book')).toBeVisible(); await expect(page.locator('.shelf')).toHaveCount(0); expect(bad).toEqual([])
 })

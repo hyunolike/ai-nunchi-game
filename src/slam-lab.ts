@@ -1,6 +1,6 @@
 import data from '../lab/slam.json'
-import { cardHtml, man, saveCard, wireCard } from './slam-card'
-import { BOSSES, GRADES, HEARTS, PERKS, advance, almost, begin, better, grade, judge, offers, order, peek, play, time, type Blow, type Card, type Film, type Miss, type Move, type Perk, type Run } from './slam'
+import { cardHtml, emblem, man, shelf, wireCard } from './slam-card'
+import { BOSSES, GRADES, HEARTS, PERKS, advance, almost, begin, better, grade, judge, offers, order, peek, pin, play, time, type Blow, type Card, type Film, type Miss, type Move, type Perk, type Run } from './slam'
 
 /** 재미를 확인하려고 만든 시험판. 게임과 이어져 있지 않고, 모은 영화와 잡은 로봇만 이 기기에 남긴다. */
 const app = document.querySelector<HTMLElement>('#app')!, $ = <T extends HTMLElement>(s: string) => app.querySelector<T>(s)!
@@ -10,16 +10,17 @@ const [, month, day] = data.week.split('-').map(Number), query = new URLSearchPa
 
 // 기록
 const KEY = 'ai-nunchi.slam.v2'
-type Save = { caught: string[]; beat: number[]; hit: number; owed: string[]; card: Card | null }
-const save: Save = { caught: [], beat: [], hit: 0, owed: [], card: null }
+type Save = { caught: string[]; beat: number[]; hit: number; owed: string[]; cards: (Card | null)[]; worn: number }
+const save: Save = { caught: [], beat: [], hit: 0, owed: [], cards: GRADES.map(() => null), worn: -1 }
 try {
-  const old = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Save>, names = new Set(data.missing.map(f => f.name))
+  const old = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Save> & { card?: Card }, names = new Set(data.missing.map(f => f.name))
   if (Array.isArray(old.caught)) save.caught = old.caught.filter(n => names.has(n))
   if (Array.isArray(old.beat)) save.beat = old.beat.filter(k => Number.isInteger(k) && k >= 0 && k < BOSSES)
   if (Number.isFinite(old.hit)) save.hit = old.hit!
   if (Array.isArray(old.owed)) save.owed = old.owed.filter(n => names.has(n))
-  const c = old.card
-  if (c && Array.isArray(c.beat) && c.beat.length <= BOSSES && c.beat.every(k => Number.isInteger(k) && k >= 0 && k < BOSSES) && [c.films, c.sum, c.hit].every(Number.isFinite) && typeof c.best === 'string' && /^\d{4}-\d\d-\d\d$/.test(c.week)) save.card = c
+  // 전에는 가장 좋은 카드 한 장만 남겼다. 그 카드도 제 등급 칸에 넣는다.
+  for (const c of [...(Array.isArray(old.cards) ? old.cards : []), old.card]) if (c && Array.isArray(c.beat) && c.beat.length <= BOSSES && c.beat.every(k => Number.isInteger(k) && k >= 0 && k < BOSSES) && [c.films, c.sum, c.hit].every(Number.isFinite) && typeof c.best === 'string' && /^\d{4}-\d\d-\d\d$/.test(c.week)) save.cards = pin(save.cards, c)
+  const last = save.cards.findLastIndex(Boolean); save.worn = Number.isInteger(old.worn) && save.cards[old.worn!] ? old.worn! : last
 } catch { /* 저장 공간이 막혀도 이 화면에서는 이어진다. */ }
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(save)) } catch { /* 위와 같다. */ } }
 
@@ -48,13 +49,15 @@ const example = `<div class="how"><span>${esc(known.name)}<small>AI ${known.ais.
 function home() {
   live++
   const played = save.caught.length > 0
-  sheet(`<h1>로봇 여섯 잡기</h1><p class="big">둘 중 <b>AI가 말하지 않은 영화</b>를<br>누르세요. 로봇에게 날아갑니다!</p>${example}${played ? robots() + album() : ''}${save.owed.length ? `<p>지난번에 놓친 영화 <b>${save.owed.length}편</b>이 다시 나와요. 맞히면 두 배!</p>` : ''}<button id="go">${played ? '다시 도전' : '시작하기'}</button>${played ? `${save.card ? '<button id="mine" class="sub">내 최고 카드</button>' : ''}<button id="book" class="sub">모은 영화 보기</button>` : ''}<hr>${source}`)
-  $('#go').onclick = start; if (played && save.card) $('#mine').onclick = mine; if (played) $('#book').onclick = () => book(home)
+  sheet(`<h1>로봇 여섯 잡기</h1>${save.worn >= 0 ? `<p>내 엠블럼: <b>${GRADES[save.worn].title}</b></p>${shelf(save.cards, save.worn)}` : ''}<p class="big">둘 중 <b>AI가 말하지 않은 영화</b>를<br>누르세요. 로봇에게 날아갑니다!</p>${example}${played ? robots() + album() : ''}${save.owed.length ? `<p>지난번에 놓친 영화 <b>${save.owed.length}편</b>이 다시 나와요. 맞히면 두 배!</p>` : ''}<button id="go">${played ? '다시 도전' : '시작하기'}</button>${played ? `<button id="book" class="sub">모은 영화 보기</button>` : ''}<hr>${source}`)
+  $('#go').onclick = start; pins(home); if (played) $('#book').onclick = () => book(home)
 }
-function mine() {
-  const c = save.card!
-  sheet(`<h1>내 최고 카드</h1>${cardHtml(c, true)}<p id="hint">손가락으로 기울이고, 눌러서 뒤집어 보세요</p><button id="keep">카드 저장하거나 보내기</button><p id="told" role="status"></p><button id="back" class="sub">돌아가기</button><hr>${source}`)
-  wireCard($('#card'), () => {}); saveCard($('#keep'), $('#told'), c); $('#back').onclick = home
+/** 엠블럼을 누르면 그 등급의 카드를 꺼내 본다. */
+function pins(back: () => void) { app.querySelectorAll<HTMLElement>('[data-e]').forEach(b => (b.onclick = () => look(Number(b.dataset.e), back))) }
+function look(k: number, back: () => void) {
+  const on = save.worn === k
+  sheet(`<h1>${GRADES[k].name} 엠블럼</h1>${cardHtml(save.cards[k]!, true, k)}<p id="hint">손가락으로 기울이고, 눌러서 뒤집어 보세요</p><button id="wear" ${on ? 'disabled' : ''}>${on ? '대표로 달고 있어요' : '대표로 달기'}</button><button id="back" class="sub">돌아가기</button><hr>${source}`)
+  wireCard($('#card'), () => {}); $('#back').onclick = back; $('#wear').onclick = () => { save.worn = k; keep(); tone(note(7), note(14), 0.15); look(k, back) }
 }
 function book(back: () => void) {
   const has = new Set(save.caught), list = [...data.missing].sort((a, b) => b.value - a.value), sum = list.reduce((n, f) => n + (has.has(f.name) ? f.value : 0), 0)
@@ -69,7 +72,7 @@ function start() {
 function board() {
   const k = g.order[g.boss], me = live
   app.className = 'play'
-  app.innerHTML = `<div class="top"><span>${g.boss + 1}/${BOSSES} ${esc(data.models[k])}</span><span id="hearts"></span></div><div class="meter" id="hp"><i></i><span></span></div><div id="stage"><b id="mult"></b><img id="boss" src="/art/robot-${k}.webp" alt=""><img id="burst" src="/art/burst.webp" alt="" hidden><div id="num" role="status"></div></div><div class="six" aria-hidden="true">${data.models.map((_, i) => `<img src="/art/robot-${i}.webp" alt="">`).join('')}</div><p id="ask">AI가 <b>말하지 않은</b> 영화는?</p><div id="clock"><i></i></div><div class="two"><button id="left"></button><button id="right"></button></div>`
+  app.innerHTML = `<div class="top"><span>${g.boss + 1}/${BOSSES} ${esc(data.models[k])}</span><span class="me">${save.worn >= 0 ? emblem(save.cards[save.worn], save.worn) : ''}<span id="hearts"></span></span></div><div class="meter" id="hp"><i></i><span></span></div><div id="stage"><b id="mult"></b><img id="boss" src="/art/robot-${k}.webp" alt=""><img id="burst" src="/art/burst.webp" alt="" hidden><div id="num" role="status"></div></div><div class="six" aria-hidden="true">${data.models.map((_, i) => `<img src="/art/robot-${i}.webp" alt="">`).join('')}</div><p id="ask">AI가 <b>말하지 않은</b> 영화는?</p><div id="clock"><i></i></div><div class="two"><button id="left"></button><button id="right"></button></div>`
   for (const m of ['left', 'right'] as const) $(`#${m}`).onclick = () => act?.(m)
   tone(110, 70, 0.4, 0, 'sawtooth'); meters(); void rounds(me)
 }
@@ -146,18 +149,21 @@ function perk() {
 }
 function over(won: boolean) {
   const beat = g.order.slice(0, g.boss + (won ? 1 : 0)), n = beat.length, foe = data.models[g.order[g.boss]], near = won ? null : almost(g, missed), seen = clean + wrong.length
-  const card: Card = { beat, films: found.length, sum: found.reduce((t, f) => t + f.value, 0), best, hit: top, week: data.week }, mark = better(card, save.card), had = save.card
-  if (mark) { save.card = card; keep() }
+  const card: Card = { beat, films: found.length, sum: found.reduce((t, f) => t + f.value, 0), best, hit: top, week: data.week }, k = grade(n), had = save.cards[k], fresh = !had, mark = better(card, had)
+  // 카드는 묻지 않고 바로 남긴다. 처음 얻은 가장 높은 등급이면 대표로 단다.
+  save.cards = pin(save.cards, card)
+  if (fresh && k > save.worn) save.worn = k
+  keep()
   tone(won ? 440 : 300, won ? 1760 : 80, 0.6, 0, won ? 'square' : 'sawtooth')
   const up = GRADES[grade(n) + 1]
   const paint = (open: boolean) => {
-    sheet(`<h1>${won ? '로봇 여섯을 모두 잡았다!' : near ? '아깝다!' : n ? `${n}마리 잡았다!` : '첫 로봇에게 졌다!'}</h1>${near ? `<p class="big">「${esc(near.film.name)}」만 맞혔으면<br>${esc(foe)}도 잡았어요</p><p>${man(near.damage)} 대미지를 놓쳤고, 남은 체력은 ${man(g.hp)}이었어요.</p>` : won ? `<p class="big">하트 ${g.hearts}개 남기고 끝냄</p>` : `<p class="big">${esc(foe)} 체력이 ${man(g.hp)} 남았어요</p>`}${cardHtml(card, open)}<p id="hint">${open ? '손가락으로 기울여 보세요' : '카드를 눌러 확인하세요!'}</p><p id="next" ${open ? '' : 'hidden'}>${mark && had ? '<b>새 최고 카드!</b> ' : ''}${up ? `로봇 ${up.from - n}마리를 더 잡으면 ${up.name} 카드예요.` : '가장 높은 카드예요!'}</p><button id="go">다시 도전</button><button id="keep" class="sub">카드 저장하거나 보내기</button><p id="told" role="status"></p><button id="book" class="sub">모은 영화 보기</button><hr><p>${seen}번 가운데 ${clean}번 맞힘${even ? `, 설욕 ${even}편` : ''}${got.length ? `, 새로 모은 영화 ${got.length}편` : ''}</p>${album()}${wrong.length ? `<hr><p><b>놓친 영화예요. 다음에 나오면 두 배로 갚아 주세요</b></p><ul>${wrong.map(f => `<li><span>${esc(f.name)}</span><span>관객 ${man(f.value)} 명</span></li>`).join('')}</ul>` : ''}<hr>${source}`)
+    sheet(`<h1>${won ? '로봇 여섯을 모두 잡았다!' : near ? '아깝다!' : n ? `${n}마리 잡았다!` : '첫 로봇에게 졌다!'}</h1>${near ? `<p class="big">「${esc(near.film.name)}」만 맞혔으면<br>${esc(foe)}도 잡았어요</p><p>${man(near.damage)} 대미지를 놓쳤고, 남은 체력은 ${man(g.hp)}이었어요.</p>` : won ? `<p class="big">하트 ${g.hearts}개 남기고 끝냄</p>` : `<p class="big">${esc(foe)} 체력이 ${man(g.hp)} 남았어요</p>`}${cardHtml(card, open)}<p id="hint">${open ? '손가락으로 기울여 보세요' : '카드를 눌러 확인하세요!'}</p><p id="next" ${open ? '' : 'hidden'}>${fresh ? `<b>${GRADES[k].name} 엠블럼을 얻었어요!</b><br>` : mark ? `<b>${GRADES[k].name} 엠블럼의 기록을 깼어요!</b><br>` : ''}${up ? `로봇 ${up.from - n}마리를 더 잡으면 ${up.name} 엠블럼이에요.` : '가장 높은 엠블럼이에요!'}</p><div id="pins" ${open ? '' : 'hidden'}>${shelf(save.cards, save.worn, fresh && !open ? k : -1)}</div><button id="go">다시 도전</button><button id="book" class="sub">모은 영화 보기</button><hr><p>${seen}번 가운데 ${clean}번 맞힘${even ? `, 설욕 ${even}편` : ''}${got.length ? `, 새로 모은 영화 ${got.length}편` : ''}</p>${album()}${wrong.length ? `<hr><p><b>놓친 영화예요. 다음에 나오면 두 배로 갚아 주세요</b></p><ul>${wrong.map(f => `<li><span>${esc(f.name)}</span><span>관객 ${man(f.value)} 명</span></li>`).join('')}</ul>` : ''}<hr>${source}`)
     wireCard($('#card'), first => {
       if (!first) return
-      open = true; $('#hint').textContent = '손가락으로 기울여 보세요'; $('#next').hidden = false
-      const k = grade(n); for (let i = 0; i <= k * 2 + 1; i++) tone(note(i * 4), note(i * 4 + 2), 0.18, 0.45 + i * 0.1); buzz([20, 400, 40 + k * 40])
+      open = true; $('#hint').textContent = '손가락으로 기울여 보세요'; $('#next').hidden = false; $('#pins').hidden = false
+      for (let i = 0; i <= k * 2 + 1; i++) tone(note(i * 4), note(i * 4 + 2), 0.18, 0.45 + i * 0.1); buzz([20, 400, 40 + k * 40])
     })
-    $('#go').onclick = start; $('#book').onclick = () => book(() => paint(open)); saveCard($('#keep'), $('#told'), card)
+    $('#go').onclick = start; $('#book').onclick = () => book(() => paint(open)); pins(() => paint(open))
   }
   paint(false)
 }
