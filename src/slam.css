@@ -20,7 +20,7 @@ button:focus-visible,a:focus-visible{outline:4px solid #ffd05a;outline-offset:2p
 .how{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.how span{padding:8px;background:#fff4dc;box-shadow:0 0 0 2px #7a4a1e}.how .pick{background:#ffd05a}.how small{display:block;font-size:12px}
 .robots{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:12px 0}.robots img{width:100%;display:block}.robots .no{filter:brightness(0);opacity:.35}
 .bar{height:20px;padding:4px;background:#3b211c}.bar i{display:block;height:100%;background:#ffd05a}
-.find,.news{margin:12px 0;padding:12px 8px;background:#fff4dc;box-shadow:0 0 0 2px #7a4a1e}.find p,.news p{margin:4px 0}.find>b:first-child,.news>b{color:#b8322c}
+.find,.news,.finding{margin:12px 0;padding:12px 8px;background:#fff4dc;box-shadow:0 0 0 2px #7a4a1e}.find p,.news p,.finding p{margin:4px 0}.find>b:first-child,.news>b,.finding>b{color:#b8322c}
 .do{display:flex;flex-wrap:wrap;justify-content:center;gap:0 16px}.do a,small a{display:inline-flex;align-items:center;min-height:44px;color:#1f5a50}li{flex-wrap:wrap}li .do:last-child{flex:0 0 100%;justify-content:flex-start}li>span:nth-child(2){flex:none}li small{flex:0 0 100%;font-size:12px;font-weight:400}li small a{margin-left:8px}
 .keep{white-space:nowrap}summary{display:grid;place-items:center;min-height:44px;cursor:pointer}
 ul{margin:8px 0;padding:0;list-style:none;text-align:left}li{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-top:2px solid #e3c792}li span:last-child{flex:none}li.new span:first-child{color:#b8322c}li.no{color:#7a5a3c}
@@ -31,3 +31,6 @@ ul{margin:8px 0;padding:0;list-style:none;text-align:left}li{display:flex;justif
 .menu>a{display:flex;align-items:center;gap:12px;min-height:64px;padding:8px 12px;background:#fff4dc;color:#3b211c;text-decoration:none}.menu>a img{flex:none;width:48px;height:48px;object-fit:contain}.menu>a span{min-width:0}.menu small{display:block;font-size:12px;font-weight:400}
 .links{display:flex;flex-wrap:wrap;gap:0 16px}.links a{display:inline-flex;align-items:center;min-height:44px;color:#fff3cf}
 #sound{align-self:flex-end;width:auto;min-height:44px;margin:0;padding:4px 12px;font-size:12px}#sound+.sheet{margin-top:0}
+/* 첫 추천 하나가 네모 하나 */
+.dots{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;max-width:240px;margin:12px auto!important}.dots i{aspect-ratio:1;background:#e3c792}.dots .d0,.tops .d0{background:#b8322c}.dots .d1,.tops .d1{background:#1f5a50}.dots .d2,.tops .d2{background:#e0942c}.tops{display:flex;flex-wrap:wrap;justify-content:center;gap:0 16px;margin:0;padding:0;list-style:none}.tops li{display:flex;align-items:center;gap:8px;padding:0;border:0}.tops i{width:12px;height:12px;flex:none}.tops a{display:inline-flex;align-items:center;min-height:44px;color:#1f5a50}
+.home .find .do{gap:8px;margin:8px 0}.home .find .do a{padding:0 12px;background:#1f5a50;color:#fff4dc;text-decoration:none}

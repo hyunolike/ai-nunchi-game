@@ -104,6 +104,17 @@ test('첫 화면에서 시작 단추가 스크롤 없이 보이고, 다른 놀�
   await page.locator('.menu a').first().click(); await expect(page).toHaveURL(/\/play\/$/); await expect(page.locator('#party')).toBeVisible(); await shot(page, 'old-home')
   await page.locator('.back-top').click(); await expect(page.locator('h1')).toHaveText('로봇 여섯 잡기')
 })
+test('게임을 하지 않아도 오늘의 영화를 보러 가고, 찾은 것을 원문으로 확인한다', async ({ browser, baseURL }) => {
+  for (const javaScriptEnabled of [true, false]) {
+    const c = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 568 }, timezoneId: 'Asia/Seoul' }), page = await c.newPage(); await page.goto('/')
+    await expect(page.locator('.home .find a').first()).toHaveAttribute('href', /kinolights\.com\/search/); await expect(page.locator('.home .find a')).toHaveCount(2)
+    const all = await page.locator('.dots i').count(), lit = await page.locator('.dots i[class]').count(); await expect(page.locator('.finding .keep')).toHaveText(`${all}번 중 ${lit}번`)
+    expect(await page.locator('.tops a').evaluateAll(l => l.every(a => /genrank\.com\/ko-kr\/q\//.test((a as HTMLAnchorElement).href) && a.getBoundingClientRect().height >= 44))).toBe(true); expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0); await c.close()
+  }
+  const c = await browser.newContext({ baseURL, timezoneId: 'Asia/Seoul' }), page = await c.newPage(), names: (string | null)[] = []
+  for (const t of ['2027-01-02T23:59:00+09:00', '2027-01-03T00:01:00+09:00', '2027-01-03T20:00:00+09:00']) { await page.clock.setFixedTime(new Date(t)); await page.goto('/'); await expect(page.locator('.home .find')).toContainText('오늘의'); names.push(await page.locator('.home .find .big').textContent()) }
+  expect(names[0]).not.toBe(names[1]); expect(names[1]).toBe(names[2]); await c.close()
+})
 test('싸우다가 뒤로 가면 첫 화면이 나오고, 소리를 끈 것을 기억한다', async ({ page }) => {
   await page.goto('/?seed=7'); await page.locator('#sound').tap(); await expect(page.locator('#sound')).toHaveText('소리 꺼짐'); await page.locator('#go').tap(); await expect(page.locator('#left')).toBeVisible()
   await page.goBack(); await expect(page.locator('h1')).toHaveText('로봇 여섯 잡기'); await expect(page.locator('.menu')).toBeVisible()

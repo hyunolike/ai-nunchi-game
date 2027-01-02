@@ -6,6 +6,10 @@
 
 <img src="docs/images/slam.jpg" width="860" alt="왼쪽부터 규칙과 시작 단추가 있는 첫 화면, 관객 수에 공격력을 곱한 2,136만 대미지가 나온 장면, 로봇 넷을 잡은 보기 기록으로 찍은 금박 카드">
 
+밤에 혼자 볼 한국 영화를 AI에게 물었다가 또 「기생충」과 「살인의 추억」을 받은 사람을 위해 만들었습니다. 첫 화면에서 날마다 바뀌는 「오늘의 AI가 놓친 영화」를 보고, 그 자리에서 볼 수 있는 곳과 예고편을 엽니다.
+
+회사에서는 [탕비실 채우기](https://ai-nunchi-game.hyunolike.dev/office/)를 합니다. 간식 주문을 처음 맡은 신입이 AI가 말한 먹을거리에서 6개를 골라 투표 링크를 보냅니다. **동료의 절반 이상이 뺀 간식은 탈락하고, 살아남은 간식이 살 것 목록이 됩니다.**
+
 다른 놀이는 [/play/](https://ai-nunchi-game.hyunolike.dev/play/)에 있습니다. **본 영화를 누르면 지워지고, 관객은 많은데 AI 6곳이 말하지 않은 한국 영화를 바로 찾아 줍니다.** 여럿이면 폰 하나에 다 같이 손가락을 올립니다. AI가 맨 먼저 권한 영화부터 나오고, **본 사람이 손을 떼면 아무도 안 본 영화만 남습니다.** 오늘 뭐 볼지 못 정한 사람을 위한 서비스입니다.
 
 - 해 보기: https://ai-nunchi-game.hyunolike.dev ([여럿이 바로 하기](https://ai-nunchi-game.hyunolike.dev/play/?together), [English](https://ai-nunchi-game.hyunolike.dev/en/), [日本語](https://ai-nunchi-game.hyunolike.dev/ja/))
@@ -21,6 +25,9 @@
 | 볼 것 | 화면과 주소 | 코드와 테스트 |
 |---|---|---|
 | 첫 화면의 게임 | [로봇 여섯 잡기](https://ai-nunchi-game.hyunolike.dev/)는 처음 두 번 답을 보여 주며 시작합니다. 말하지 않은 영화를 누르면 관객 수 × 공격력으로 때리고, 말한 영화를 누르면 말한 AI 수만큼 하트를 잃습니다. 놓친 영화는 다음 판에 다시 나옵니다 | [`src/slam.ts`](src/slam.ts), [`src/slam.test.ts`](src/slam.test.ts), [`e2e/slam.spec.ts`](e2e/slam.spec.ts) |
+| 첫 화면에서 바로 할 일 | 날마다 바뀌는 AI가 놓친 영화 한 편과 「볼 수 있는 곳」, 「예고편 보기」가 게임을 하지 않아도 첫 HTML부터 있습니다 | [`src/slam-home.ts`](src/slam-home.ts)의 `pick`, `watch` |
+| 이번 주 데이터에서 찾은 것 | 첫 추천 30번 중 14번이 세 편에 몰린 것을 네모 30개로 보여 주고, 영화마다 그 답이 나온 GenRank.com 질문으로 잇습니다. 새 주를 받으면 다시 셉니다 | [`scripts/firsts.mjs`](scripts/firsts.mjs), [`src/slam-home.ts`](src/slam-home.ts)의 `finding` |
+| 사무실 간식 투표 | [탕비실 채우기](https://ai-nunchi-game.hyunolike.dev/office/)는 먹을거리 질문 17개의 답으로 선반을 채웁니다. 표는 링크에만 담기고 서버로 가지 않습니다 | [`src/office.ts`](src/office.ts), [`src/office.test.ts`](src/office.test.ts), [`e2e/office.spec.ts`](e2e/office.spec.ts) |
 | 게임에 쓰는 데이터 | 말한 영화와 말하지 않은 영화를 같은 질문 6개의 답에서 나눕니다. 새 주를 받으면 함께 다시 셉니다 | [`scripts/slam.mjs`](scripts/slam.mjs), [`data/slam.json`](data/slam.json) |
 | 결과에서 바로 할 일 | 한 판에서 맞힌 영화 가운데 관객이 가장 많은 한 편을 먼저 보여 주고, 맞힌 영화와 놓친 영화마다 볼 수 있는 곳과 예고편을 잇습니다. 속은 영화에는 그 답이 나온 GenRank.com 질문의 원문이 붙습니다 | [`src/slam-view.ts`](src/slam-view.ts)의 `over`, `watch`, `proof`, [`e2e/slam.spec.ts`](e2e/slam.spec.ts) |
 | 본 영화 지우기 | [다른 놀이](https://ai-nunchi-game.hyunolike.dev/play/)에서 본 영화를 누르면 지워지고 "첫 추천 30번 중 14번은 본 영화예요"처럼 내 숫자와, AI가 말하지 않은 영화 한 편이 바로 나옵니다. 그것도 봤으면 「봤어요」를 눌러 다음 영화를 받습니다 | [`src/erase.ts`](src/erase.ts), [`e2e/erase.spec.ts`](e2e/erase.spec.ts) |
@@ -368,6 +375,7 @@ flowchart LR
 - AI 답변 데이터: [GenRank.com](https://www.genrank.com/ko-kr). 점수와 분석은 GenRank.com의 순위가 아니라 이 게임이 묶고 센 값입니다.
 - 매장 수: 공정거래위원회 가맹정보의 [브랜드 목록](https://www.data.go.kr/data/15125467/openapi.do)과 [가맹점 및 직영점 정보](https://www.data.go.kr/data/15125490/openapi.do) (공공데이터포털 오픈API). [`scripts/records.mjs`](scripts/records.mjs)로 미리 받아 저장소에 두고, 게임은 이 API를 부르지 않습니다.
 - 관객 수: 영화진흥위원회 영화관입장권통합전산망의 [역대 박스오피스](https://www.kobis.or.kr/kobis/business/stat/offc/findFormerBoxOfficeList.do). 전국 집계가 있는 2003년 이후 개봉작만 씁니다.
+- 간식 포장 사진: 한국식품안전관리인증원 [제품이미지 및 포장지표기정보](https://www.data.go.kr/data/15033307/openapi.do) (공공데이터포털). 이름이 똑같은 상품에만 쓰고 여백만 잘라 냄
 - 탐방객 수: 국립공원공단 [국립공원별 탐방객 현황](https://www.data.go.kr/data/15178892/fileData.do) 2025년 (공공데이터포털 파일데이터)
 - 승객 수: 인천국제공항공사 [항공사별 노선별 운송실적](https://www.data.go.kr/data/15062056/fileData.do) 2026년 1~6월 (공공데이터포털 파일데이터)
 - 게임 엔진: [Phaser](https://phaser.io) (MIT)
