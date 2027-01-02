@@ -19,6 +19,7 @@ import { advice, guidePage, tag } from './guide-page.mjs'
 import { guide } from '../src/findings.ts'
 import { doorsBox } from '../src/doors.ts'
 import { first } from '../src/slam-home.ts'
+import { first as shelf } from '../src/office-home.ts'
 import { drawCard } from './og.mjs'
 
 const SITE = 'https://ai-nunchi-game.hyunolike.dev', GENRANK = 'https://www.genrank.com/ko-kr'
@@ -360,6 +361,9 @@ const home = readFileSync('dist/play/index.html', 'utf8'), slot = '<main id="app
 const top = readFileSync('dist/index.html', 'utf8')
 for (const x of [home, top]) if (!x.includes(slot)) throw new Error('게임 자리가 없는 첫 화면이 있습니다.')
 out('index.html', top.replace(slot, () => `<main id="app">${first(JSON.parse(readFileSync('data/slam.json', 'utf8')))}</main>`))
+const office = readFileSync('dist/office/index.html', 'utf8'); if (!office.includes(slot)) throw new Error('탕비실 채우기에 선반 자리가 없습니다.')
+out('office/index.html', office.replace(slot, () => `<main id="app">${shelf(JSON.parse(readFileSync('data/office.json', 'utf8')))}</main>`))
+pages.push('/office/'); cards.push({ id: 'office', small: '신입의 첫 간식 주문', text: '탕비실 채우기', note: '절반 이상이 빼면 탈락' })
 // 시험판 주소로 온 사람도 첫 화면으로 보낸다. 기록은 같은 기기의 같은 칸을 쓴다.
 out('lab/slam.html', `<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0;url=/"><title>로봇 여섯 잡기</title><a href="/">로봇 여섯 잡기로 가기</a></html>`)
 // 쓰는 언어의 문제 묶음을 미리 받게 해서, 언어를 나누어도 첫 화면이 늦어지지 않게 한다.

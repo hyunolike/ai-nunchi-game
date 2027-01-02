@@ -7,6 +7,7 @@ import { rowsOf, spots } from './facts.mjs'
 import { firstsNow } from './firsts.mjs'
 import { foreseeNow } from './foresee.mjs'
 import { mapNow } from './map.mjs'
+import { officeNow } from './office.mjs'
 import { slamNow } from './slam.mjs'
 import { buildMillion, buildRecords, unknownNames } from './records.mjs'
 
@@ -25,7 +26,7 @@ records.more = Object.fromEntries(weeks.slice(-2).map(week => {
     .map(({ slug, text, said }) => ({ slug, text, said: said.map(l => l?.filter(n => n in records.questions[slug].names) ?? null) }))]
 }))
 const real = poolOf(game.week, game.questions.map(q => ({ ...question(q.text, q.answers, q.duds, q.slug), said: q.said })), records).filter(q => realQuestion(q, records)).map(q => q.url)
-const outs = { 'data/slam.json': JSON.stringify(slamNow()) + '\n', 'src/foresee.json': JSON.stringify(foreseeNow()) + '\n', 'data/firsts.json': JSON.stringify(firstsNow()) + '\n', 'data/map.json': JSON.stringify(mapNow()) + '\n', 'src/million.json': JSON.stringify(buildMillion(kobis, record('also'), 'film-korean-best-general')) + '\n', 'src/records.json': JSON.stringify(records) + '\n', 'src/data.json': JSON.stringify({ weeks, old, real, themes: JSON.parse(readFileSync('data/pool.json', 'utf8')).themes, spots: spots(weeks.at(-1)), ...game }) + '\n' }
+const outs = { 'data/office.json': JSON.stringify(officeNow()) + '\n', 'data/slam.json': JSON.stringify(slamNow()) + '\n', 'src/foresee.json': JSON.stringify(foreseeNow()) + '\n', 'data/firsts.json': JSON.stringify(firstsNow()) + '\n', 'data/map.json': JSON.stringify(mapNow()) + '\n', 'src/million.json': JSON.stringify(buildMillion(kobis, record('also'), 'film-korean-best-general')) + '\n', 'src/records.json': JSON.stringify(records) + '\n', 'src/data.json': JSON.stringify({ weeks, old, real, themes: JSON.parse(readFileSync('data/pool.json', 'utf8')).themes, spots: spots(weeks.at(-1)), ...game }) + '\n' }
 if (process.argv.includes('--check')) {
   for (const [file, text] of Object.entries(outs)) if (!existsSync(file) || readFileSync(file, 'utf8') !== text) { console.error(`${file}이 최신 문제와 다릅니다. pnpm data를 실행하세요.`); process.exit(1) }
 } else {

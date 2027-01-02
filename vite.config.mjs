@@ -4,4 +4,4 @@ import { readFileSync } from 'node:fs'
 const rescue = { name: 'rescue', transformIndexHtml: { order: 'pre', handler: html => html.replace('<!--rescue-->', () => readFileSync('src/rescue.html', 'utf8').trim()) } }
 // 개발 서버에서도 /en/과 /ja/가 /play/의 게임을 연다.
 const tongues = { name: 'tongues', configureServer: s => { s.middlewares.use((q, _, next) => { q.url = q.url.replace(/^\/(en|ja)\/(?=$|\?)/, '/play/'); next() }) } }
-export default { plugins: [rescue, tongues], build: { rollupOptions: { input: { home: 'index.html', play: 'play/index.html' } } } }
+export default { plugins: [rescue, tongues], build: { rollupOptions: { input: { home: 'index.html', play: 'play/index.html', office: 'office/index.html' } } } }

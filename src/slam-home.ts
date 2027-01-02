@@ -12,7 +12,7 @@ export function rule(data: Data) {
   return `<p class="big">둘 중 <b>AI가 말하지 않은 영화</b>를<br>누르세요. 로봇에게 날아갑니다!</p><div class="how"><span>${esc(known.name)}<small>AI ${known.ais.length}곳이 말함</small></span><span class="pick">${esc(unsaid.name)}<small>말한 AI 없음 ← 정답!</small></span></div>`
 }
 /** k번째 질문의 GenRank.com 원문 */
-export const origin = (data: Data, k: number, text = `「${data.asked[k].text}」 원문`) => out(`https://www.genrank.com/ko-kr/q/${data.asked[k].slug}`, text)
+export const origin = (data: { asked: { slug: string; text: string }[] }, k: number, text = `「${data.asked[k].text}」 원문`) => out(`https://www.genrank.com/ko-kr/q/${data.asked[k].slug}`, text)
 export const weekName = (w: string) => { const [, m, d] = w.split('-').map(Number); return `${m}월 ${d}일 주` }
 /** 다시 올 이유. 지난주와 크게 달라진 답 하나를 원문과 함께 보여 준다. 견줄 수 없던 주에는 아무 말도 하지 않는다. */
 export function news(data: Data) {
@@ -27,6 +27,7 @@ const door = (to: string, art: string, name: string, about: string) => `<a href=
 export const menu = `<nav class="menu" aria-label="다른 놀이와 분석"><h2>다른 놀이</h2>${
   door('/play/', 'cat-happy', '본 영화 지우기', '안 본 영화를 찾아요. 미니카와 땅따먹기도 여기 있어요')}${
   door('/play/?together', 'robot-3', '손가락 눈치게임', '폰 하나로 1명부터 4명까지')}<h2>AI의 답 알아보기</h2>${
+  door('/office/', 'food-cookie', '탕비실 채우기', '신입이 고른 간식이 동료의 투표에서 살아남을까요?')}${
   door('/map/', 'st-star', '안 본 영화 지도', 'AI가 말하지 않은 흥행작을 모두 봐요')}${
   door('/twin/', 'robot-1', '나와 가장 닮은 AI는?', '질문 8개에 답하면 찾아 드려요')}${
   door('/insights/', 'st-trophy', 'AI 답에서 찾은 것', '먼저 맞혀 보고 확인해요')}<p class="links"><a href="/weekly/">주간 분석</a><a href="/questions/">질문 모음</a><a href="/about-data/">계산식</a><a href="https://github.com/hyunolike/ai-nunchi-game" target="_blank" rel="noopener">GitHub</a><a href="/en/" lang="en" hreflang="en">English</a><a href="/ja/" lang="ja" hreflang="ja">日本語</a></p></nav>`

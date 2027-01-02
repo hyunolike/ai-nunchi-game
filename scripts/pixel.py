@@ -205,3 +205,39 @@ def racer():
     for x in (9, 28): d.ellipse((x - 5, 19, x + 5, 29), fill=INK); d.ellipse((x - 2, 22, x + 2, 26), fill='#ffd05a')
     return o
 save(racer(), 'race-car')
+
+def food(kind):
+    """탕비실 채우기의 먹을거리. 특정 상품이나 로고를 그리지 않는다."""
+    o = Image.new('RGBA', (16, 16)); d = ImageDraw.Draw(o); r = lambda x, y, X, Y, c: d.rectangle((x, y, X, Y), fill=c)
+    def dots(c, *p): d.point(p, fill=c)
+    # 과자는 상품마다 모양이 달라 봉지만 그리고 색을 넷으로 나눈다.
+    if kind.startswith('bag'):
+        a, b = (('#d2483c', '#ff9a84'), ('#f0b23a', '#ffe08a'), ('#4fae7a', '#a3dfb4'), ('#3f8fb5', '#9fdcec'))[int(kind[-1])]
+        d.polygon([(2, 1), (13, 1), (12, 4), (13, 14), (2, 14), (3, 4)], fill=a, outline=INK); r(3, 2, 12, 2, b); r(3, 13, 12, 13, b); d.ellipse((5, 5, 10, 10), fill='#fff4dc'); d.ellipse((6, 6, 9, 9), fill='#d98a45'); dots('#5a2f1e', (7, 7), (8, 8)); r(4, 5, 4, 10, b)
+    if kind == 'cookie': d.ellipse((1, 1, 14, 14), fill='#d98a45', outline=INK); d.arc((2, 2, 13, 13), 170, 280, fill='#f6c07a'); [r(x, y, x + 1, y + 1, '#5a2f1e') for x, y in ((5, 4), (10, 5), (4, 8), (8, 8), (11, 10), (6, 11))]
+    if kind == 'choco': r(3, 1, 12, 14, INK); r(4, 2, 11, 8, '#8a4b2c'); [r(x, y, x + 2, y + 1, '#a9633d') for x in (4, 8) for y in (2, 5)]; d.line((7, 2, 7, 8), fill='#5a2f1e'); r(4, 8, 11, 13, '#d2483c'); r(4, 8, 11, 8, '#fff4dc'); r(5, 10, 10, 11, '#ffd05a')
+    if kind == 'jelly': [d.ellipse(b, fill=c, outline=INK) for b, c in (((1, 1, 8, 8), '#e2604f'), ((7, 2, 14, 9), '#ffd05a'), ((4, 7, 12, 14), '#4fae7a'))]; dots('#fff8e2', (3, 3), (9, 4), (6, 9), (4, 3), (10, 4), (7, 9))
+    if kind == 'bottle': r(6, 0, 9, 3, INK); r(7, 1, 8, 2, '#d2483c'); d.polygon([(6, 3), (9, 3), (12, 6), (12, 15), (3, 15), (3, 6)], fill='#9fdcec', outline=INK); r(4, 8, 11, 11, '#fff4dc'); dots('#ffffff', (5, 6), (8, 6), (6, 13), (9, 13), (10, 5)); r(5, 9, 10, 10, '#3f8fb5')
+    if kind == 'can': d.rounded_rectangle((3, 1, 12, 14), 1, fill='#e2604f', outline=INK); r(4, 2, 11, 2, '#d8dde0'); r(4, 13, 11, 13, '#d8dde0'); r(5, 4, 5, 11, '#ff9a84'); d.polygon([(4, 9), (11, 5), (11, 8), (4, 12)], fill='#fff4dc')
+    if kind == 'cup': d.polygon([(2, 5), (12, 5), (11, 14), (3, 14)], fill='#fff4dc', outline=INK); d.arc((10, 6, 15, 11), 270, 90, fill=INK); r(3, 6, 11, 7, '#7d4526'); r(4, 10, 10, 11, '#b9713a'); dots('#fff4dc', (5, 1), (5, 2), (6, 3), (9, 1), (9, 2), (8, 3))
+    if kind == 'bowl': d.pieslice((1, 1, 14, 15), 0, 180, fill='#d2483c', outline=INK); r(1, 6, 14, 8, INK); r(2, 7, 13, 7, '#ffd05a'); [d.line((x, 5, x + 1, 5), fill='#f0b23a') for x in (3, 6, 9)]; d.line((8, 5, 13, 0), fill='#b9713a'); d.line((10, 5, 15, 0), fill='#b9713a'); r(4, 10, 11, 10, '#ff9a84')
+    if kind == 'rice': d.ellipse((2, 1, 13, 12), fill='#fffdf2', outline=INK); d.pieslice((1, 1, 14, 15), 0, 180, fill='#3f8fb5', outline=INK); r(1, 8, 14, 8, INK); dots('#e3d7b8', (5, 4), (8, 3), (10, 5), (6, 6), (9, 7)); r(4, 11, 11, 11, '#9fdcec')
+    if kind == 'frozen': d.rounded_rectangle((2, 1, 13, 14), 1, fill='#3f8fb5', outline=INK); r(3, 2, 12, 3, '#9fdcec'); d.line((7, 5, 7, 12), fill='#ffffff'); d.line((4, 6, 10, 12), fill='#ffffff'); d.line((10, 6, 4, 12), fill='#ffffff'); d.line((3, 9, 11, 9), fill='#ffffff')
+    if kind == 'lunch': d.rounded_rectangle((0, 3, 15, 13), 1, fill='#3b211c', outline=INK); r(1, 4, 7, 12, '#fffdf2'); r(9, 4, 14, 7, '#d98a45'); r(9, 9, 11, 12, '#4fae7a'); r(13, 9, 14, 12, '#ffd05a'); r(3, 7, 5, 9, '#d2483c')
+    if kind == 'ice': d.polygon([(4, 8), (11, 8), (8, 15), (7, 15)], fill='#d98a45', outline=INK); d.ellipse((2, 0, 13, 9), fill='#ffc2cf', outline=INK); dots('#fff8e2', (5, 2), (6, 2), (4, 3)); dots('#d2483c', (9, 3), (7, 5), (10, 6))
+    return o
+def buddy(kind, mood):
+    """먹을거리에 얼굴과 팔다리를 붙인 캐릭터. 기분마다 그림을 바꿔 낀다."""
+    o = Image.new('RGBA', (18, 20)); d = ImageDraw.Draw(o); up, sad = mood == 'happy', mood == 'sad'
+    for x in (6, 11): d.line((x, 15, x, 18), fill='#e3c792'); d.line((x - (x == 6), 19, x + (x == 11), 19), fill='#fff4dc')
+    for x, s in ((1, 1), (16, -1)): d.line((x, 6 if up else 13, x + 2 * s, 9), fill='#e3c792'); d.point((x, 5 if up else 14), fill='#fff4dc')
+    o.alpha_composite(food(kind), (1, 0)); y = {'bowl': 9, 'rice': 9, 'ice': 3, 'cup': 8, 'bottle': 7, 'lunch': 6}.get(kind, 5)
+    d.rectangle((4, y, 13, y + 6), fill='#fff4dc'); d.point([(4, y), (13, y), (4, y + 6), (13, y + 6)], fill='#e3c792')
+    for x in (6, 11):
+        if up: d.point([(x - 1, y + 2), (x, y + 1), (x + 1, y + 2)], fill=INK)
+        else: d.line((x, y + 1, x, y + 2), fill=INK)
+    if up: d.rectangle((7, y + 4, 10, y + 5), fill='#b8322c')
+    elif sad: d.line((7, y + 4, 10, y + 4), fill=INK); d.point([(6, y + 5), (11, y + 5)], fill=INK); d.line((12, y + 3, 12, y + 4), fill='#3f8fb5')
+    else: d.line((8, y + 4, 9, y + 4), fill=INK)
+    return o
+for n in ['bag-0', 'bag-1', 'bag-2', 'bag-3', 'cookie', 'choco', 'jelly', 'bottle', 'can', 'cup', 'bowl', 'rice', 'frozen', 'lunch', 'ice']: save(food(n), f'food-{n}'); [save(buddy(n, m), f'food-{n}-{m}') for m in ('idle', 'happy', 'sad')]
