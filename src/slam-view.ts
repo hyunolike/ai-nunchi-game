@@ -1,7 +1,8 @@
 import data from '../data/slam.json'
 import { backway } from './back'
 import { isMuted, setMuted } from './mute'
-import { TITLE, crew, menu, rule, sound, source } from './slam-home'
+import { steps } from './prize'
+import { TITLE, crew, menu, news, origin, rule, sound, source, weekName } from './slam-home'
 import { cardHtml, emblem, man, shelf, wireCard } from './slam-card'
 import { BOSSES, GRADES, HEARTS, PERKS, advance, almost, begin, better, grade, judge, offers, order, peek, pin, play, time, type Blow, type Card, type Film, type Miss, type Move, type Perk, type Run } from './slam'
 
@@ -17,7 +18,7 @@ const query = new URLSearchParams(location.search), ALL = data.missing.length
 
 // 기록
 const KEY = 'ai-nunchi.slam.v2'
-type Save = { caught: string[]; beat: number[]; hit: number; owed: string[]; cards: (Card | null)[]; worn: number }
+type Save = { caught: string[]; beat: number[]; hit: number; owed: string[]; cards: (Card | null)[]; worn: number; week?: string }
 const save: Save = { caught: [], beat: [], hit: 0, owed: [], cards: GRADES.map(() => null), worn: -1 }
 try {
   const old = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Save> & { card?: Card }, names = new Set(data.missing.map(f => f.name))
@@ -27,6 +28,7 @@ try {
   if (Array.isArray(old.owed)) save.owed = old.owed.filter(n => names.has(n))
   // 전에는 가장 좋은 카드 한 장만 남겼다. 그 카드도 제 등급 칸에 넣는다.
   for (const c of [...(Array.isArray(old.cards) ? old.cards : []), old.card]) if (c && Array.isArray(c.beat) && c.beat.length <= BOSSES && c.beat.every(k => Number.isInteger(k) && k >= 0 && k < BOSSES) && [c.films, c.sum, c.hit].every(Number.isFinite) && typeof c.best === 'string' && /^\d{4}-\d\d-\d\d$/.test(c.week)) save.cards = pin(save.cards, c)
+  if (typeof old.week === 'string' && /^\d{4}-\d\d-\d\d$/.test(old.week)) save.week = old.week
   const last = save.cards.findLastIndex(Boolean); save.worn = Number.isInteger(old.worn) && save.cards[old.worn!] ? old.worn! : last
 } catch { /* 저장 공간이 막혀도 이 화면에서는 이어진다. */ }
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(save)) } catch { /* 위와 같다. */ } }
@@ -46,16 +48,21 @@ const note = (n: number) => 440 * 2 ** (Math.min(n, 24) / 12)
 const buzz = (p: number | number[]) => { if (!muted) try { navigator.vibrate?.(p) } catch { /* 떨림이 없는 기기 */ } }
 
 const src = source(data)
+/** 영화를 보러 가는 길. 특정 영상이나 서비스를 고르지 않고 찾는 화면만 연다. */
+const watch = (name: string) => `<span class="do">${steps('drama', name).map(s => `<a href="${esc(s.url)}" target="_blank" rel="noopener" aria-label="${esc(name)} ${s.label}">${s.label}</a>`).join('')}</span>`
+const row = (f: Film, more = '') => `<li><span>${esc(f.name)}</span><span>관객 ${man(f.value)} 명</span>${more}${watch(f.name)}</li>`
+/** 속은 영화를 말한 AI 수와, 그 답이 나온 질문의 원문 */
+const proof = (f: Film) => `<small>함께 나온 「${esc(f.name)}」: AI ${f.ais.length}곳이 말함 ${origin(data, f.asked![0], '원문')}</small>`
 const robots = () => `<div class="robots">${order(data).map(k => `<img class="${save.beat.includes(k) ? '' : 'no'}" src="/art/robot-${k}.webp" alt="${esc(data.models[k])}${save.beat.includes(k) ? ' 잡음' : ' 아직 못 잡음'}">`).join('')}</div>`
 const album = () => `<p>AI가 놓친 영화 <b>${save.caught.length} / ${ALL}편</b> 모음</p><div class="bar"><i style="width:${(save.caught.length / ALL) * 100}%"></i></div>`
 
-let g: Run, got: string[] = [], wrong: Film[] = [], missed: Miss[] = [], found: Film[] = [], even = 0, best = '', top = 0, clean = 0, live = 0, act: ((m: Move) => void) | null = null
+let g: Run, got: string[] = [], wrong: { film: Film; loud: Film }[] = [], missed: Miss[] = [], found: Film[] = [], even = 0, best = '', top = 0, clean = 0, live = 0, act: ((m: Move) => void) | null = null
 function sheet(html: string) { act = null; app.className = ''; app.innerHTML = `<section class="sheet">${html}</section>`; scrollTo(0, 0) }
 
 function home() {
   live++; way.leave()
   const played = save.caught.length > 0
-  sheet(`<h1>${TITLE}</h1>${save.worn >= 0 ? `<p>내 엠블럼: <b>${GRADES[save.worn].title}</b></p>${shelf(save.cards, save.worn)}` : ''}${played ? '' : crew(data)}${rule(data)}${played ? robots() + album() : ''}${save.owed.length ? `<p>지난번에 놓친 영화 <b>${save.owed.length}편</b>이 다시 나와요. 맞히면 두 배!</p>` : ''}<button id="go">${played ? '다시 도전' : '시작하기'}</button>${played ? `<button id="book" class="sub">모은 영화 보기</button>` : ''}<hr>${src}`)
+  sheet(`<h1>${TITLE}</h1>${save.worn >= 0 ? `<p>내 엠블럼: <b>${GRADES[save.worn].title}</b></p>${shelf(save.cards, save.worn)}` : ''}${played ? '' : crew(data)}${rule(data)}${played ? robots() + album() : ''}${save.week && save.week !== data.week ? `<p><b>새 답이 왔어요!</b> 지난번에 한 뒤로 AI의 답이 ${weekName(data.week)}로 바뀌었어요.</p>` : ''}${save.owed.length ? `<p>지난번에 놓친 영화 <b>${save.owed.length}편</b>이 다시 나와요. 맞히면 두 배!</p>` : ''}<button id="go">${played ? '다시 도전' : '시작하기'}</button>${played ? `<button id="book" class="sub">모은 영화 보기</button>` : ''}${news(data)}<hr>${src}`)
   app.firstElementChild!.classList.add('home'); app.insertAdjacentHTML('beforeend', menu); app.insertAdjacentHTML('afterbegin', sound(muted))
   $('#sound').onclick = () => { muted = !muted; setMuted(store, muted); $('#sound').textContent = `소리 ${muted ? '꺼짐' : '켜짐'}`; $('#sound').setAttribute('aria-pressed', `${!muted}`) }
   $('#go').onclick = start; pins(home); if (played) $('#book').onclick = () => book(home)
@@ -69,13 +76,13 @@ function look(k: number, back: () => void) {
 }
 function book(back: () => void) {
   const has = new Set(save.caught), list = [...data.missing].sort((a, b) => b.value - a.value), sum = list.reduce((n, f) => n + (has.has(f.name) ? f.value : 0), 0)
-  sheet(`<h1>AI가 놓친 영화</h1><p>AI 6곳이 질문 ${data.asked.length}개에서 말하지 않은 영화입니다. 맞히면 모입니다.</p>${album()}<p>모은 영화의 관객 ${man(sum)} 명</p><button id="back" class="sub">돌아가기</button><ul>${list.map(f => `<li class="${has.has(f.name) ? '' : 'no'}"><span>${has.has(f.name) ? esc(f.name) : '???'}</span><span>${man(f.value)} 명</span></li>`).join('')}</ul>${src}`)
+  sheet(`<h1>AI가 놓친 영화</h1><p>AI 6곳이 질문 ${data.asked.length}개에서 말하지 않은 영화입니다. 맞히면 모입니다.</p>${album()}<p>모은 영화의 관객 ${man(sum)} 명</p><button id="back" class="sub">돌아가기</button><ul>${list.map(f => `<li class="${has.has(f.name) ? '' : 'no'}"><span>${has.has(f.name) ? esc(f.name) : '???'}</span><span>${man(f.value)} 명</span>${has.has(f.name) ? watch(f.name) : ''}</li>`).join('')}</ul>${src}`)
   $('#back').onclick = back
 }
 
 function start() {
   try { ctx ??= new AudioContext(); void ctx.resume() } catch { /* 소리 없이 한다. */ }
-  way.enter(); live++; got = []; wrong = []; missed = []; found = []; even = 0; best = ''; top = 0; clean = 0; g = begin(data, query.get('seed') ?? `${Date.now()}`, save.owed); board()
+  save.week = data.week; keep(); way.enter(); live++; got = []; wrong = []; missed = []; found = []; even = 0; best = ''; top = 0; clean = 0; g = begin(data, query.get('seed') ?? `${Date.now()}`, save.owed); board()
 }
 function board() {
   const k = g.order[g.boss], me = live
@@ -131,7 +138,7 @@ async function show(was: Run, move: Move, b: Blow) {
   was.cards.forEach((f, i) => { const c = $(i ? '#right' : '#left'); c.classList.remove('yes', 'no'); if (!f.ais.length) c.classList.add('yes'); else if (i === at) c.classList.add('no'); c.innerHTML = `${esc(f.name)}<small>${label(f)}</small>` })
   hands(loud.ais)
   if (!b.right) {
-    wrong.push(quiet); missed.push({ film: quiet, damage: judge(was, was.cards[0] === quiet ? 'left' : 'right').damage, boss: was.boss })
+    wrong.push({ film: quiet, loud }); missed.push({ film: quiet, damage: judge(was, was.cards[0] === quiet ? 'left' : 'right').damage, boss: was.boss })
     if (!save.owed.includes(quiet.name)) save.owed.push(quiet.name); keep()
     put(`${move === 'late' ? '늦었다!' : `반격!<br>AI ${b.hurt}곳이 말한 영화`}<br><small>하트 -${b.hurt}</small>`, true); tone(200, 60, 0.35, 0, 'sawtooth', 0.3); buzz([60, 40, 60]); stage.classList.add('hit'); meters(); await wait(1400); stage.classList.remove('hit'); return
   }
@@ -164,8 +171,11 @@ function over(won: boolean) {
   keep()
   tone(won ? 440 : 300, won ? 1760 : 80, 0.6, 0, won ? 'square' : 'sawtooth')
   const up = GRADES[grade(n) + 1]
+  // 이번 판에서 나온 가장 큰 발견. 하나도 못 맞혔으면 놓친 영화에서 고른다.
+  const most = (l: Film[]) => l.reduce((a, b) => (b.value > a.value ? b : a)), big = most(found.length ? found : wrong.map(w => w.film))
+  const find = `<div class="find"><b>이번 판에서 ${found.length ? '찾은' : '놓친'} 영화</b><p class="big">「${esc(big.name)}」</p><p>관객 <b>${man(big.value)} 명</b>, 말한 AI <b>0곳</b></p><p>한국 영화 질문 ${data.asked.length}개에 AI ${data.models.length}곳이 답했는데 한 번도 나오지 않았어요.</p>${watch(big.name)}</div>`
   const paint = (open: boolean) => {
-    sheet(`<h1>${won ? '로봇 여섯을 모두 잡았다!' : near ? '아깝다!' : n ? `${n}마리 잡았다!` : '첫 로봇에게 졌다!'}</h1>${near ? `<p class="big">「${esc(near.film.name)}」만 맞혔으면<br>${esc(foe)}도 잡았어요</p><p>${man(near.damage)} 대미지를 놓쳤고, 남은 체력은 ${man(g.hp)}이었어요.</p>` : won ? `<p class="big">하트 ${g.hearts}개 남기고 끝냄</p>` : `<p class="big">${esc(foe)} 체력이 ${man(g.hp)} 남았어요</p>`}${cardHtml(card, open)}<p id="hint">${open ? '손가락으로 기울여 보세요' : '카드를 눌러 확인하세요!'}</p><p id="next" ${open ? '' : 'hidden'}>${fresh ? `<b>${GRADES[k].name} 엠블럼을 얻었어요!</b><br>` : mark ? `<b>${GRADES[k].name} 엠블럼의 기록을 깼어요!</b><br>` : ''}${up ? `로봇 ${up.from - n}마리를 더 잡으면 ${up.name} 엠블럼이에요.` : '가장 높은 엠블럼이에요!'}</p><div id="pins" ${open ? '' : 'hidden'}>${shelf(save.cards, save.worn, fresh && !open ? k : -1)}</div><button id="go">다시 도전</button><button id="book" class="sub">모은 영화 보기</button><button id="out" class="sub">첫 화면으로</button><hr><p>${seen}번 가운데 ${clean}번 맞힘${even ? `, 설욕 ${even}편` : ''}${got.length ? `, 새로 모은 영화 ${got.length}편` : ''}</p>${album()}${wrong.length ? `<hr><p><b>놓친 영화예요. 다음에 나오면 두 배로 갚아 주세요</b></p><ul>${wrong.map(f => `<li><span>${esc(f.name)}</span><span>관객 ${man(f.value)} 명</span></li>`).join('')}</ul>` : ''}<hr>${src}`)
+    sheet(`<h1>${won ? '로봇 여섯을 모두 잡았다!' : near ? '아깝다!' : n ? `${n}마리 잡았다!` : '첫 로봇에게 졌다!'}</h1>${near ? `<p class="big">「${esc(near.film.name)}」만 맞혔으면<br>${esc(foe)}도 잡았어요</p><p>${man(near.damage)} 대미지를 놓쳤고, 남은 체력은 ${man(g.hp)}이었어요.</p>` : won ? `<p class="big">하트 ${g.hearts}개 남기고 끝냄</p>` : `<p class="big">${esc(foe)} 체력이 ${man(g.hp)} 남았어요</p>`}${find}${cardHtml(card, open)}<p id="hint">${open ? '손가락으로 기울여 보세요' : '카드를 눌러 확인하세요!'}</p><p id="next" ${open ? '' : 'hidden'}>${fresh ? `<b>${GRADES[k].name} 엠블럼을 얻었어요!</b><br>` : mark ? `<b>${GRADES[k].name} 엠블럼의 기록을 깼어요!</b><br>` : ''}${up ? `로봇 ${up.from - n}마리를 더 잡으면 ${up.name} 엠블럼이에요.` : '가장 높은 엠블럼이에요!'}</p><div id="pins" ${open ? '' : 'hidden'}>${shelf(save.cards, save.worn, fresh && !open ? k : -1)}</div><button id="go">다시 도전</button><button id="book" class="sub">모은 영화 보기</button><button id="out" class="sub">첫 화면으로</button><hr><p>${seen}번 가운데 ${clean}번 맞힘${even ? `, 설욕 ${even}편` : ''}${got.length ? `, 새로 모은 영화 ${got.length}편` : ''}</p>${album()}${wrong.length ? `<hr><p><b>놓친 영화예요. 다음에 나오면 두 배로 갚아 주세요</b></p><ul>${wrong.map(w => row(w.film, proof(w.loud))).join('')}</ul>` : ''}${found.length ? `<hr><details><summary>맞힌 영화 ${found.length}편 보기</summary><ul>${[...found].sort((a, b) => b.value - a.value).map(f => row(f)).join('')}</ul></details>` : ''}<hr>${src}`)
     wireCard($('#card'), first => {
       if (!first) return
       open = true; $('#hint').textContent = '손가락으로 기울여 보세요'; $('#next').hidden = false; $('#pins').hidden = false

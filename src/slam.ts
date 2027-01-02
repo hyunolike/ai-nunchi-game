@@ -1,5 +1,6 @@
 /** 왕로봇 여섯을 차례로 잡는 혼자 하는 보스전의 규칙. 화면과 소리는 slam-view.ts에 있다. */
-export type Film = { name: string; ais: number[]; value: number }
+/** asked는 그 영화가 답으로 나온 질문의 자리다. 결과에서 그 질문의 원문을 잇는다. */
+export type Film = { name: string; ais: number[]; value: number; asked?: number[] }
 export type Pool = { said: Film[]; missing: Film[]; models: string[] }
 export type Move = 'left' | 'right' | 'late'
 export type Perk = 'big' | 'small' | 'combo' | 'heart' | 'ear' | 'slow' | 'keep' | 'last'

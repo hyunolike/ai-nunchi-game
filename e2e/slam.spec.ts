@@ -35,11 +35,17 @@ test('말하지 않은 영화를 눌러 로봇을 잡으면 능력을 고르고,
 test('로봇 여섯을 모두 잡는다', async ({ page }) => {
   test.setTimeout(170_000); const bad = errors(page); await page.goto('/?seed=7'); await page.locator('#go').tap()
   for (let i = 0; i < 6; i++) { await fight(page, key, true, i === 2 ? async n => { if (n === 6) await shot(page, 'mid') } : undefined); if (i < 5) await page.locator('[data-p]').first().tap() }
-  await expect(page.locator('h1')).toHaveText('로봇 여섯을 모두 잡았다!'); await expect(page.locator('#card.g3:not(.open)')).toBeVisible(); await page.locator('#card').tap(); await expect(page.locator('#card')).toHaveClass(/open/); await expect(page.locator('#next')).toContainText('무지개 엠블럼을 얻었어요!'); await page.waitForTimeout(1000); await shot(page, 'clear', true); expect(bad).toEqual([])
+  await expect(page.locator('h1')).toHaveText('로봇 여섯을 모두 잡았다!'); await expect(page.locator('#card.g3:not(.open)')).toBeVisible(); await page.locator('#card').tap(); await expect(page.locator('#card')).toHaveClass(/open/); await expect(page.locator('#next')).toContainText('무지개 엠블럼을 얻었어요!'); await page.waitForTimeout(1000); await shot(page, 'clear', true)
+  // 이번 판에서 맞힌 영화 가운데 관객이 가장 많은 것을 발견으로 내민다.
+  await page.locator('summary').tap(); const got = await page.locator('details li > span:first-child').allTextContents(); expect(got.every(f => quiet.has(f))).toBe(true); await expect(page.locator('.find .big')).toHaveText(`「${got[0]}」`); await expect(page.locator('details a[href*="kinolights.com"]')).toHaveCount(got.length); expect(bad).toEqual([])
 })
 test('320×568에서 계속 틀리면 지고, 틀린 영화와 출처를 보여 준다', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 }); await page.goto('/?seed=7'); await page.locator('#go').tap(); await ready(page); expect(await fits(page)).toBe(true); await shot(page, 'small')
   await fight(page, press, false); await expect(page.locator('#card.g0')).toBeVisible(); await expect(page.locator('li')).not.toHaveCount(0)
+  // 놓친 영화마다 보러 가는 길이 있고, 속은 영화에는 그 답이 나온 질문의 원문이 있다.
+  const lost = page.locator('ul').first().locator('li'), n = await lost.count()
+  await expect(lost.locator('a[href*="kinolights.com"]')).toHaveCount(n); await expect(lost.locator('a[href*="youtube.com"]')).toHaveCount(n); await expect(lost.locator('small a[href*="genrank.com/ko-kr/q/"]')).toHaveCount(n)
+  await expect(page.locator('.find')).toContainText('말한 AI 0곳'); expect(await page.locator('.do a, small a').evaluateAll(l => l.every(a => a.getBoundingClientRect().height >= 44))).toBe(true)
   await expect(page.locator('.src a[href*="genrank.com/ko-kr/q/"]')).toHaveCount(data.asked.length); expect(await fits(page)).toBe(true); await shot(page, 'lose', true)
   await page.locator('#go').tap(); await expect(page.locator('#hearts')).toContainText('10/10')
   // 놓친 영화가 빚으로 남아 다음에 알려 준다.
@@ -70,6 +76,12 @@ test('카드는 누르면 뒤집히고, 끌면 기울기만 하고, 엠블럼으
   }
   await page.reload(); await expect(page.locator('.sheet')).toContainText('내 엠블럼: 영화 탐정'); await page.locator('#go').tap(); await expect(page.locator('.me .emblem.g1')).toBeVisible(); expect(await fits(page)).toBe(true); await shot(page, 'pin-play')
   await page.setViewportSize({ width: 320, height: 568 }); expect(await fits(page)).toBe(true); await shot(page, 'pin-small'); expect(bad).toEqual([])
+})
+test('지난주와 달라진 답을 원문과 함께 알리고, 새 주가 오면 돌아온 사람에게 말한다', async ({ page }) => {
+  await page.goto('/'); await expect(page.locator('.news')).toHaveCount(data.moves.length ? 1 : 0)
+  if (data.moves.length) { const m = data.moves[0]; await expect(page.locator('.news')).toContainText(`「${m.name}」, 말한 AI ${m.from}곳 → ${m.to}곳`); await expect(page.locator('.news a')).toHaveAttribute('href', `https://www.genrank.com/ko-kr/q/${data.asked[m.asked].slug}`) }
+  const put = async (week: string) => { await page.evaluate(([k, week]) => localStorage.setItem(k, JSON.stringify({ caught: ['터널'], beat: [4], week })), [KEY, week] as const); await page.reload() }
+  await put('2026-12-20'); await expect(page.locator('.sheet')).toContainText('새 답이 왔어요!'); await shot(page, 'new-week', true); await page.locator('#go').tap(); await page.reload(); await expect(page.locator('.sheet')).not.toContainText('새 답이 왔어요!')
 })
 test('망가진 기록이 있어도 시작한다', async ({ page }) => {
   const bad = errors(page); await page.goto('/'); await page.evaluate(k => localStorage.setItem(k, JSON.stringify({ caught: ['터널'], owed: 3, cards: [{ beat: [99], week: '<b>' }, 3], worn: 2 })), KEY)

@@ -80,7 +80,8 @@ put('low', e, bass(33, 1.6), 0.4); put('drum', e, kick(), 0.4)
 
 # 게임이 실제로 낸 소리를 같은 음으로 다시 만든다.
 def tone(e):
-    s = max(0.03, e['length']); t = t_(s + 0.02); p = 2*np.pi*e['hz']*t
+    s = max(0.03, e['length']); t = t_(s + 0.02); r = np.log(e.get('to', e['hz']) / e['hz'])
+    p = 2*np.pi*e['hz'] * (t if abs(r) < 1e-6 else s/r * (np.exp(r*t/s) - 1))  # 음이 미끄러지는 소리도 게임처럼 만든다.
     x = np.sin(p) if e['type'] == 'sine' else (np.sin(p) - np.sin(3*p)/9 + np.sin(5*p)/25) if e['type'] == 'triangle' else sum(np.sin(k*p)/k for k in range(1, 9))*0.6
     v = e['volume']; return x * v * np.maximum(0.001/v, 1) ** 0 * (0.001/v) ** (t/s) * np.minimum(1, t/0.002)
 def rip(s, v=0.28):

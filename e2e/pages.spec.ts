@@ -60,14 +60,14 @@ for (const [w, h] of [[360, 640], [390, 844], [1280, 900]]) test(`분석 페이�
 test('움직임 줄이기를 켜면 소개 영상은 누르기 전에는 멈춰 있고, 그 자리에서 재생된다', async ({ page }) => {
   expect(readFileSync('dist/video/intro.mp4').equals(readFileSync('docs/images/intro.mp4'))).toBe(true)
   expect(html('/video/')).toContain('측정 주:')
-  expect(html('/video/')).toContain('href="https://www.youtube.com/shorts/mbb7lzvkuSM"')
+  expect(html('/video/')).toContain('href="https://www.youtube.com/shorts/I7Z7453vM-w"')
   let downloads = 0
   page.on('download', () => downloads++)
   await page.goto('/video/')
   const film = page.locator('video.film')
   await expect(film).toBeInViewport()
   await expect.poll(() => film.evaluate((v: HTMLVideoElement) => v.readyState)).toBeGreaterThan(0)
-  expect(await film.evaluate((v: HTMLVideoElement) => [v.paused, v.muted, v.controls, v.playsInline, Math.round(v.duration)])).toEqual([true, false, true, true, 46])
+  expect(await film.evaluate((v: HTMLVideoElement) => [v.paused, v.muted, v.controls, v.playsInline, Math.round(v.duration)])).toEqual([true, false, true, true, 33])
   await film.focus()
   await film.press('Space')
   await expect.poll(() => film.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(0.1)

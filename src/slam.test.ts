@@ -3,6 +3,8 @@ import data from '../tests/fixtures/slam-2026-12-27.json'
 import now from '../data/slam.json'
 // @ts-expect-error 데이터를 만드는 스크립트라 타입 선언이 없다.
 import { slamNow } from '../scripts/slam.mjs'
+// @ts-expect-error 위와 같다.
+import { changed, weekly } from '../scripts/facts.mjs'
 import { BOSSES, HEARTS, HP, PERKS, TIME, advance, almost, better, begin, count, grade, judge, lesson, offers, peek, pin, play, seeded, time, type Card, type Film, type Move, type Perk, type Run } from './slam'
 
 const quiet: Film = data.missing[0], loud: Film = data.said.find(f => f.ais.length === 4)!
@@ -31,6 +33,11 @@ describe('자료', () => {
     expect(now.missing.every(f => f.value > 0 && !f.ais.length)).toBe(true); expect(now.said.every(f => f.ais.length > 0 && f.ais.every(k => k < now.models.length))).toBe(true)
     expect(now.models).toHaveLength(BOSSES); for (let k = 0; k < BOSSES; k++) expect(count(now, k), now.models[k]).toBeGreaterThan(5)
     expect(now.missing.length).toBeGreaterThan(30)
+  })
+  it('AI가 말한 영화는 그 답이 나온 질문을, 달라진 답은 원문과 대조한 기록을 가리킨다', () => {
+    const week = weekly(now.week), moves = changed(now.week).moves ?? []
+    for (const f of now.said) { expect(f.asked.length, f.name).toBeGreaterThan(0); for (const q of f.asked) expect(Object.values(week.questions[now.asked[q].slug].answers as Record<string, { n: string }[] | null>).some(l => l?.some(x => x.n === f.name)), f.name).toBe(true) }
+    for (const m of now.moves) expect(moves).toContainEqual(expect.objectContaining({ slug: now.asked[m.asked].slug, name: m.name, from: m.from, to: m.to }))
   })
 })
 describe('한 번 고르기', () => {

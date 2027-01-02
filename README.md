@@ -10,7 +10,7 @@
 
 - 해 보기: https://ai-nunchi-game.hyunolike.dev ([여럿이 바로 하기](https://ai-nunchi-game.hyunolike.dev/play/?together), [English](https://ai-nunchi-game.hyunolike.dev/en/), [日本語](https://ai-nunchi-game.hyunolike.dev/ja/))
 - 찾은 것: 관객이 많은 한국 영화 100편 가운데 61편을 AI 6곳이 말하지 않았습니다(2026년 12월 27일 주, 한국 영화 질문 6개). 943만 명이 본 「엑시트」와 913만 명이 본 「관상」도 2주 연속 없었습니다. [안 본 영화 지도](https://ai-nunchi-game.hyunolike.dev/map/)
-- 또 찾은 것: 한국 영화를 골라 달라고 다섯 가지로 물었더니 AI 6곳의 첫 추천 30번 가운데 **14번이 「기생충」, 「살인의 추억」, 「8월의 크리스마스」 세 편**이었습니다(2026년 12월 27일 주). 첫 화면에서 본 영화를 지우면 내 숫자가 나옵니다.
+- 또 찾은 것: 한국 영화를 골라 달라고 다섯 가지로 물었더니 AI 6곳의 첫 추천 30번 가운데 **14번이 「기생충」, 「살인의 추억」, 「8월의 크리스마스」 세 편**이었습니다(2026년 12월 27일 주). 「본 영화 지우기」에서 본 영화를 지우면 내 숫자가 나옵니다.
 - 또 찾은 것: 그 첫 추천 30번 가운데 적어도 23번은 관객 150만 명을 넘긴 작품이었습니다(영화진흥위원회 기록과 견줌). 우리 중 누가 봤는지는 AI도 모르니 마지막에 손으로 물어봅니다.
 - 또 찾은 것: 한국 영화 최고작을 물으면 1962년부터 2002년까지 41년이 비어 있었습니다(2026년 12월 20일 주). AI가 말한 15편 중 0편, 영화인 240명이 뽑은 100편 중 59편입니다. 한 주 뒤에는 16편 중 3편이 나왔습니다. ([연도별로 보기](https://ai-nunchi-game.hyunolike.dev/gap/))
 - 또 찾은 것: 천만 관객을 넘은 한국 영화를 물으면 25편 가운데 많게는 25편, 적게는 6편을 말합니다. 1,174만 명이 본 「태극기 휘날리며」를 말한 AI는 6곳 중 1곳입니다. ([표로 보기](https://ai-nunchi-game.hyunolike.dev/million/))
@@ -22,14 +22,16 @@
 |---|---|---|
 | 첫 화면의 게임 | [로봇 여섯 잡기](https://ai-nunchi-game.hyunolike.dev/)는 처음 두 번 답을 보여 주며 시작합니다. 말하지 않은 영화를 누르면 관객 수 × 공격력으로 때리고, 말한 영화를 누르면 말한 AI 수만큼 하트를 잃습니다. 놓친 영화는 다음 판에 다시 나옵니다 | [`src/slam.ts`](src/slam.ts), [`src/slam.test.ts`](src/slam.test.ts), [`e2e/slam.spec.ts`](e2e/slam.spec.ts) |
 | 게임에 쓰는 데이터 | 말한 영화와 말하지 않은 영화를 같은 질문 6개의 답에서 나눕니다. 새 주를 받으면 함께 다시 셉니다 | [`scripts/slam.mjs`](scripts/slam.mjs), [`data/slam.json`](data/slam.json) |
+| 결과에서 바로 할 일 | 한 판에서 맞힌 영화 가운데 관객이 가장 많은 한 편을 먼저 보여 주고, 맞힌 영화와 놓친 영화마다 볼 수 있는 곳과 예고편을 잇습니다. 속은 영화에는 그 답이 나온 GenRank.com 질문의 원문이 붙습니다 | [`src/slam-view.ts`](src/slam-view.ts)의 `over`, `watch`, `proof`, [`e2e/slam.spec.ts`](e2e/slam.spec.ts) |
 | 본 영화 지우기 | [다른 놀이](https://ai-nunchi-game.hyunolike.dev/play/)에서 본 영화를 누르면 지워지고 "첫 추천 30번 중 14번은 본 영화예요"처럼 내 숫자와, AI가 말하지 않은 영화 한 편이 바로 나옵니다. 그것도 봤으면 「봤어요」를 눌러 다음 영화를 받습니다 | [`src/erase.ts`](src/erase.ts), [`e2e/erase.spec.ts`](e2e/erase.spec.ts) |
 | 다 같이 쓰는 폰 하나 | [다른 놀이](https://ai-nunchi-game.hyunolike.dev/play/)에서 인원을 누르고 손가락을 올리면 AI가 맨 먼저 권한 영화부터 나옵니다. 그 영화를 말한 로봇이 손을 들고, 본 사람은 손을 뗍니다. "우리 셋은 AI 추천 3편째에 안 본 영화를 찾았어요"처럼 우리끼리의 결과가 나옵니다 | [`src/quick.ts`](src/quick.ts), [`src/quick-rules.ts`](src/quick-rules.ts), [`e2e/quick.spec.ts`](e2e/quick.spec.ts) |
 | 여기서만 나오는 결과 | [안 본 영화 지도](https://ai-nunchi-game.hyunolike.dev/map/)에서 내가 본 영화를 빼면 AI 6곳의 답을 각각 몇 번째부터 읽을지, 흥행작 100편 중 AI가 말하지 않은 61편 가운데 무엇이 남는지 나옵니다 | [`scripts/map.mjs`](scripts/map.mjs), [`src/map.ts`](src/map.ts), [`e2e/map.spec.ts`](e2e/map.spec.ts) |
-| 다시 올 이유 | 본 영화는 그 기기에 남고, 새 주에는 AI가 새로 말한 영화 가운데 아직 지우지 않은 편수를 보여 줍니다. 결과에서 건 예언도 채점합니다 | [`scripts/firsts.mjs`](scripts/firsts.mjs), [`src/oracle.ts`](src/oracle.ts) |
-| 스크립트 없이 읽는 첫 HTML | 첫 화면의 영화 15편과 센 횟수, AI가 말하지 않은 61편이라는 사실, 측정 주와 원문 링크 | [`scripts/build-pages.mjs`](scripts/build-pages.mjs) |
-| 저마다 다른 주소, 제목, 설명, 공유 그림 | 질문 149개 `/q/…/`, 분야 46개 `/c/…/`, [작품 254편](https://ai-nunchi-game.hyunolike.dev/t/) `/t/…/`, 주간 분석 `/weekly/…/` | [`scripts/title-pages.mjs`](scripts/title-pages.mjs), [`e2e/pages.spec.ts`](e2e/pages.spec.ts) |
+| 다시 올 이유 | 로봇 여섯 잡기의 첫 화면에 지난주와 크게 달라진 답 하나와 그 원문이 나옵니다. 모은 영화, 엠블럼, 설욕할 영화는 그 기기에 남습니다. 「본 영화 지우기」에서 본 영화는 그 기기에 남고, 새 주에는 AI가 새로 말한 영화 가운데 아직 지우지 않은 편수를 보여 줍니다. 결과에서 건 예언도 채점합니다 | [`src/slam-home.ts`](src/slam-home.ts)의 `news`, [`scripts/firsts.mjs`](scripts/firsts.mjs), [`src/oracle.ts`](src/oracle.ts) |
+| 스크립트 없이 읽는 첫 HTML | 첫 화면의 규칙과 실제 답 한 쌍, 지난주와 달라진 답, 측정 주와 질문 6개의 원문 링크. `/play/`에는 영화 15편과 센 횟수 | [`scripts/build-pages.mjs`](scripts/build-pages.mjs) |
+| 저마다 다른 주소, 제목, 설명, 공유 그림 | 질문 149개 `/q/…/`, 분야 46개 `/c/…/`, [작품 254편](https://ai-nunchi-game.hyunolike.dev/t/) `/t/…/`, 주간 분석 `/weekly/…/` | 질문과 분야는 [`scripts/build-pages.mjs`](scripts/build-pages.mjs)의 `page()`, 작품은 [`scripts/title-pages.mjs`](scripts/title-pages.mjs), [`e2e/pages.spec.ts`](e2e/pages.spec.ts) |
 | 데이터 옆의 원문 링크 | 로봇 여섯 잡기의 시작 화면과 결과에 질문 6개의 원문이 있습니다. 「본 영화 지우기」의 영화 목록 바로 위에 「12/27 주 원문」, 결과의 작품 이름 아래에 그 질문의 원문이 있습니다. 질문은 GenRank.com의 그 질문으로, 작품과 브랜드는 그 이름의 페이지로 갑니다 | [`e2e/pages.spec.ts`](e2e/pages.spec.ts) |
-| 느릴 때 | "연결이 느려요. 조금만 더 기다려 주세요." 5초가 지나면 "연결이 느려 … 문제가 아직 오지 않았어요"와 「다시 받기」 | [`src/notice.ts`](src/notice.ts), [`e2e/erase.spec.ts`](e2e/erase.spec.ts) |
+| 첫 화면의 게임이 늦거나 안 켜질 때 | 4초가 지나면 "연결이 느려요. 게임을 받는 중이에요…", 받지 못하면 한 번 다시 불러온 뒤 "게임을 불러오지 못했어요."와 「다시 열기」 | [`src/rescue.html`](src/rescue.html), [`e2e/rescue.spec.ts`](e2e/rescue.spec.ts) |
+| 다른 놀이가 느릴 때 | "연결이 느려요. 조금만 더 기다려 주세요." 5초가 지나면 "연결이 느려 … 문제가 아직 오지 않았어요"와 「다시 받기」 | [`src/notice.ts`](src/notice.ts), [`e2e/erase.spec.ts`](e2e/erase.spec.ts) |
 | 답이 비었을 때 | "… 문제가 비어 있어요. 채워질 때까지 … 문제로 놀아요."와 「다시 받기」 | 위와 같음 |
 | 오류가 났을 때 | "… 문제를 받지 못했어요. 지금은 … 문제로 놀아요."와 「다시 받기」 | 위와 같음 |
 
@@ -77,19 +79,25 @@ pnpm build    # 게임과 질문, 분야, 주간 분석 페이지 만들기
 
 <div align="center">
 
-[![소개 영상 보기: 문방구 미니카에서 로봇 다섯이 한 길로 몰리고 고양이 앞의 가운데 길은 비어 있는 장면](docs/images/intro.jpg)](https://ai-nunchi-game.hyunolike.dev/video/)
+[![소개 영상 보기: 누른 영화가 로봇에게 날아가 관객 수 971만만큼 대미지를 주는 장면](docs/images/intro.jpg)](https://ai-nunchi-game.hyunolike.dev/video/)
 
-_그림을 누르면 46초 소개 영상이 소리 없이 바로 재생됩니다. 자막이 있습니다._
+_그림을 누르면 33초 소개 영상이 소리 없이 바로 재생됩니다. 자막이 있습니다._
 
-[YouTube에서 세로 영상으로 보기](https://www.youtube.com/shorts/mbb7lzvkuSM)
+[YouTube에서 세로 영상으로 보기](https://www.youtube.com/shorts/I7Z7453vM-w)
 
 </div>
 
 ## 누가, 언제 하나요?
 
-금요일 밤, 친구 셋이 모였는데 뭐 볼지 정하지 못하고 있을 때 여는 게임입니다.
+밤에 혼자 볼 한국 영화를 찾다가 AI에게 물었는데, **또 「기생충」과 「살인의 추억」이 나온 사람**이 그 자리에서 여는 게임입니다.
 
-폰을 가운데 놓고 첫 화면에서 인원을 누르면 바로 시작합니다. 각자 고양이를 꾹 누르고 있다가 **본 영화가 나오면 손을 뗍니다.** 아무도 떼지 않은 영화가 「오늘은 이거!」이고, 볼 수 있는 곳과 예고편을 찾거나 친구에게 보냅니다. 1명에서 4명까지 할 수 있습니다.
+한 판이 끝나면 방금 맞힌 영화 가운데 관객이 가장 많은 한 편이 맨 위에 나오고, 볼 수 있는 곳과 예고편으로 바로 이어집니다. 놓친 영화는 다음 판에 다시 나와 두 배로 갚을 수 있고, 답이 바뀌는 새 주에는 정답도 바뀝니다.
+
+### 여럿이 있을 때
+
+금요일 밤, 친구 셋이 모였는데 뭐 볼지 정하지 못했다면 첫 화면 메뉴의 「손가락 눈치게임」을 엽니다.
+
+폰을 가운데 놓고 인원을 누르면 바로 시작합니다. 각자 고양이를 꾹 누르고 있다가 **본 영화가 나오면 손을 뗍니다.** 아무도 떼지 않은 영화가 「오늘은 이거!」이고, 볼 수 있는 곳과 예고편을 찾거나 친구에게 보냅니다. 1명에서 4명까지 할 수 있습니다.
 
 더 놀고 싶으면 「로봇과 세 판 겨루기」를 누릅니다.
 
