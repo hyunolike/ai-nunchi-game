@@ -1,7 +1,7 @@
 import data from '../data/office.json'
 import { isMuted, setMuted } from './mute'
 import { GOALS, MANY, PICKS, RANKS, cast, count, fill, keyOf, merge, pack, points, rankOf, swap, unpack, type Fate, type Item, type Office, type Old, type Round, type Vote } from './office'
-import { START, art, chips, esc, face, goals, intro, news, pass, shelves, source, word } from './office-home'
+import { START, art, chips, esc, face, shelves, source, start, steps, talk, tray, word } from './office-home'
 import { origin, weekName } from './slam-home'
 
 /** 탕비실 채우기. 신입이 간식 여섯을 고르고, 동료의 표로 살아남는다. 고른 것과 표는 링크와 이 기기에만 있다. */
@@ -17,14 +17,13 @@ const still = matchMedia('(prefers-reduced-motion: reduce)'), wait = (ms: number
 // 기록
 const KEY = 'ai-nunchi.office.v2', ID = /^[0-9a-z]{7}$/
 /** made는 내가 만든 투표, open은 개표를 본 투표, paid는 점수를 받은 투표다. */
-type Save = { kinds: string[]; shelf: string[]; picks: string[]; goal: number; made: string[]; open: string[]; paid: string[]; who: Record<string, string>; rounds: Record<string, Vote[]>; bought: string[]; hate: string[]; found: string[]; score: number }
-const save: Save = { kinds: START, shelf: [], picks: [], goal: GOALS[0], made: [], open: [], paid: [], who: {}, rounds: {}, bought: [], hate: [], found: [], score: 0 }
+type Save = { kinds: string[]; shelf: string[]; picks: string[]; made: string[]; open: string[]; paid: string[]; who: Record<string, string>; rounds: Record<string, Vote[]>; bought: string[]; hate: string[]; found: string[]; score: number }
+const save: Save = { kinds: START, shelf: [], picks: [], made: [], open: [], paid: [], who: {}, rounds: {}, bought: [], hate: [], found: [], score: 0 }
 try {
   const old = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Save>, strings = (l: unknown) => (Array.isArray(l) ? l.filter((x): x is string => typeof x === 'string') : []), ids = (l: unknown) => strings(l).filter(x => ID.test(x))
   const kinds = d.kinds.map(k => k.id).filter(k => strings(old.kinds).includes(k)); if (kinds.length) save.kinds = kinds
   save.shelf = ids(old.shelf); save.picks = ids(old.picks).filter(id => save.shelf.includes(id)).slice(0, PICKS); save.bought = ids(old.bought); save.hate = ids(old.hate)
   save.made = strings(old.made); save.open = strings(old.open); save.paid = strings(old.paid); save.found = strings(old.found).slice(-200)
-  if (GOALS.includes(old.goal!)) save.goal = old.goal!
   if (Number.isInteger(old.score) && old.score! > 0) save.score = old.score!
   for (const [k, who] of Object.entries(old.who ?? {})) {
     // 링크와 같은 검사를 거쳐 망가진 기록을 걸러 낸다.
@@ -50,6 +49,8 @@ function tone(from: number, to: number, long: number, after = 0) {
   o.type = 'square'; o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(to, t + long); g.gain.setValueAtTime(0.1, t); g.gain.exponentialRampToValueAtTime(0.001, t + long); o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + long)
 }
 
+/** 누른 순간에만 소리를 켤 수 있다. */
+function wake() { try { ctx ??= new AudioContext(); void ctx.resume() } catch { /* 소리가 없는 브라우저 */ } }
 /** 화면을 바꿀 때마다 1 는다. 떠난 화면의 개표가 이어지지 않게 한다. */
 let scene = 0
 function sheet(html: string) {
@@ -60,28 +61,47 @@ const badge = () => { const k = rankOf(save.score), next = RANKS[k + 1]; return 
 const find = (i: Old) => `https://search.shopping.naver.com/search/all?query=${encodeURIComponent(`${i.name} ${d.asked[i.ask].word.split(',')[0].replace(/ 브랜드$|^선물용 /g, '')}`)}`
 const shop = (i: Old) => `<a href="${esc(find(i))}" target="_blank" rel="noopener" aria-label="${esc(i.name)} 상품 찾기">상품 찾기</a>`
 
+const pending = () => save.made.filter(k => !save.open.includes(k)).at(-1)
+const backTo = () => (pending() ? '<button id="back" class="sub">투표 중인 간식 보러 가기</button>' : '')
+function bindBack() { const k = pending(); if (k) $('#back').onclick = () => go({ goal: parseInt(k[0], 36), shelf: k.slice(1).match(/.{7}/g)!, votes: save.rounds[k] }) }
+/** 시작 화면. 단추를 눌러야 선반이 열린다. */
+function home() {
+  sheet(start(d, badge(), backTo())); bindBack()
+  $('#start').onclick = () => { wake(); to('pick'); opening() }
+}
+/** 게임이 시작됐다는 신호. 누르는 것을 막지 않고 곧 사라진다. */
+function opening() {
+  const t = `간식 ${PICKS}개를 골라라!`; say(t); [392, 523, 659, 784].forEach((n, k) => tone(n, n, 0.12, k * 0.1))
+  if (still.matches) return
+  const p = document.createElement('p'); p.className = 'go'; p.setAttribute('aria-hidden', 'true'); p.innerHTML = `<small>${save.made.length ? '이번 임무' : '첫 임무'}</small>${t}`; app.append(p); setTimeout(() => p.remove(), 1500)
+}
 /** 간식 여섯을 고르는 화면 */
 function maker() {
   if (!save.shelf.length || save.shelf.some(id => !d.items.some(i => i.id === id))) { save.picks = []; save.shelf = fill(d, save.kinds, save.bought.length || save.hate.length || save.made.length ? seed() : 1, [], [...save.bought, ...save.hate]) }
-  const wait = save.made.filter(k => !save.open.includes(k)).at(-1)
-  sheet(`${intro(badge())}${wait ? '<button id="back" class="sub">투표 중인 간식 보러 가기</button>' : ''}${chips(d, save.kinds)}${shelves(d, save.shelf, save.picks)}<p class="hint">노란 꼬리표를 누르면 AI의 답과 사진을 볼 수 있어요</p><h2>몇 명이 투표하면 개표할까요?</h2>${goals(save.goal)}<div class="bar6">${pass(save.picks.length)}</div>${news(d)}<hr>${source(d)}`)
+  sheet(`${steps(0)}<h1>간식 ${PICKS}개를 골라라!</h1><p>동료 <b>절반 이상</b>이 싫어하면 탈락이에요.</p>${shelves(d, save.shelf, save.picks)}<p class="hint">노란 꼬리표를 누르면 AI의 답을 볼 수 있어요</p><h2>다른 종류도 올리기</h2>${chips(d, save.kinds)}<div class="bar6">${tray(d, save.picks.map(id => byId.get(id)!))}</div>${backTo()}<hr>${source(d)}`)
   const again = (focus: string) => { const y = scrollY; keep(); maker(); scrollTo(0, y); $(focus).focus({ preventScroll: true }) }
-  if (wait) $('#back').onclick = () => go({ goal: parseInt(wait[0], 36), shelf: wait.slice(1).match(/.{7}/g)!, votes: save.rounds[wait] })
+  bindBack()
   for (const b of all('.pick')) b.onclick = () => {
-    const id = b.dataset.id!, on = save.picks.includes(id)
+    const id = b.dataset.id!, on = save.picks.includes(id); wake()
     if (!on && save.picks.length === PICKS) return toast(`${PICKS}개를 다 골랐어요. 하나를 빼고 골라 주세요`)
     save.picks = on ? save.picks.filter(x => x !== id) : [...save.picks, id]; again(`[data-id="${id}"]`); say(`${PICKS}개 중 ${save.picks.length}개 골랐어요`)
+    if (on) tone(300, 200, 0.1); else { const n = 440 + save.picks.length * 70; tone(n, n, 0.1); if (save.picks.length === PICKS) tone(1047, 1047, 0.25, 0.12) }
   }
   for (const b of all('.tag')) b.onclick = () => detail(byId.get(b.dataset.look!) as Item)
-  for (const b of all('[data-goal]')) b.onclick = () => { save.goal = Number(b.dataset.goal); again(`[data-goal="${save.goal}"]`) }
   for (const b of all('[data-kind]')) b.onclick = () => {
     const k = b.dataset.kind!, on = save.kinds.includes(k)
     if (on && save.kinds.length === 1) return toast('한 가지는 골라야 해요')
     save.kinds = d.kinds.map(x => x.id).filter(x => (x === k ? !on : save.kinds.includes(x)))
     save.picks = save.picks.filter(id => save.kinds.includes(d.asked[byId.get(id)!.ask].kind)); save.shelf = fill(d, save.kinds, seed(), save.picks, [...save.bought, ...save.hate]); again(`[data-kind="${k}"]`); say('선반을 새로 채웠어요')
   }
-  $('#pass').onclick = () => {
-    const r: Round = { goal: save.goal, shelf: save.picks, votes: [] }, k = keyOf(r)
+  $('#pass').onclick = () => to('team')
+}
+/** 몇 명에게 물을지 고르면 바로 투표 링크가 생긴다. */
+function team() {
+  sheet(`${steps(1)}<h1>몇 명에게 물어볼까?</h1>${talk('떨린다…<br>다들 좋아하겠죠?', 'shock')}<div class="team">${GOALS.map((g, k) => `<button data-goal="${g}"><b>${g}명</b><small>${['금방 개표해요', '팀 점심 내기로', '온 부서의 심판'][k]}</small></button>`).join('')}</div><p class="hint">이만큼 투표하면 개표할 수 있어요</p><button id="undo" class="sub">다시 고르기</button>`)
+  $('#undo').onclick = () => to('pick')
+  for (const b of all('[data-goal]')) b.onclick = () => {
+    const r: Round = { goal: Number(b.dataset.goal), shelf: save.picks, votes: [] }, k = keyOf(r)
     mine(k); save.rounds[k] ??= []; save.made = [...save.made.filter(x => x !== k), k]; save.shelf = []; save.picks = []; keep(); go({ ...r, votes: save.rounds[k] })
   }
 }
@@ -103,7 +123,8 @@ const passed: string[] = []
 
 /** 지금 화면을 주소에 적는다. 주소만 복사해도 표가 함께 간다. */
 function go(r: Round, list = false) { history.pushState({ list }, '', `#${pack(r)}`); route() }
-function fresh() { history.pushState(null, '', '/office/'); route() }
+function to(step: 'pick' | 'team' | null) { history.pushState(step && { step }, '', '/office/'); route() }
+const fresh = () => to('pick')
 const url = (r: Round) => `${location.origin}/office/#${pack(r)}`
 async function copy(text: string, done: string) {
   try { await navigator.clipboard.writeText(text) } catch {
@@ -126,14 +147,14 @@ const ready = (r: Round) => r.votes.length >= r.goal
 /** 신입이 표를 기다리는 화면 */
 function waiting(r: Round) {
   const ok = ready(r), n = r.votes.length
-  sheet(`<h1>${ok ? '표가 다 모였어요!' : '동료의 표를 기다려요'}</h1>${meter(r)}${cast6(r, id => `<div class="slot">${body(id)}</div>`)}${ok ? '<button id="open">개표하기</button>' : '<button id="send">투표 링크 보내기</button>'}<p class="hint">${ok ? '누가 살아남았을까요?' : '대화방에 링크를 보내세요. 동료가 돌려준 링크를 이 기기에서 열면 표가 합쳐져요. 결과는 개표할 때까지 아무도 몰라요.'}</p>${!ok && n >= 2 ? `<button id="open" class="sub">지금까지 온 ${n}표로 개표하기</button>` : ''}<button id="new" class="sub">새로 고르기</button><hr>${source(d)}`)
+  sheet(`${steps(ok ? 2 : 1)}<h1>${ok ? '표가 다 모였어요!' : '동료의 표를 기다려요'}</h1>${meter(r)}${cast6(r, id => `<div class="slot">${body(id)}</div>`)}${ok ? '<button id="open">개표하기</button>' : '<button id="send">투표 링크 보내기</button>'}<p class="hint">${ok ? '누가 살아남았을까요?' : '대화방에 링크를 보내세요. 동료가 돌려준 링크를 이 기기에서 열면 표가 합쳐져요. 결과는 개표할 때까지 아무도 몰라요.'}</p>${!ok && n >= 2 ? `<button id="open" class="sub">지금까지 온 ${n}표로 개표하기</button>` : ''}<button id="new" class="sub">새로 고르기</button><hr>${source(d)}`)
   if (!ok) $('#send').onclick = () => void send(r, '신입의 첫 간식 주문, 투표해 주세요')
   app.querySelector<HTMLElement>('#open')?.addEventListener('click', () => reveal(r))
   $('#new').onclick = fresh
 }
 /** 동료가 싫은 것을 빼는 화면. 보내기 전에는 표로 세지 않는다. */
 function voting(r: Round, no = 0) {
-  sheet(`<h1>신입의 첫 간식 주문</h1><p>싫은 간식을 눌러 빼 주세요.<br><b>절반 이상이 빼면 탈락</b>이에요. 이름은 남지 않아요.</p>${meter(r)}${cast6(r, (id, k) => `<button class="slot" data-k="${k}" aria-pressed="false">${body(id)}<span>${'n' in (byId.get(id) ?? {}) ? `AI ${(byId.get(id) as Item).n}곳` : '지난주 답'}</span></button>`)}<button id="send">모두 좋아요</button><p class="hint">누르면 내 표가 담긴 링크가 나와요. 받은 대화방에 올려 주세요.</p><hr>${source(d)}`)
+  sheet(`<h1>신입의 첫 간식 주문</h1>${talk('제가 고른 간식이에요.<br>싫은 건 눌러서 빼 주세요!', 'shock')}<p><b>절반 이상이 빼면 탈락</b>이에요. 이름은 남지 않아요.</p>${meter(r)}${cast6(r, (id, k) => `<button class="slot" data-k="${k}" aria-pressed="false">${body(id)}<span>${'n' in (byId.get(id) ?? {}) ? `AI ${(byId.get(id) as Item).n}곳` : '지난주 답'}</span></button>`)}<button id="send">모두 좋아요</button><p class="hint">누르면 내 표가 담긴 링크가 나와요. 받은 대화방에 올려 주세요.</p><hr>${source(d)}`)
   const draw = () => {
     for (const b of all('[data-k]')) { const k = Number(b.dataset.k), on = Boolean(no & (1 << k)), i = byId.get(r.shelf[k]), img = b.querySelector<HTMLImageElement>('.who'); b.setAttribute('aria-pressed', `${on}`); if (i && img) img.src = art(d, i, on ? 'sad' : 'idle') }
     const n = no.toString(2).replaceAll('0', '').length; $('#send').textContent = n ? `${n}개 빼고 투표하기` : '모두 좋아요'
@@ -146,15 +167,15 @@ function voted(r: Round) {
   const ok = ready(r), my = r.votes.find(v => v.who === mine(keyOf(r)))!
   sheet(`<h1>투표했어요!</h1>${meter(r)}<p>${ok ? '마지막 표였어요. 바로 개표할 수 있어요!' : '링크를 대화방에 올리면 신입이 표를 모아 개표해요.'}</p>${ok ? '<button id="open">개표하기</button>' : ''}<button id="send"${ok ? ' class="sub"' : ''}>내 표가 담긴 링크 보내기</button><button id="edit" class="sub">투표 고치기</button><button id="new" class="sub">나도 간식 골라 보기</button><hr>${source(d)}`)
   app.querySelector<HTMLElement>('#open')?.addEventListener('click', () => reveal(r))
-  $('#send').onclick = () => void send(r, '투표했어요'); $('#edit').onclick = () => { voting(r, my.no); scrollTo(0, 0) }; $('#new').onclick = fresh
+  $('#send').onclick = () => void send(r, '투표했어요'); $('#edit').onclick = () => { voting(r, my.no); scrollTo(0, 0) }; $('#new').onclick = () => to(null)
 }
 
 /** 개표. 하나씩 불려 나와 남거나 짐을 싼다. 한 번 개표한 표는 더 늘지 않는다. */
 async function reveal(r: Round) {
   const k = keyOf(r), fates = count(r); save.open = [...save.open.filter(x => x !== k), k]; save.rounds[k] = r.votes; mine(k); keep()
-  try { ctx ??= new AudioContext(); void ctx.resume() } catch { /* 소리가 없는 브라우저 */ }
+  wake()
   if (still.matches) return result(r, true)
-  sheet(`<h1>개표</h1><p class="big" id="call" role="status">두구두구…</p>${cast6(r, id => `<div class="slot" data-f="${id}">${body(id)}</div>`)}<button id="skip" class="sub">바로 결과 보기</button>`)
+  sheet(`${steps(2)}<h1>개표</h1><p class="big" id="call" role="status">두구두구…</p>${cast6(r, id => `<div class="slot" data-f="${id}">${body(id)}</div>`)}<button id="skip" class="sub">바로 결과 보기</button>`)
   scrollTo(0, 0); const me = scene; $('#skip').onclick = () => result(r, true)
   for (const f of fates) {
     const box = $(`[data-f="${f.id}"]`), i = byId.get(f.id), img = box.querySelector<HTMLImageElement>('.who'), name = i?.name ?? '지난 답'
@@ -179,7 +200,7 @@ function result(r: Round, now = false) {
   const line = (f: Fate) => { const i = byId.get(f.id); return `<div class="slot ${f.out ? 'lost' : 'safe'}">${i ? face(d, i, f.out ? 'sad' : 'happy') : gone}<span>${f.out ? `탈락, ${f.no}명` : dug.includes(f) ? '발굴!' : '생존'}</span></div>` }
   const mood = safe.length >= 3 ? 'happy' : 'shock'
   sheet(`<h1>${safe.length ? `간식 ${safe.length}개 생존!` : '모두 탈락…'}</h1><p>${r.votes.length}명이 투표했어요</p><div class="shelf six6">${[...safe, ...out].map(line).join('')}</div>${made ? `${up}<div class="card"><img src="/art/cat-${mood}.webp" alt="" height="96"><p><small>탕비실 사원증</small><b>${RANKS[rankOf(save.score)][1]}</b><span>모은 점수 ${save.score}점, 이번 +${got}</span>${RANKS[rankOf(save.score) + 1] ? `<span>${RANKS[rankOf(save.score) + 1][1]}까지 ${RANKS[rankOf(save.score) + 1][0] - save.score}점</span>` : ''}<span>발굴한 간식 ${save.found.length}개</span></p></div>${safe.length ? '<button id="list">살 것 목록 보기</button>' : ''}<button id="new" class="sub">다음 주문 고르기</button>` : `<p>${dug.length ? `AI 한 곳만 말한 ${dug.map(f => `「${esc(byId.get(f.id)!.name)}」`).join(', ')}도 살아남았어요.` : '신입에게 결과를 알려 주세요.'}</p><button id="new">나도 간식 골라 보기</button>`}<hr>${source(d)}`)
-  $('#new').onclick = fresh; app.querySelector<HTMLElement>('#list')?.addEventListener('click', () => go(r, true)); scrollTo(0, 0); if (now) say(`간식 ${safe.length}개 생존, ${out.length}개 탈락`)
+  $('#new').onclick = () => to(made ? 'pick' : null); app.querySelector<HTMLElement>('#list')?.addEventListener('click', () => go(r, true)); scrollTo(0, 0); if (now) say(`간식 ${safe.length}개 생존, ${out.length}개 탈락`)
 }
 
 /** 장보기 목록 */
@@ -193,7 +214,11 @@ function listing(r: Round) {
 function route() {
   document.querySelector('.toast')?.remove()
   const got = unpack(location.hash)
-  if (!got) { maker(); if (location.hash) toast('링크가 잘려서 새 선반을 열었어요') }
+  if (!got) {
+    const step = (history.state as { step?: string } | null)?.step
+    if (step === 'team' && save.picks.length === PICKS) team(); else if (step || (save.picks.length && !location.hash)) maker(); else home()
+    if (location.hash) toast('링크가 잘려서 첫 화면을 열었어요')
+  }
   else {
     const k = keyOf(got), open = save.open.includes(k), r: Round = { ...got, votes: open ? save.rounds[k] : merge(save.rounds[k] ?? [], got.votes) }
     const who = mine(k); save.rounds[k] = r.votes; keep(); history.replaceState(history.state, '', `#${pack(r)}`)
@@ -206,5 +231,7 @@ function route() {
   }
   scrollTo(0, 0)
 }
+// 다음 화면의 고양이가 늦게 뜨지 않게 미리 받는다.
+for (const m of ['happy', 'shock']) new Image().src = `/art/cat-${m}.webp`
 addEventListener('popstate', route)
 route()
