@@ -15,20 +15,22 @@ for (const [w, h] of [[320, 568], [360, 640], [390, 844], [1280, 800]]) test(`${
   await page.goto('/play/')
   await page.locator('#race').tap()
   await expect(page.locator('.race canvas')).toBeInViewport({ ratio: 1 })
-  for (const b of ['#mute', '#quit']) await expect(page.locator(b)).toBeInViewport({ ratio: 1 })
+  for (const b of ['#mute', '#quit', '#item']) await expect(page.locator(b)).toBeInViewport({ ratio: 1 })
   expect(await small(page)).toEqual([])
   expect(await over(page)).toBeLessThanOrEqual(0)
   // 다른 화면의 모양이 큰 글자에 덧씌워지면 길을 가린다.
   expect(await page.locator('.race #shout').evaluate(e => { const c = getComputedStyle(e); return [c.backgroundColor, c.borderTopWidth, c.borderImageSource, c.boxShadow] })).toEqual(['rgba(0, 0, 0, 0)', '0px', 'none', 'none'])
-  const asked = new Set<string>()
+  const asked = new Set<string>(), opened = new Set<string>()
   for (let i = 0; i < 80 && await page.locator('.race #panel').isHidden(); i++) {
     await page.clock.runFor(800)
     const now = await signs(page), q = data.questions.find(x => x.text === now.q)
     if (!q) continue
-    asked.add(now.q)
+    asked.add(now.q); if (now.all.some(s => s.bots.length)) { opened.add(now.q); expect(now.all.flatMap(s => s.bots).sort()).toEqual([0, 1, 2, 3, 4, 5]) }
+    // 길이 정해지기 전에는 정답도 로봇도 보이지 않는다.
+    else await expect(page.locator('.race .ans, .race .miss')).toHaveCount(0)
     for (const s of now.all) { expect(s.cut, s.name).toBe(false); for (const k of s.bots) expect(q.answers[k].find(n => now.all.some(x => x.name === n)), `${now.q} 로봇 ${k}`).toBe(s.name) }
   }
-  expect(asked.size).toBe(6)
+  expect(asked.size).toBe(6); expect(opened.size).toBeGreaterThan(3)
   await expect(page.locator('.race h1')).toHaveText(/^[1-7]등!$/)
   await expect(page.locator('.race h1')).toBeFocused()
   await expect(page.locator('.race .found')).toContainText(/AI [3-5]곳이/)
@@ -89,4 +91,25 @@ test('게임을 받지 못하면 그렇게 말하고 다시 누를 수 있다', 
 })
 test('다른 언어판에는 아직 나오지 않는다', async ({ page }) => {
   for (const p of ['/en/', '/ja/']) { await page.goto(p); await expect(page.locator('.home')).toBeVisible(); await expect(page.locator('#race')).toHaveCount(0) }
+})
+test('톡 누르기, 스페이스 바, 단추로 아이템을 쓰고, 밀 때는 쓰지 않는다', async ({ page }) => {
+  const errors = problems(page)
+  await page.clock.install(); await page.goto('/play/'); await page.locator('#race').tap()
+  const slot = page.locator('.race #item'), key = (type: string, k: string) => page.evaluate(([t, k]) => { document.body.dispatchEvent(new KeyboardEvent(t, { key: k, bubbles: true, cancelable: true })) }, [type, k])
+  const ways = [() => page.touchscreen.tap(120, 500), () => key('keydown', ' '), () => slot.dispatchEvent('pointerdown', { pointerId: 9 })]
+  let used = 0
+  // 어느 길이 정답인지 모르므로 판을 바꿔 가며 받은 아이템을 차례로 쓴다.
+  for (let i = 0; i < 400 && used < 3; i++) {
+    await page.clock.runFor(200)
+    if (await page.locator('.race #again').isVisible()) { await page.locator('#again').tap(); continue }
+    if (!(await slot.isEnabled())) continue
+    const before = await slot.getAttribute('aria-label')
+    await page.evaluate(() => { const b = document.body, p = (t: string, x: number) => b.dispatchEvent(new PointerEvent(t, { pointerId: 5, pointerType: 'touch', clientX: x, clientY: 500, bubbles: true })); p('pointerdown', 150); p('pointermove', 190); p('pointerup', 190) })
+    await page.clock.runFor(34)
+    if (await slot.getAttribute('aria-label') !== before) continue
+    await ways[used](); await page.clock.runFor(50)
+    // 맞아서 도는 동안에는 쓸 수 없다.
+    if (await slot.getAttribute('aria-label') !== before) used++
+  }
+  expect(used).toBe(3); expect(errors).toEqual([])
 })

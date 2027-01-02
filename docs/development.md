@@ -64,7 +64,7 @@ node film/real.mjs                            # 「진짜 1위 맞히기」와 �
 uv run --with pillow python film/screens.py   # docs/images/screens*.jpg, together.jpg, real.jpg 만들기. 이름을 붙이면 그것만 만든다. phone을 붙이면 phone.jpg의 첫 화면만 바꾼다
 ```
 
-자막과 장면 시각은 `film/edit.js` 한 곳에 있습니다. 음악과 효과음은 외부 음원 없이 `film/music.py`가 만들고, 미니카 소리는 게임과 같은 `src/race-sound.ts`로 냅니다. 미니카 판을 바꾸려면 `node --experimental-strip-types film/race-drive.mjs`로 씨앗을 찾습니다.
+자막과 장면 시각은 `film/edit.js` 한 곳에 있습니다. 음악과 효과음은 외부 음원 없이 `film/music.py`가 만들고, 미니카 소리는 게임과 같은 `src/race-sound.ts`로 냅니다. 미니카 판을 바꾸려면 `node --experimental-strip-types film/race-drive.mjs`로 씨앗을 찾습니다. 2027-01-02에 미니카 규칙이 바뀌어, 이 영상의 미니카 장면을 다시 찍으려면 커밋 `352c74d`에서 합니다.
 
 ## 지난주와 견주기
 

@@ -215,7 +215,7 @@ function wireLand() {
   }
 }
 /** 로봇이 몰리는 길을 피하는 미니카. 길 이름이 답을 알려 주므로 오늘 문제는 뺀다. 접지 않고 손가락 눈치게임 아래에 둔다. */
-const RACE = '로봇이 몰리는 길을 피해요'
+const RACE = 'AI 답 맞히고 아이템 쏘기'
 const raceBox = () => { const soon = todays(); return race(now.questions.filter(q => !soon.has(q.url ?? '')), today).forks.length < FORKS ? '' : `<button id="race" class="race-go"><img src="${art}race-car.webp" alt="" width="76" height="60"><span><b>문방구 미니카</b><small>${RACE}</small></span><i>출발</i></button>` }
 function wireRace() {
   const go = app.querySelector<HTMLButtonElement>('#race'), line = go?.querySelector('small')

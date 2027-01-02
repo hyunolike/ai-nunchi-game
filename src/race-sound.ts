@@ -35,6 +35,14 @@ export const EFFECT: Record<string, (c: Ctx, o: AudioNode, t: number, n?: number
   free: (c, o, t) => { [76, 81, 88].forEach((n, i) => beep(c, o, t + i * 0.06, n, 0.12, 0.13)); puff(c, o, t, 0.6, 0.35, 500, 4500) },
   jam: (c, o, t) => { for (const d of [0, 0.16]) { beep(c, o, t + d, 58, 0.12, 0.1); beep(c, o, t + d, 62, 0.12, 0.1) } },
   pass: (c, o, t) => { puff(c, o, t, 0.22, 0.4, 3500, 500); beep(c, o, t, 83, 0.07, 0.17); beep(c, o, t + 0.07, 88, 0.1, 0.17) },
+  right: (c, o, t) => { [79, 84, 88, 91].forEach((n, i) => beep(c, o, t + i * 0.05, n, 0.12, 0.15)); puff(c, o, t, 0.5, 0.3, 600, 5000) },
+  wrong: (c, o, t) => { beep(c, o, t, 58, 0.12, 0.12); beep(c, o, t + 0.13, 53, 0.2, 0.12) },
+  crash: (c, o, t) => { puff(c, o, t, 0.16, 0.55, 3200, 400); beep(c, o, t, 45, 0.14, 0.3, 'triangle', 30); beep(c, o, t, 93, 0.05, 0.08) },
+  shoot: (c, o, t) => { beep(c, o, t, 96, 0.3, 0.16, 'square', 62); puff(c, o, t, 0.3, 0.3, 5000, 900) },
+  alarm: (c, o, t) => { for (let i = 0; i < 4; i++) beep(c, o, t + i * 0.13, i % 2 ? 84 : 90, 0.09, 0.17) },
+  drop: (c, o, t) => beep(c, o, t, 74, 0.14, 0.18, 'triangle', 55),
+  guard: (c, o, t) => { beep(c, o, t, 88, 0.1, 0.16, 'triangle'); beep(c, o, t + 0.08, 95, 0.25, 0.16, 'triangle') },
+  close: (c, o, t) => { puff(c, o, t, 0.18, 0.4, 5500, 900); beep(c, o, t, 90, 0.06, 0.1) },
   win: (c, o, t) => { [72, 76, 79, 84, 79, 84].forEach((n, i) => { beep(c, o, t + i * 0.11, n, i === 5 ? 0.6 : 0.1, 0.13); beep(c, o, t + i * 0.11, n - 12, i === 5 ? 0.6 : 0.1, 0.12, 'triangle') }) },
   end: (c, o, t) => [79, 76, 72].forEach((n, i) => beep(c, o, t + i * 0.16, n, i === 2 ? 0.45 : 0.14, 0.13)),
 }
@@ -67,7 +75,7 @@ export const sound = {
   go() { play('go'); if (!ctx) return; beat = 0; pace = 0.2; next = ctx.currentTime + 0.1; clearInterval(timer); timer = window.setInterval(song, 40) },
   /** 마지막 구간에서는 가락이 빨라진다. */
   run(v: number, last: boolean) { if (ctx) set(v, ctx.currentTime); pace = last ? 0.165 : 0.2 },
-  tell: (n: number) => play('tell', n), hit: () => play('hit'), bump: () => play('bump'), boost: () => play('boost'), free: () => play('free'), jam: () => play('jam'), pass: () => play('pass'),
+  tell: (n: number) => play('tell', n), hit: () => play('hit'), bump: () => play('bump'), boost: () => play('boost'), free: () => play('free'), jam: () => play('jam'), fx: (n: 'right' | 'wrong' | 'crash' | 'shoot' | 'alarm' | 'drop' | 'guard' | 'close') => play(n), pass: () => play('pass'),
   goal(first: boolean) { hush(); play(first ? 'win' : 'end') },
   /** 놀이를 그만두면 울리던 소리까지 멈춘다. */
   stop() { hush(); if (ctx) void ctx.suspend().catch(() => {}) },

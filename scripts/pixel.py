@@ -206,6 +206,51 @@ def racer():
     return o
 save(racer(), 'race-car')
 
+PAINT = ['#e2604f', '#5b9bd5', '#f0b23a', '#6fbf62', '#ee9dbb', '#efe0b8', '#f79a2b']
+def head_of(k, back):
+    """운전하는 머리. 뒷모습은 얼굴을 몸 색으로 덮고 로봇에는 태엽, 고양이에는 줄무늬를 그린다."""
+    if k == 6:
+        o = me.copy(); d = ImageDraw.Draw(o)
+        if back:
+            fur = Image.new('RGBA', o.size, '#f79a2b'); a = np.asarray(o).copy()
+            face = (np.arange(o.height)[:, None] >= 9) & nd.binary_erosion(a[..., 3] > 0, iterations=1); a[face] = np.asarray(fur)[face]; o = Image.fromarray(a, 'RGBA'); d = ImageDraw.Draw(o); m = o.width // 2
+            for y, w in ((5, 2), (9, 4), (13, 6), (17, 5)): d.rectangle((m - w, y, m + w, y + 1), fill='#d2691e')
+            d.rectangle((m - 9, 21, m + 9, 22), fill='#d2691e')
+        return o
+    im = got[f'robot-{k}']; im = im.crop((0, 0, 46, 29)); a = np.asarray(im).copy(); parts, _ = nd.label(a[..., 3] > 0); a[parts != np.argmax(np.bincount(parts.ravel())[1:]) + 1] = 0
+    o = Image.fromarray(a, 'RGBA'); o = o.crop(o.getbbox()); d = ImageDraw.Draw(o); m = o.width // 2
+    if back:
+        a = np.asarray(o).copy(); inner = nd.binary_erosion(a[..., 3] > 0, iterations=2) & (np.arange(o.height)[:, None] >= o.height - 15); a[inner] = (*bytes.fromhex(PAINT[k][1:]), 255); o = Image.fromarray(a, 'RGBA'); d = ImageDraw.Draw(o); y = o.height - 13
+        for v in (y - 1, y + 4): d.rectangle((m - 4, v, m + 3, v + 5), fill=INK); d.rectangle((m - 3, v + 1, m + 2, v + 4), fill='#ffd05a'); d.rectangle((m - 1, v + 2, m, v + 3), fill=INK)
+    return o
+def kart(k, back):
+    """미니카의 뒷모습과, 백미러에 비칠 앞모습"""
+    o = Image.new('RGBA', (48, 48)); d = ImageDraw.Draw(o); h, c = head_of(k, back), PAINT[k]
+    for x in (0, 38): d.rounded_rectangle((x, 31, x + 9, 47), 2, fill='#241612'); d.rectangle((x + 2, 34, x + 7, 35), fill='#5a5560'); d.rectangle((x + 2, 39, x + 7, 40), fill='#5a5560')
+    o.alpha_composite(h, ((48 - h.width) // 2, max(0, 33 - h.height)))
+    d.rounded_rectangle((5, 29, 42, 44), 3, fill=INK); d.rounded_rectangle((6, 30, 41, 43), 2, fill=c); d.rectangle((8, 31, 39, 32), fill='#fff4dc' if k != 5 else '#ffffff')
+    if back:
+        for x in (8, 34): d.rectangle((x, 35, x + 5, 38), fill=INK); d.rectangle((x + 1, 36, x + 4, 37), fill='#ff5a48')
+        for x in (17, 25): d.rectangle((x, 38, x + 5, 43), fill=INK); d.rectangle((x + 2, 40, x + 3, 41), fill='#ffd05a')
+    else:
+        for x in (8, 33): d.rectangle((x, 34, x + 6, 39), fill=INK); d.rectangle((x + 1, 35, x + 5, 38), fill='#ffe99a')
+        for y in (36, 39): d.rectangle((18, y, 29, y + 1), fill=INK)
+    return o
+for k in range(7): save(kart(k, True), f'kart-{k}')
+for k in range(6): save(kart(k, False), f'kart-{k}-front')
+def gear(kind):
+    """미니카의 아이템. 모두 문방구에 있는 물건이다."""
+    o = Image.new('RGBA', (20, 20)); d = ImageDraw.Draw(o); r = lambda x, y, X, Y, c: d.rectangle((x, y, X, Y), fill=c)
+    if kind == 'missile':  # 위를 보고 나는 연필
+        d.polygon([(10, 0), (14, 6), (14, 15), (6, 15), (6, 6)], fill=INK); d.polygon([(10, 2), (12, 6), (8, 6)], fill='#fde3b4'); r(9, 1, 10, 3, INK); r(7, 7, 9, 13, '#ffd05a'); r(10, 7, 13, 13, '#f0b23a'); r(7, 14, 13, 14, '#ee9dbb')
+        d.polygon([(5, 11), (5, 16), (2, 17)], fill='#e2604f', outline=INK); d.polygon([(15, 11), (15, 16), (18, 17)], fill='#e2604f', outline=INK); r(8, 16, 12, 17, '#f79a2b'); r(9, 18, 11, 19, '#ffd05a')
+    if kind == 'eraser': r(1, 5, 18, 15, INK); r(2, 6, 17, 14, '#fff4dc'); r(8, 6, 17, 14, '#4a8fc7'); r(8, 9, 17, 11, '#fff4dc'); r(2, 13, 7, 14, '#e3c792')
+    if kind == 'shield': d.polygon([(2, 2), (17, 2), (17, 11), (10, 19), (9, 19), (2, 11)], fill=INK); d.polygon([(4, 4), (15, 4), (15, 10), (10, 16), (9, 16), (4, 10)], fill='#5fbfd8'); d.polygon([(4, 4), (9, 4), (9, 16), (4, 10)], fill='#94dcec'); r(9, 6, 10, 12, '#fff8e2'); r(6, 8, 13, 9, '#fff8e2')
+    if kind == 'boost': d.polygon([(11, 0), (3, 11), (8, 11), (6, 19), (16, 7), (11, 7), (14, 0)], fill='#ffd05a', outline=INK); d.line((11, 2, 6, 9), fill='#fff8e2')
+    if kind == 'box': r(1, 1, 18, 18, INK); r(2, 2, 17, 17, '#4fae7a'); r(2, 2, 17, 3, '#a3dfb4'); r(8, 2, 11, 17, '#ffd05a'); r(2, 8, 17, 11, '#ffd05a'); r(6, 6, 13, 13, INK); r(7, 7, 12, 12, '#fff4dc'); r(9, 8, 10, 10, '#d2483c'); r(9, 12, 10, 12, '#d2483c')
+    return o
+for n in ('missile', 'eraser', 'shield', 'boost', 'box'): save(gear(n), f'gear-{n}')
+
 def food(kind):
     """탕비실 채우기의 먹을거리. 특정 상품이나 로고를 그리지 않는다."""
     o = Image.new('RGBA', (16, 16)); d = ImageDraw.Draw(o); r = lambda x, y, X, Y, c: d.rectangle((x, y, X, Y), fill=c)
