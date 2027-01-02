@@ -43,12 +43,13 @@ const door = (to: string, art: string, name: string, about: string) => `<a href=
 export const menu = `<nav class="menu" aria-label="다른 놀이와 분석"><h2>다른 놀이</h2>${
   door('/play/', 'cat-happy', '본 영화 지우기', '안 본 영화를 찾아요. 미니카와 땅따먹기도 여기 있어요')}${
   door('/play/?together', 'robot-3', '손가락 눈치게임', '폰 하나로 1명부터 4명까지')}<h2>AI의 답 알아보기</h2>${
-  door('/office/', 'food-cookie', '탕비실 채우기', '신입이 고른 간식이 동료의 투표에서 살아남을까요?')}${
   door('/map/', 'st-star', '안 본 영화 지도', 'AI가 말하지 않은 흥행작을 모두 봐요')}${
   door('/twin/', 'robot-1', '나와 가장 닮은 AI는?', '질문 8개에 답하면 찾아 드려요')}${
   door('/insights/', 'st-trophy', 'AI 답에서 찾은 것', '먼저 맞혀 보고 확인해요')}<p class="links"><a href="/weekly/">주간 분석</a><a href="/questions/">질문 모음</a><a href="/about-data/">계산식</a><a href="https://github.com/hyunolike/ai-nunchi-game" target="_blank" rel="noopener">GitHub</a><a href="/en/" lang="en" hreflang="en">English</a><a href="/ja/" lang="ja" hreflang="ja">日本語</a></p></nav>`
+/** 둘째 놀이. 시작 단추 바로 아래에 나란히 크게 둔다. */
+export const office = `<div class="duo"><small>동료와 함께</small><h2>탕비실 채우기</h2><p>신입이 고른 간식,<br>동료 <b>절반</b>이 빼면 탈락!</p><div class="line" aria-hidden="true">${[['bag-0', 'happy'], ['choco', 'sad'], ['cookie', 'happy'], ['cup', 'happy'], ['jelly', 'sad']].map(([f, m]) => `<span${m === 'sad' ? ' class="x"' : ''}><img src="/art/food-${f}-${m}.webp" alt="" width="72" height="80"></span>`).join('')}</div><a href="/office/">간식 고르러 가기</a></div>`
 /** 아직 기록이 없는 사람에게 상대 여섯을 보여 준다. */
 export const crew = (data: Data) => `<div class="robots">${data.models.map((m, k) => `<img src="/art/robot-${k}.webp" alt="${esc(m)}" width="224" height="200" style="height:auto">`).join('')}</div>`
 export const sound = (muted: boolean, ready = true) => `<button id="sound" class="sub" aria-pressed="${!muted}"${ready ? '' : ' disabled'}>소리 ${muted ? '꺼짐' : '켜짐'}</button>`
 /** 처음 온 사람이 보는 화면. 게임이 켜지기 전에는 단추를 누를 수 없다. */
-export const first = (data: Data) => `${sound(false, false)}<section class="sheet home"><h1>${TITLE}</h1>${crew(data)}${rule(data)}<button id="go" disabled>시작하기</button>${pick(data)}${finding(data)}${news(data)}<hr>${source(data)}</section>${menu}`
+export const first = (data: Data) => `${sound(false, false)}<section class="sheet home"><h1>${TITLE}</h1>${crew(data)}${rule(data)}<button id="go" disabled>시작하기</button>${office}${pick(data)}${finding(data)}${news(data)}<hr>${source(data)}</section>${menu}`

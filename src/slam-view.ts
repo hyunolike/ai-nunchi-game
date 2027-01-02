@@ -1,7 +1,7 @@
 import data from '../data/slam.json'
 import { backway } from './back'
 import { isMuted, setMuted } from './mute'
-import { TITLE, crew, finding, menu, news, origin, pick, rule, sound, source, today, watch, weekName } from './slam-home'
+import { TITLE, crew, finding, menu, news, office, origin, pick, rule, sound, source, today, watch, weekName } from './slam-home'
 import { cardHtml, emblem, man, shelf, wireCard } from './slam-card'
 import { BOSSES, GRADES, HEARTS, PERKS, advance, almost, begin, better, grade, judge, offers, order, peek, pin, play, time, type Blow, type Card, type Film, type Miss, type Move, type Perk, type Run } from './slam'
 
@@ -59,7 +59,7 @@ function sheet(html: string) { act = null; app.className = ''; app.innerHTML = `
 function home() {
   live++; way.leave()
   const played = save.caught.length > 0
-  sheet(`<h1>${TITLE}</h1>${save.worn >= 0 ? `<p>내 엠블럼: <b>${GRADES[save.worn].title}</b></p>${shelf(save.cards, save.worn)}` : ''}${played ? '' : crew(data)}${rule(data)}${played ? robots() + album() : ''}${save.week && save.week !== data.week ? `<p><b>새 답이 왔어요!</b> 지난번에 한 뒤로 AI의 답이 ${weekName(data.week)}로 바뀌었어요.</p>` : ''}${save.owed.length ? `<p>지난번에 놓친 영화 <b>${save.owed.length}편</b>이 다시 나와요. 맞히면 두 배!</p>` : ''}<button id="go">${played ? '다시 도전' : '시작하기'}</button>${played ? `<button id="book" class="sub">모은 영화 보기</button>` : ''}${pick(data, today())}${finding(data)}${news(data)}<hr>${src}`)
+  sheet(`<h1>${TITLE}</h1>${save.worn >= 0 ? `<p>내 엠블럼: <b>${GRADES[save.worn].title}</b></p>${shelf(save.cards, save.worn)}` : ''}${played ? '' : crew(data)}${rule(data)}${played ? robots() + album() : ''}${save.week && save.week !== data.week ? `<p><b>새 답이 왔어요!</b> 지난번에 한 뒤로 AI의 답이 ${weekName(data.week)}로 바뀌었어요.</p>` : ''}${save.owed.length ? `<p>지난번에 놓친 영화 <b>${save.owed.length}편</b>이 다시 나와요. 맞히면 두 배!</p>` : ''}<button id="go">${played ? '다시 도전' : '시작하기'}</button>${played ? `<button id="book" class="sub">모은 영화 보기</button>` : ''}${office}${pick(data, today())}${finding(data)}${news(data)}<hr>${src}`)
   app.firstElementChild!.classList.add('home'); app.insertAdjacentHTML('beforeend', menu); app.insertAdjacentHTML('afterbegin', sound(muted))
   $('#sound').onclick = () => { muted = !muted; setMuted(store, muted); $('#sound').textContent = `소리 ${muted ? '꺼짐' : '켜짐'}`; $('#sound').setAttribute('aria-pressed', `${!muted}`) }
   $('#go').onclick = start; pins(home); if (played) $('#book').onclick = () => book(home)

@@ -49,16 +49,16 @@ export function swap(d: Office, shelf: string[], id: string, passed: string[]): 
 
 /** 한 사람의 표. who는 이 투표에서만 쓰는 임의의 네 글자, rev는 고친 횟수, no는 뺀 칸이다. */
 export type Vote = { who: string; rev: number; no: number }
-/** 신입이 고른 간식과 개표할 인원, 모인 표 */
-export type Round = { goal: number; shelf: string[]; votes: Vote[] }
+/** 신입이 고른 간식과 개표할 인원, 모인 표. room은 표가 모이는 방, n은 서버가 센 인원이다. */
+export type Round = { goal: number; shelf: string[]; votes: Vote[]; room?: string; n?: number }
 const b36 = (n: number, w: number) => n.toString(36).padStart(w, '0')
 export const keyOf = (r: Round) => b36(r.goal, 1) + r.shelf.join('')
-export const pack = (r: Round) => `v2-${keyOf(r)}${r.votes.length ? `-${r.votes.map(v => v.who + b36(v.rev, 2) + b36(v.no, 2)).join('')}` : ''}`
+export const pack = (r: Round) => `v2-${keyOf(r)}${r.votes.length ? `-${r.votes.map(v => v.who + b36(v.rev, 2) + b36(v.no, 2)).join('')}` : ''}${r.room ? `~${r.room}` : ''}`
 /** 링크를 읽는다. 모양이 다르면 null이다. */
 export function unpack(hash: string): Round | null {
-  const m = new RegExp(`^#?v2-([0-9a-z])((?:[0-9a-z]{7}){${PICKS}})(?:-((?:[0-9a-z]{8})+))?$`).exec(hash); if (!m) return null
+  const m = new RegExp(`^#?v2-([0-9a-z])((?:[0-9a-z]{7}){${PICKS}})(?:-((?:[0-9a-z]{8})+))?(?:~([0-9a-z]{12}))?$`).exec(hash); if (!m) return null
   const goal = parseInt(m[1], 36), shelf = m[2].match(/.{7}/g)!; if (!GOALS.includes(goal) || new Set(shelf).size !== PICKS) return null
-  return { goal, shelf, votes: merge((m[3]?.match(/.{8}/g) ?? []).map(s => ({ who: s.slice(0, 4), rev: parseInt(s.slice(4, 6), 36), no: parseInt(s.slice(6), 36) & (2 ** PICKS - 1) }))) }
+  return { goal, shelf, ...(m[4] ? { room: m[4] } : {}), votes: merge((m[3]?.match(/.{8}/g) ?? []).map(s => ({ who: s.slice(0, 4), rev: parseInt(s.slice(4, 6), 36), no: parseInt(s.slice(6), 36) & (2 ** PICKS - 1) }))) }
 }
 /** 같은 사람의 표는 더 나중에 고친 것 하나만 남긴다. */
 export function merge(...lists: Vote[][]): Vote[] {

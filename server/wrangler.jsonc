@@ -1,0 +1,11 @@
+{
+  // 탕비실 채우기의 표를 모으는 서버. 올리는 법은 docs/features/office/spec.md에 있다.
+  "name": "nunchi-vote",
+  "main": "vote.ts",
+  "compatibility_date": "2026-11-19",
+  "workers_dev": true,
+  "preview_urls": false,
+  "d1_databases": [{ "binding": "DB", "database_name": "nunchi-vote", "database_id": "30219b85-2d48-4bbf-a7c2-260e2f6021be", "migrations_dir": "migrations" }],
+  "ratelimits": [{ "name": "LIMIT", "namespace_id": "2701", "simple": { "limit": 300, "period": 60 } }],
+  "triggers": { "crons": ["20 18 * * *"] }
+}
